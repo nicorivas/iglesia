@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { Pose, makePerson } from '../gente/persona';
+import { Pose, handOf, herramienta, makePerson, mano, pose, torsoDe } from '../gente/persona';
 import { BOXN, Mx, beam, box, cached, meshOf, segMesh, segTo } from '../motor/geometria';
 import { dynamic } from '../motor/render';
-import { V3, W, clamp, rnd, seg, sm } from '../motor/util';
+import { V3, W, clamp, rnd, seg, sm, angLerp, fc } from '../motor/util';
 import { DET } from '../obra/muros';
 import { CORE, IRON, MORTAR, TU, WOOD, WOOD2 } from '../obra/paleta';
 import { PASOS_SILLAR } from '../textos';
@@ -107,32 +107,22 @@ detG.add(plString, plBob);
 const guide = segMesh(false, 0.04); detG.add(guide);
 
 // --- la gente ---
-function toolMesh(key, fn) { const m = meshOf(cached(key, fn)); m.visible = false; return m; }
+function toolMesh(key, fn) { const m = meshOf(herramienta(key, fn)); m.visible = false; return m; }
 const mason = makePerson(0x8f6fc0, 1, null), helper = makePerson(TU[5], 4, null), hooker = makePerson(TU[0], 3, null);
 for (const g of [mason, helper, hooker]) { g.scale.setScalar(1.25); detG.add(g); }
 const TOOL = {
-  trowel: toolMesh('trowel', (b) => { beam(b, W(0, -0.6, -0.02), W(0, -0.6, 0.14), 0.04, 0.04, { color: WOOD2 }); box(b, -0.08, -0.62, 0.14, 0.08, -0.605, 0.42, { color: 0xa2a6ae }); }),
-  mallet: toolMesh('mallet', (b) => { beam(b, W(0, -0.6, -0.02), W(0, -0.6, 0.42), 0.05, 0.05, { color: WOOD2 }); box(b, -0.14, -0.71, 0.4, 0.14, -0.49, 0.6, { color: 0xa9784a, kind: Kind.Madera }); }),
-  bar: toolMesh('bar', (b) => beam(b, W(0, -0.55, 0.02), W(0, -1.6, 0.34), 0.05, 0.05, { color: IRON })),
+  trowel: toolMesh('trowel', (b) => { beam(b, W(0, -0.02, -0.02), W(0, -0.02, 0.14), 0.04, 0.04, { color: WOOD2 }); box(b, -0.08, -0.04, 0.14, 0.08, -0.025, 0.42, { color: 0xa2a6ae }); }),
+  mallet: toolMesh('mallet', (b) => { beam(b, W(0, -0.02, -0.02), W(0, -0.02, 0.42), 0.05, 0.05, { color: WOOD2 }); box(b, -0.14, -0.13, 0.4, 0.14, 0.09, 0.6, { color: 0xa9784a, kind: Kind.Madera }); }),
+  bar: toolMesh('bar', (b) => beam(b, W(0, 0.03, 0.02), W(0, -1.02, 0.34), 0.05, 0.05, { color: IRON })),
 };
-mason.userData.arm.add(TOOL.trowel, TOOL.mallet, TOOL.bar);
+mano(mason).add(TOOL.trowel, TOOL.mallet, TOOL.bar);
 const hod = meshOf(cached('hod', (b) => {
   box(b, -0.16, -0.14, -0.38, 0.16, 0.12, 0.38, { color: WOOD, kind: Kind.Madera });
   box(b, -0.12, 0.12, -0.32, 0.12, 0.14, 0.32, { color: MORTAR });
   beam(b, W(0, -0.14, 0.1), W(0, -0.75, 0.1), 0.05, 0.05, { color: WOOD2 });
 }));
-hod.position.set(0.3, 1.5, -0.05); helper.userData.body.add(hod);
+hod.position.set(0.3, 0.98, -0.05); torsoDe(helper).add(hod);
 const M0 = W(SLOT.x - 0.85, PY, SLOT.z + 1.2), H0 = W(-BLK.w / 2 - 0.42, 0, CZ + RJ - 0.05);
-const fc = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
-const angLerp = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f;
-function pose(g, o) {
-  const { body, arm, arm2 } = g.userData;
-  body.position.y = o.bob || 0; body.rotation.set(o.lean || 0, 0, o.roll || 0);
-  arm.rotation.set(o.ar ?? -0.1, 0, o.arz || 0); arm2.rotation.set(o.al ?? -0.1, 0, o.alz || 0);
-}
-const _hp = new V3();
-const handOf = (g, right = true) => { g.updateMatrixWorld(true); return (right ? g.userData.arm : g.userData.arm2).localToWorld(_hp.set(0, -0.6, 0)).clone(); };
-
 // --- lo que pasa en cada momento ---
 function updDetail(tau, a) {
   for (const g of DPROPS) g.scale.setScalar(g === basket ? 1 : 1.25);
@@ -206,10 +196,10 @@ function updDetail(tau, a) {
     const f = seg(tau, t0, t1); let L = 0; for (let i = 1; i < pts.length; i++) L += pts[i].distanceTo(pts[i - 1]);
     let d = f * L, i = 1; while (i < pts.length - 1 && d > pts[i].distanceTo(pts[i - 1])) { d -= pts[i].distanceTo(pts[i - 1]); i++; }
     const A = pts[i - 1], B = pts[i]; hp = A.clone().lerp(B, clamp(d / Math.max(1e-6, A.distanceTo(B)))); hry = fc(A, B);
-    if (f > 0 && f < 1) { const w = Math.sin(tau * 7); ho = { bob: Math.abs(w) * 0.06, ar: w * 0.45, al: -w * 0.45 }; }
+    if (f > 0 && f < 1) { const w = Math.sin(tau * 7); ho = { walk: tau * 7, ar: w * 0.45, al: -w * 0.45 }; }
   };
   if (tau < 19) { hp = LB.clone(); hry = Math.PI; ho = {}; }
-  else if (tau < 21.2) { hp = LB.clone().lerp(LT, seg(tau, 19, 21.2)); hry = Math.PI; ho = { lean: -0.05, ar: -2.6 + 0.4 * Math.sin(tau * 6), al: -2.6 - 0.4 * Math.sin(tau * 6) }; }
+  else if (tau < 21.2) { hp = LB.clone().lerp(LT, seg(tau, 19, 21.2)); hry = Math.PI; ho = { lean: -0.05, walk: tau * 6, stride: 0.7, ar: -2.6 + 0.4 * Math.sin(tau * 6), al: -2.6 - 0.4 * Math.sin(tau * 6) }; }
   else if (tau < 23.2) walk([LT, P1, P2], 21.2, 23.2);
   else if (tau < 24.3) { hp = P2.clone(); hry = fc(P2, TUB); const f = sm(seg(tau, 23.25, 23.6)) * (1 - sm(seg(tau, 23.9, 24.25))); ho = { lean: 0.35 * f, roll: -0.3 * f, ar: -0.8, al: -0.3 }; }
   else if (tau < 25.8) walk([P2, P3], 24.3, 25.8);
@@ -221,7 +211,7 @@ function updDetail(tau, a) {
   helper.position.copy(hp); helper.rotation.y = hry; pose(helper, ho);
   // la espuerta: junto al peón, en sus brazos, junto al asentador, volcada sobre el hueco y de vuelta en el tablado
   basket.rotation.set(0, 0, 0);
-  if (carry) { ho.ar = ho.al = -1.0; pose(helper, ho); helper.updateMatrixWorld(true); basket.position.copy(helper.userData.body.localToWorld(W(0, 0.6, 0.46))); basket.rotation.y = hry; }
+  if (carry) { ho.ar = ho.al = -1.0; pose(helper, ho); helper.updateMatrixWorld(true); basket.position.copy(torsoDe(helper).localToWorld(W(0, 0.08, 0.46))); basket.rotation.y = hry; }
   else if (tau < 36.3) basket.position.copy(BH);
   else if (tau >= 39.95 && tau < 41.2) {
     const lift = sm(seg(tau, 39.95, 40.4)) * (1 - sm(seg(tau, 40.95, 41.2))), tip = sm(seg(tau, 40.4, 40.9)) * (1 - sm(seg(tau, 40.95, 41.2)));
@@ -231,7 +221,7 @@ function updDetail(tau, a) {
   // el peón de abajo: calza la tenaza, se retira y da la voz
   let kp = H0.clone(), ko: Pose = { lean: -0.05, ar: -0.2, al: -0.2 };
   if (tau >= 2.6 && tau < 4.5) { const f = sm(seg(tau, 2.6, 3.0)) * (1 - sm(seg(tau, 4.2, 4.5))); ko = { lean: 0.48 * f, ar: -0.95 * f - 0.2, al: -0.95 * f - 0.2 }; }
-  else if (tau >= 4.5) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, 4.5, 5.6))); if (tau > 5.6 && tau < 6.9) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2 }; }
+  else if (tau >= 4.5) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, 4.5, 5.6))); if (tau < 5.6) ko.walk = tau * 7; if (tau > 5.6 && tau < 6.9) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2 }; }
   hooker.position.copy(kp); hooker.rotation.y = fc(kp, W(0, 0, CZ + RJ)); pose(hooker, ko);
   // cuerda de guía: cuelga de una esquina; el asentador la ataja y después la suelta
   const st = craneDetail(tau);

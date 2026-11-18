@@ -1,4 +1,4 @@
-import { makePerson } from '../gente/persona';
+import { makePerson, pose } from '../gente/persona';
 import { U } from '../motor/material';
 import { dynamic } from '../motor/render';
 import { V3, clamp, easeOB, rnd } from '../motor/util';
@@ -26,13 +26,12 @@ export function updWorker(w, t, a) {
   const s = (sIn <= 0 ? 0 : easeOB(sIn)) * (1 - sOut);
   g.visible = s > 0.001; if (!g.visible) return;
   g.scale.setScalar(1.25 * s);
-  const { body, arm, arm2, load } = g.userData, ph = w.ph;
-  body.rotation.set(0, 0, 0); body.position.y = 0; arm.rotation.set(0, 0, 0); arm2.rotation.set(0, 0, 0); load.visible = false;
-  if (w.act === 'hammer') { arm.rotation.x = -(0.5 + 1.1 * Math.abs(Math.sin(a * 4.2 + ph))); arm2.rotation.x = -0.6; }
-  else if (w.act === 'dig') { const k = Math.sin(a * 2.6 + ph); body.rotation.x = 0.3 + 0.22 * k; arm.rotation.x = -(0.9 + 0.5 * k); arm2.rotation.x = arm.rotation.x; }
-  else if (w.act === 'plan') { arm.rotation.x = -1.15; arm2.rotation.x = -1.15; body.rotation.z = Math.sin(a + ph) * 0.03; }
-  else if (w.act === 'bless') { arm.rotation.x = -2.4 + Math.sin(a * 1.5) * 0.25; arm2.rotation.x = -0.4; }
-  else if (w.act === 'tread') { body.position.y = Math.abs(Math.sin(a * 5)) * 0.05; arm.rotation.x = Math.sin(a * 5) * 0.4 - 0.6; arm2.rotation.x = -Math.sin(a * 5) * 0.4 - 0.6; body.rotation.x = 0.15; }
+  const { load } = g.userData, ph = w.ph;
+  load.visible = false;
+  if (w.act === 'hammer') pose(g, { ar: -(0.5 + 1.1 * Math.abs(Math.sin(a * 4.2 + ph))), al: -0.6 });
+  else if (w.act === 'dig') { const k = Math.sin(a * 2.6 + ph); pose(g, { lean: 0.3 + 0.22 * k, ar: -(0.9 + 0.5 * k), al: -(0.9 + 0.5 * k) }); }
+  else if (w.act === 'plan') pose(g, { ar: -1.15, al: -1.15, er: -0.35, el: -0.35, roll: Math.sin(a + ph) * 0.03 });
+  else if (w.act === 'bless') pose(g, { ar: -2.4 + Math.sin(a * 1.5) * 0.25, al: -0.4 });
   else if (w.act === 'walk') {
     let dd = (a * w.speed + ph * 3) % (2 * w.len); const fwd = dd < w.len; if (!fwd) dd = 2 * w.len - dd;
     let i = 1; while (i < w.path.length - 1 && dd > w.path[i].distanceTo(w.path[i - 1])) { dd -= w.path[i].distanceTo(w.path[i - 1]); i++; }
@@ -40,12 +39,12 @@ export function updWorker(w, t, a) {
     g.position.copy(A).lerp(B, clamp(dd / seg));
     const dir = new V3().subVectors(B, A).multiplyScalar(fwd ? 1 : -1);
     g.rotation.y = Math.atan2(dir.x, dir.z);
-    body.position.y = Math.abs(Math.sin(a * 7 + ph)) * 0.06;
-    const carrying = w.carry && fwd;
+    const p = a * 7 + ph, carrying = w.carry && fwd;
     load.visible = carrying && !g.userData.barrow;
-    if (g.userData.barrow) { g.userData.bload.visible = fwd; arm.rotation.x = -0.75; arm2.rotation.x = -0.75; body.rotation.x = 0.12; }
-    else if (carrying) { arm.rotation.x = -2.9; arm2.rotation.x = -2.9; } else { arm.rotation.x = Math.sin(a * 7 + ph) * 0.5; arm2.rotation.x = -Math.sin(a * 7 + ph) * 0.5; }
-  } else { body.rotation.z = Math.sin(a * 1.1 + ph) * 0.03; arm.rotation.x = -0.12 + Math.sin(a * 0.9 + ph) * 0.08; }
+    if (g.userData.barrow) { g.userData.bload.visible = fwd; pose(g, { walk: p, stride: 0.35, lean: 0.12, ar: -0.75, al: -0.75 }); }
+    else if (carrying) pose(g, { walk: p, stride: 0.35, ar: -2.7, al: -2.7, er: -0.5, el: -0.5 });
+    else pose(g, { walk: p, ar: Math.sin(p) * 0.5, al: -Math.sin(p) * 0.5 });
+  } else pose(g, { roll: Math.sin(a * 1.1 + ph) * 0.03, ar: -0.12 + Math.sin(a * 0.9 + ph) * 0.08, al: 0 });
 }
 
 export function crearTrabajadores() {

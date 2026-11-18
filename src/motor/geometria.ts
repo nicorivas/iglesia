@@ -8,6 +8,7 @@ export interface Pieza {
   t0?: number; t1?: number;                             // segundo en que aparece y en que se retira
   pivot?: THREE.Vector3;                                // desde dónde crece
   side?: THREE.Vector3; geom?: THREE.BufferGeometry;    // solo para beam: hacia dónde mira su ancho, y otra pieza en vez de caja
+  bone?: number;                                        // solo para la gente: a qué hueso del esqueleto va pegada
 }
 import { Kind, depthMat, mat } from './material';
 import { V2, V3, rnd } from './util';
@@ -20,12 +21,12 @@ export function col(hex, jitter) {
   return c;
 }
 export class Builder {
-  P: number[]; N: number[]; C: number[]; K: number[]; T: number[]; V: number[]; X: number[]; M: number[]; L: number[]; Z: number[];
+  P: number[]; N: number[]; C: number[]; K: number[]; T: number[]; V: number[]; X: number[]; M: number[]; L: number[]; Z: number[]; B: number[] = [];
   constructor() { this.P = []; this.N = []; this.C = []; this.K = []; this.T = []; this.V = []; this.X = []; this.M = []; this.L = []; this.Z = []; }
   push(p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, o: Pieza, pv: THREE.Vector3, lc = ZERO3, sz = ZERO3) {
     this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.C.push(c.r, c.g, c.b);
     this.K.push(o.kind ?? 0); this.T.push(o.t0 ?? -1e4, o.t1 ?? 1e4); this.V.push(pv.x, pv.y, pv.z); this.X.push(o.cut ?? 0);
-    this.M.push(o.mode ?? 0); this.L.push(lc.x, lc.y, lc.z); this.Z.push(sz.x, sz.y, sz.z);
+    this.M.push(o.mode ?? 0); this.L.push(lc.x, lc.y, lc.z); this.Z.push(sz.x, sz.y, sz.z); this.B.push(o.bone ?? -1);
   }
   add(geom: THREE.BufferGeometry, m: THREE.Matrix4, o: Pieza = {}) {
     const g = geom.index ? geom.toNonIndexed() : geom;
@@ -58,6 +59,11 @@ export class Builder {
     g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('color', f(this.C, 3));
     g.setAttribute('aKind', f(this.K, 1)); g.setAttribute('aT', f(this.T, 2)); g.setAttribute('aPivot', f(this.V, 3)); g.setAttribute('aCut', f(this.X, 1));
     g.setAttribute('aMode', f(this.M, 1)); g.setAttribute('aLocal', f(this.L, 3)); g.setAttribute('aSize', f(this.Z, 3));
+    if (this.B.some((v) => v >= 0)) {           // gente: cada vértice entero a un solo hueso
+      const n = this.B.length, si = new Float32Array(n * 4), sw = new Float32Array(n * 4);
+      this.B.forEach((v, i) => { si[i * 4] = Math.max(0, v); sw[i * 4] = 1; });
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    }
     g.computeBoundingSphere(); return g;
   }
   mesh(shadow = true) {

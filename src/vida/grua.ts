@@ -3,7 +3,7 @@
 // la pluma y el mástil y se enrolla en el eje de la rueda, donde caminan dos hombres.
 import * as THREE from 'three';
 import { E } from '../estado';
-import { makePerson } from '../gente/persona';
+import { makePerson, pose } from '../gente/persona';
 import { BOXN, Builder, Mx, beam, box, cached, dyn, meshOf, segMesh, segTo } from '../motor/geometria';
 import { dynamic } from '../motor/render';
 import { V3, clamp, ease, easeOB } from '../motor/util';
@@ -124,9 +124,8 @@ export function poseCrane(st, dt) {
   wheel.rotation.x = L / 1.1;
   treadPh += dL * 2.6; treadV += (Math.min(1, Math.abs(dL) / Math.max(dt, 1e-3) / 1.2) - treadV) * Math.min(1, dt * 6);
   treaders.forEach((g, i) => {
-    const { body, arm, arm2 } = g.userData, p = treadPh + i * 1.7, k = treadV;
-    body.position.y = Math.abs(Math.sin(p * 2)) * 0.06 * k; body.rotation.x = 0.06 + 0.12 * k;
-    arm.rotation.x = -0.5 + Math.sin(p * 2) * 0.45 * k; arm2.rotation.x = -0.5 - Math.sin(p * 2) * 0.45 * k;
+    const p = (treadPh + i * 1.7) * 2, k = treadV;
+    pose(g, { walk: p, stride: 0.5 * k, lean: 0.06 + 0.12 * k, ar: -0.5 + Math.sin(p) * 0.45 * k, al: -0.5 - Math.sin(p) * 0.45 * k });
   });
 }
 export function updCrane(t, a, dt) {

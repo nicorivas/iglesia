@@ -142,9 +142,12 @@ depthMat.onBeforeCompile = (s) => {
 // de cada cosa. Así cada pieza queda delineada con el mismo ancho a cualquier distancia.
 export const nmat = new THREE.ShaderMaterial({
   uniforms: U, side: THREE.DoubleSide,
-  vertexShader: HEAD_V + `varying vec3 vVP;
+  vertexShader: HEAD_V + `#include <skinning_pars_vertex>
+varying vec3 vVP;
 void main(){
 ${BEGIN_V}
+#include <skinbase_vertex>
+#include <skinning_vertex>
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
   vVP = mv.xyz; gl_Position = projectionMatrix * mv;
 }`,

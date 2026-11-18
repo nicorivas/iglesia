@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Detalle, Rotulo } from './detalle';
 import { basketGeo, rubGeo } from './utileria';
-import { makePerson, pose } from '../gente/persona';
+import { makePerson, pose, torsoDe } from '../gente/persona';
 import { Builder, Mx, P, beam, box, cached, meshOf, segMesh, segTo } from '../motor/geometria';
 import { Cut, Kind, Mode, U, depthMat, mat } from '../motor/material';
 import { dynamic } from '../motor/render';
@@ -143,7 +143,7 @@ function updVault(tau, a) {
   const tip = sm(seg(tau, 32.0, 32.4)) * (1 - sm(seg(tau, 32.9, 33.3))) + sm(seg(tau, 33.4, 33.8)) * (1 - sm(seg(tau, 34.3, 34.7)));
   pose(vLab, { lean: 0.25 * tip, ar: -1.0 - 0.4 * tip, al: -1.0 - 0.4 * tip });
   vBasket.visible = vLab.visible; vLab.updateMatrixWorld(true);
-  vBasket.position.copy(vLab.userData.body.localToWorld(W(0, 0.62 + 0.25 * tip, 0.48))); vBasket.rotation.set(0, vLab.rotation.y, 0); vBasket.rotateX(1.7 * tip); vBasket.scale.setScalar(ls);
+  vBasket.position.copy(torsoDe(vLab).localToWorld(W(0, 0.10 + 0.25 * tip, 0.48))); vBasket.rotation.set(0, vLab.rotation.y, 0); vBasket.rotateX(1.7 * tip); vBasket.scale.setScalar(ls);
 }
 
 const VLABELS: Rotulo[] = [
