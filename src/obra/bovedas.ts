@@ -4,27 +4,27 @@
 import * as THREE from 'three';
 import { BOXN, Builder, Mx, P, RIBG, beam } from '../motor/geometria';
 import { V3, rngOf } from '../motor/util';
-import { AISLE_T, NAVE_T } from './calendario';
+import { AISLE_T, NAVE_T, tWall } from './calendario';
 import { cimbra } from './cimbra';
 import { S } from './escena';
 import { AC, APV, DETV } from './muros';
-import { FILL_C, GOLD, PLEM, RIB } from './paleta';
+import { FILL_C, GOLD, PLEM, RIB, WOOD2 } from './paleta';
 
 
 import { Kind, Cut } from '../motor/material';
 export const jitR = (R, hex, j) => new THREE.Color(hex).offsetHSL((R() - 0.5) * j * 0.15, 0, (R() - 0.5) * j);
 // nervio: el primer tramo es el enjarje (tres hiladas horizontales que vuelan del muro); el resto, dovelas con perfil
 // tiempos de un tramo: cimbra [puesta, retiro], dovelas (h: medio nervio, i: dovela, k: hilada del enjarje), clave, plementería (por altura), fajón y relleno
-export interface TiemposBoveda { cim?: number[]; rib: (h: number, i: number, k?: number) => number; key?: number; web: (cy: number, x?: number, z?: number) => number; tra?: (i: number, N: number) => number; fill?: number }
+export interface TiemposBoveda { enj?: (p: THREE.Vector3) => number; cim?: number[]; rib: (h: number, i: number, k?: number) => number; key?: number; web: (cy: number, x?: number, z?: number) => number; tra?: (i: number, N: number) => number; fill?: number }
 // para quién se arma: semilla del color (o el azar ya en curso), corte, modo de aparición y si las dovelas bajan colgadas
 export interface OpcionesBoveda { seed?: number; R?: () => number; cut?: number; mode?: number; hang?: boolean }
-export function ribLine(B: Builder, pts: THREE.Vector3[], w: number, tAt: (i: number, k?: number) => number, X: OpcionesBoveda, R: () => number) {
+export function ribLine(B: Builder, pts: THREE.Vector3[], w: number, tAt: (i: number, k?: number, p?: THREE.Vector3) => number, X: OpcionesBoveda, R: () => number) {
   const mode = (X.mode || 0) + (X.hang ? 1 : 0);
   const a = pts[0], c = pts[1], d = new V3(c.x - a.x, 0, c.z - a.z), run = d.length(); d.normalize();
   const ry = Math.atan2(-d.z, d.x), hh = (c.y - a.y) / 3;
   for (let k = 0; k < 3; k++) {
     const m = a.clone().lerp(c, (k + 0.5) / 3);
-    B.add(BOXN, Mx(m.x, a.y + hh * (k + 0.5), m.z, run / 3 + w * 1.4, hh, w * 1.25, ry), { _c: jitR(R, RIB, 0.03), kind: Kind.Sillar, t0: tAt(0, k), cut: X.cut, mode, pivot: new V3(m.x, a.y + hh * k, m.z) });
+    B.add(BOXN, Mx(m.x, a.y + hh * (k + 0.5), m.z, run / 3 + w * 1.4, hh, w * 1.25, ry), { _c: jitR(R, RIB, 0.03), kind: Kind.Sillar, t0: tAt(0, k, new V3(m.x, a.y + hh * k, m.z)), cut: X.cut, mode, pivot: new V3(m.x, a.y + hh * k, m.z) });
   }
   for (let i = 1; i < pts.length - 1; i++) beam(B, pts[i], pts[i + 1], w, w * 1.15, { _c: jitR(R, RIB, 0.03), kind: Kind.Dovela, geom: RIBG, t0: tAt(i), cut: X.cut, mode });
 }
@@ -32,10 +32,13 @@ export function vaultGen(B: Builder, xa: number, xb: number, za: number, zb: num
   const R = X.R || rngOf(X.seed || 1), base = X.mode || 0;
   const xc = (xa + xb) / 2, zc = (za + zb) / 2, hx = (xb - xa) / 2, hz = (zb - za) / 2;
   const p = (u, v, dy = 0) => new V3(xc + u * hx, ys + r * Math.max(P(u), P(v)) + dy, zc + v * hz);
+  // la clave se pone primero, sobre un puntal a su altura; los nervios llegan después hasta ella
+  if (T.cim) beam(B, new V3(xc, 0.12, zc), new V3(xc, ys + r - rw * 0.65 - 0.02, zc), 0.28, 0.28, { color: WOOD2, kind: Kind.Madera, t0: T.cim[0], t1: T.cim[1], cut: X.cut });
   if (T.cim) for (const sg of [1, -1]) { const pts = []; for (let i = 0; i <= 12; i++) { const q = -1 + 2 * i / 12; pts.push(p(q, q * sg, -0.12)); } cimbra(B, pts, ys - 0.25, 0.12, 0.3, T.cim[0], T.cim[1], undefined, { cut: X.cut }); }
   [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b], h) => {
     const pts = []; for (let i = 0; i <= 6; i++) { const q = 1 - i / 6; pts.push(p(a * q, b * q, -0.05)); }
-    ribLine(B, pts, rw, (i, k = 0) => T.rib(h, i, k), X, R);
+    // el enjarje (i = 0) se levanta con el muro, mucho antes que el resto de la bóveda
+    ribLine(B, pts, rw, (i, k = 0, q?) => (i === 0 && T.enj && q ? T.enj(q) : T.rib(h, i, k)), X, R);
   });
   if (T.key !== undefined) B.add(new THREE.CylinderGeometry(rw * 1.5, rw * 1.5, rw * 1.3, 8), Mx(xc, ys + r, zc), { color: GOLD, t0: T.key, pivot: new V3(xc, ys + r - 0.3, zc), cut: X.cut, mode: base + (X.hang ? 1 : 0) });
   const G = 10;
@@ -73,7 +76,7 @@ export function haunchFill(B: Builder, xa: number, xb: number, za: number, zb: n
   }
 }
 // los tiempos de la obra: cimbra, nervios desde las esquinas, clave, plementería de abajo arriba, relleno
-export const vaultTimes = (s: number, ys: number, r: number): TiemposBoveda => ({ cim: [s, s + 4.6], rib: (h, i, k) => s + 0.3 + 0.18 * i + 0.04 * k, key: s + 1.5, web: (cy) => s + 1.9 + 1.5 * (cy - ys) / r,
+export const vaultTimes = (s: number, ys: number, r: number): TiemposBoveda => ({ enj: (p) => tWall(p.x, p.z, p.y) + 0.2, cim: [s, s + 4.6], rib: (h, i, k) => s + 0.3 + 0.18 * i + 0.04 * k, key: s + 0.15, web: (cy) => s + 1.9 + 1.5 * (cy - ys) / r,
   tra: (i, N) => s + 0.3 + 0.18 * Math.min(i, N - 1 - i), fill: s + 3.6 });
 export function construirBovedas() {
 for (let j = 0; j < 5; j++) {
@@ -93,10 +96,11 @@ transverse(S, 15, -4.5, 4.5, 13, 4.5, 0.4, vaultTimes(70.4, 13, 4.5), {}, rngOf(
   };
   for (let k = 0; k <= 4; k++) {
     const pts = []; for (let i = 0; i <= 6; i++) pts.push(pt(k, 1 - i / 6).add(new V3(0, -0.05, 0)));
-    ribLine(S, pts, 0.36, (i, kk = 0) => s + 0.3 + 0.18 * i + 0.04 * kk, {}, R);
+    ribLine(S, pts, 0.36, (i, kk = 0, q?) => (i === 0 && q ? tWall(q.x, q.z, q.y) + 0.2 : s + 0.3 + 0.18 * i + 0.04 * kk), {}, R);
     cimbra(S, pts.map(q => q.clone().add(new V3(0, -0.1, 0))), ys - 0.25, 0.12, 0.3, s, s + 4.6);
   }
-  S.add(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 8), Mx(15, ys + r, 0), { color: GOLD, t0: s + 1.5, pivot: new V3(15, ys + r - 0.3, 0) });
+  S.add(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 8), Mx(15, ys + r, 0), { color: GOLD, t0: s + 0.15, pivot: new V3(15, ys + r - 0.3, 0) });
+  beam(S, new V3(15, 0.12, 0), new V3(15, ys + r - 0.27, 0), 0.28, 0.28, { color: WOOD2, kind: Kind.Madera, t0: s, t1: s + 4.6 });
   for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
     const a0 = i / 6, a1 = (i + 1) / 6, q0 = j / 6, q1 = (j + 1) / 6;
     for (const [A, Bp, C] of [[pt(k, q0, a0), pt(k, q0, a1), pt(k, q1, a1)], [pt(k, q0, a0), pt(k, q1, a1), pt(k, q1, a0)]]) {

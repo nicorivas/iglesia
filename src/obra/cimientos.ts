@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { BOXN, Mx, beam, box } from '../motor/geometria';
+import { BOXN, Mx, beam } from '../motor/geometria';
 import { V3, rnd } from '../motor/util';
 import { ew } from './calendario';
 import { S, plan } from './escena';
-import { DUG, FOUND, ROPE } from './paleta';
+import { DUG, FOUND, WOOD, WOOD2 } from './paleta';
 
 import { Kind } from '../motor/material';
 export function construirCimientos() {
@@ -31,13 +31,12 @@ plan.forEach((f) => {
   }
 });
 }
-export function construirCuerdaNudos() {
-// cuerda de doce nudos tendida en triángulo 3-4-5
-{
-  const A = new V3(20, 0.1, 12), B = new V3(23.6, 0.1, 12), C = new V3(20, 0.1, 7.2), o = { color: ROPE, t0: 2.2, t1: 10.4 };
-  beam(S, A, B, 0.09, 0.09, o); beam(S, B, C, 0.09, 0.09, o); beam(S, C, A, 0.09, 0.09, o);
-  const per: [THREE.Vector3, THREE.Vector3, number][] = [[A, B, 3], [B, C, 5], [C, A, 4]];
-  for (const [p, q, n] of per) for (let i = 0; i < n; i++) { const k = p.clone().lerp(q, i / n); box(S, k.x - 0.14, 0.02, k.z - 0.14, k.x + 0.14, 0.26, k.z + 0.14, { color: 0x9c7a50, t0: 2.4 + i * 0.05, t1: 10.4 }); }
+// La escuadra: con ella (y con el compás) se sacan los ángulos rectos de la traza; con cordel y estacas se pasan al
+// suelo. La «cuerda de doce nudos» que se suele contar no aparece en ninguna fuente medieval.
+export function construirEscuadra() {
+  const o = { color: WOOD, kind: Kind.Madera, t0: 2.2, t1: 10.4 }, y = 0.09;
+  const A = new V3(20, y, 12), B = new V3(22.6, y, 12), C = new V3(20, y, 9.9);
+  beam(S, A.clone().add(new V3(-0.12, 0, 0)), B, 0.24, 0.12, o); beam(S, A.clone().add(new V3(0, 0, 0.12)), C, 0.24, 0.12, o);
+  beam(S, A.clone().lerp(B, 0.62), A.clone().lerp(C, 0.62), 0.16, 0.1, { ...o, color: WOOD2 });
   for (const p of [A, B, C]) beam(S, p.clone().setY(0), p.clone().setY(0.8), 0.16, 0.16, { color: 0x8a6a48, kind: Kind.Madera, t0: 2.0, t1: 10.4 });
-}
 }

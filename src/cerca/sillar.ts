@@ -18,7 +18,7 @@ export function construirSillar(): Detalle {
 // Todo lo de esta escena es función del tiempo del detalle (tau): se puede pausar, avanzar y retroceder.
 const T_SLOT = DET.blk ? DET.blk.T : 32.6, T_DET = T_SLOT - 0.03, DUR = 48;
 const PY = Math.floor(SLOT.y / 2) * 2 + 0.06;                       // tablado del andamio, bajo la hilada
-const HANG = SLOT.y + 1.8;                                          // la piedra espera colgada sobre su sitio
+const HANG = SLOT.y + 1.45;                                         // la piedra espera colgada sobre su sitio, al alcance de las manos
 const CORE_Z0 = DET.blk ? Math.min(DET.blk.zc, DET.blk.z0) : 4.25, CORE_Z1 = DET.blk ? Math.max(DET.blk.zc, DET.blk.z0) : 4.7;
 const DSTEPS = PASOS_SILLAR.map((p) => ({ ...p, t1: 0 }));
 DSTEPS.forEach((s, i) => { s.t1 = i < DSTEPS.length - 1 ? DSTEPS[i + 1].t0 : DUR; });
@@ -104,7 +104,6 @@ const lvString = segMesh(true, 0.012), lvBob = meshOf(cached('bob', (b) => b.add
 level.add(lvString, lvBob);
 const plString = segMesh(true, 0.022), plBob = meshOf(cached('bob2', (b) => b.add(new THREE.ConeGeometry(0.08, 0.22, 6), new THREE.Matrix4().makeRotationX(Math.PI), { color: IRON })));
 detG.add(plString, plBob);
-const guide = segMesh(false, 0.04); detG.add(guide);
 
 // --- la gente ---
 function toolMesh(key, fn) { const m = meshOf(herramienta(key, fn)); m.visible = false; return m; }
@@ -159,7 +158,7 @@ function updDetail(tau, a) {
   const ryS = fc(M0, SLOT), ryT = fc(M0, TUB), ryB = fc(M0, B0);
   let ry = ryS, o: Pose = { lean: -0.06, ar: -0.15, al: -0.15 }, tool: string | null = null, mpos = M0.clone();
   if (tau < 18.6) o = { lean: -0.08 + 0.02 * Math.sin(a), ar: -0.12, al: -0.12 };
-  else if (tau < 20.3) o = { lean: 0.05, ar: -2.5, al: -0.3 };                                          // ataja la cuerda de guía
+  else if (tau < 20.3) o = { lean: 0.05, ar: -2.45, al: -2.45, er: -0.3, el: -0.3 };                        // frena la piedra con las manos
   else if (tau < 21.1) { const f = sm(seg(tau, 20.3, 20.7)); ry = angLerp(ryS, ryT, f) ; o = { lean: 0.5 * f, ar: -0.9 - 0.4 * sm(seg(tau, 20.6, 21.0)), al: -0.4 }; tool = 'trowel'; }
   else if (tau < 24.5) {
     ry = angLerp(ryT, ryS, sm(seg(tau, 21.1, 21.4))); tool = 'trowel';
@@ -221,16 +220,8 @@ function updDetail(tau, a) {
   // el peón de abajo: calza la tenaza, se retira y da la voz
   let kp = H0.clone(), ko: Pose = { lean: -0.05, ar: -0.2, al: -0.2 };
   if (tau >= 2.6 && tau < 4.5) { const f = sm(seg(tau, 2.6, 3.0)) * (1 - sm(seg(tau, 4.2, 4.5))); ko = { lean: 0.48 * f, ar: -0.95 * f - 0.2, al: -0.95 * f - 0.2 }; }
-  else if (tau >= 4.5) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, 4.5, 5.6))); if (tau < 5.6) ko.walk = tau * 7; if (tau > 5.6 && tau < 6.9) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2 }; }
+  else if (tau >= 4.5) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, 4.5, 5.6))); if (tau > 5.6 && tau < 6.9) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2, walk: tau < 5.6 ? tau * 7 : undefined }; }
   hooker.position.copy(kp); hooker.rotation.y = fc(kp, W(0, 0, CZ + RJ)); pose(hooker, ko);
-  // cuerda de guía: cuelga de una esquina; el asentador la ataja y después la suelta
-  const st = craneDetail(tau);
-  if (tau >= 6.5 && tau < 29.5) {
-    const c0 = W(st.block.x - BLK.w / 2, st.block.y + 0.05, st.block.z + CZ + BLK.d / 2);
-    let c1 = c0.clone().add(W(-0.25 * Math.sin(tau * 1.9), -2.1, 0.3));
-    if (tau >= 18.6 && tau < 20.3) c1 = handOf(mason).add(W(0, -0.05, 0));
-    guide.visible = true; segTo(guide, c0, c1);
-  } else guide.visible = false;
   // nivel sobre la junta con el vecino, la plomada a lo largo de la cara
   const lv = sm(seg(tau, 35.0, 35.4)) * (1 - sm(seg(tau, 37.4, 37.75)));
   level.visible = lv > 0.01; level.scale.setScalar(Math.max(0.001, lv));
@@ -248,8 +239,7 @@ const _wp = new V3();
 const DLABELS: Rotulo[] = [
   ['Tenaza', () => tongs.getWorldPosition(_wp).add(W(0, 0.9, 0)), 0.6, 13],
   ['Marca del cantero', () => W(0.23, PICK_Y + 0.42, CZ + RJ + BLK.d / 2), 1.2, 6.5],
-  ['Rueda de pisar: dos hombres caminan dentro', () => W(0, 6.3, CZ + 3.2), 6.8, 14.5],
-  ['Cuerda de guía', () => guide.getWorldPosition(_wp).add(W(0, -1.0, 0)), 15.2, 20.3],
+  ['Rueda de pisar: caben uno o dos hombres', () => W(0, 6.3, CZ + 3.2), 6.8, 14.5],
   ['Asentador', () => mason.getWorldPosition(_wp).add(W(0, 2.3, 0)), 19.6, 24.5],
   ['Cama de argamasa', () => W(SLOT.x + 0.3, SLOT.y + 0.04, SLOT.z + 0.2), 21.4, 25],
   ['Peón con la mezcla al hombro', () => helper.getWorldPosition(_wp).add(W(0, 2.4, 0)), 19.6, 24.2],
@@ -277,7 +267,7 @@ function lingerDetail(t) {
   for (const g of DPROPS) g.scale.setScalar(g === basket ? k : 1.25 * k);
   setBlock.visible = t < T_SLOT;
   for (const m of [bead, coreFill, ...RUB.map(r => r.m)]) if (t >= T_SLOT + 0.15) m.visible = false;
-  for (const m of [level, plString, plBob, guide]) m.visible = false;
+  for (const m of [level, plString, plBob]) m.visible = false;
 }
 // la gente de la obra que quedaría encima de la escena se aparta mientras dura el detalle
 function nearDetail(w) {
@@ -286,5 +276,6 @@ function nearDetail(w) {
 }
 
 return { key: 'sillar', stage: 2, title: 'De cerca: cómo se asentaba un sillar', tDet: T_DET, tEnd: T_DET, dur: DUR, steps: DSTEPS, labels: DLABELS,
-  group: detG, update: updDetail, frame: detailFrame, near: nearDetail, crane: craneDetail, linger: lingerDetail, lingerTo: T_SLOT + 0.2, seen: false };
+  group: detG, update: updDetail, frame: detailFrame, near: nearDetail, crane: craneDetail, linger: lingerDetail, lingerTo: T_SLOT + 0.2, seen: false,
+  src: ['baudry2018', 'bartolome2018', 'canterbury', 'rodriguez1996', 'inurria1999', 'coldstream1991', 'garcia2009', 'james1989'] };
 }

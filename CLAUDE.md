@@ -13,4 +13,4 @@ cómo comprobar cambios.
 - **Publicar** es `npm run build` y subir `dist/iglesia.html` al Artifact del README. Está abierto a
   quien tenga el enlace: lo que se publica lo ve otra gente al tiro.
 - **Commits:** solo cuando Nico lo pida, con mensajes en español que digan qué cambió.
-- **Los hechos de los textos no están contrastados con fuentes.** No los presentes como verificados.
+- **Los textos se contrastaron con fuentes el 18-nov-2026** (`FUENTES` en `src/textos.ts`, con lo que quedó sin respaldo). Un dato nuevo entra con su fuente, o no entra.

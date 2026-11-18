@@ -19,9 +19,10 @@ momento, y se vuelve a ver con el botón de la ficha de su etapa o con la tecla 
 Es una pieza de Nico para su sitio. Está publicada como Artifact, abierto a quien tenga el enlace:
 https://claude.ai/artifact/8QtHWwBCoALFJALJ25133L
 
-Los hechos de las fichas, los rótulos y los pasos están escritos de memoria y **sin contrastar con
-fuentes**. Antes de compartirla en público hay que revisarlos (todos viven en `src/textos.ts`,
-salvo los rótulos de los detalles, que están junto a su escena).
+Los hechos de las fichas, los rótulos y los pasos **se contrastaron con fuentes el 18 de noviembre de
+2026**. Cada etapa y cada detalle muestra las suyas al pie de la ficha, y la lista completa está en
+`src/textos.ts` (`FUENTES`), junto con lo que no se pudo respaldar. Los rótulos de los detalles están
+junto a su escena. Un dato nuevo entra con su fuente, o no entra.
 
 ## Cómo se trabaja
 
@@ -60,7 +61,7 @@ index.html            la página: estilos (Catppuccin, oscuro primero), la ficha
 src/
   main.ts             arma todo en orden y corre el bucle de dibujo
   estado.ts           lo que cambia mientras corre y leen varias partes (segundo de la obra, detalle activo…)
-  textos.ts           todo lo que se lee: etapas, curiosidades, rótulos de la obra y pasos de los detalles
+  textos.ts           todo lo que se lee: etapas, curiosidades, rótulos de la obra, pasos de los detalles y fuentes
   interfaz.ts         rótulos, ficha, barra, teclas y tamaño de la página
   camara.ts           la cámara de cada etapa y la de los detalles
   motor/

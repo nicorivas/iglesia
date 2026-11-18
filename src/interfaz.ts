@@ -3,7 +3,7 @@ import { E } from './estado';
 import { canvas, camera, renderer, DPR, SS, rtN, rtC, edgeMat, BG } from './motor/render';
 import { clamp, V3 } from './motor/util';
 import { ETAPAS_T, TOTAL } from './obra/calendario';
-import { ETAPAS_TXT, LABELS } from './textos';
+import { ETAPAS_TXT, FUENTES, LABELS } from './textos';
 import { DETAILS, DCELLS, enterDetail, exitDetail, detJump, detailNear } from './cerca/control';
 import { stepOf, type Detalle } from './cerca/detalle';
 
@@ -82,6 +82,7 @@ export function updUI(t: number) {
       $('snum').textContent = 'De cerca'; $('stitle').textContent = s.n; $('syears').textContent = `paso ${i + 1} de ${st.length}`;
       $('stext').textContent = s.txt;
       DCELLS.forEach((c, k) => { c.classList.toggle('cur', k === i); c.classList.toggle('done', k < i); });
+      fuentes(det.d.src);
       $('card').classList.add('det'); $('app').classList.add('det'); $('detx').hidden = false; $('detgo').hidden = true; $('dsteps').hidden = false;
       $('hint').textContent = 'arrastra para girar · ← → pasos · Esc vuelve a la obra';
       if (canvas.clientWidth < 900) offsetView();
@@ -99,8 +100,21 @@ export function updUI(t: number) {
     $('stext').textContent = s.txt;
     const ul = $('scur'); ul.textContent = '';
     for (const c of s.cur) { const li = document.createElement('li'); li.textContent = c; ul.appendChild(li); }
+    fuentes(s.src);
     if (canvas.clientWidth < 900) offsetView();
   }
+}
+
+// las fuentes de lo que cuenta la ficha: autor, obra y año, con enlace cuando lo hay
+function fuentes(ids: string[] = []) {
+  const ul = $('ssrc'); ul.textContent = '';
+  for (const id of ids) {
+    const f = FUENTES[id]; if (!f) continue;
+    const li = document.createElement('li');
+    if (f.url) { const a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.ref; li.appendChild(a); } else li.textContent = f.ref;
+    ul.appendChild(li);
+  }
+  $('fuentes').hidden = !ul.childElementCount;
 }
 
 export function syncBg() { BG.set(getComputedStyle(document.body).backgroundColor); }

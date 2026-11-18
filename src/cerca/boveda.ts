@@ -31,8 +31,8 @@ VSTEPS.forEach((s, i) => { s.t1 = i < VSTEPS.length - 1 ? VSTEPS[i + 1].t0 : DV_
 const vdetG = new THREE.Group(); vdetG.visible = false; dynamic.add(vdetG);
 const VM = (b) => { const m = new THREE.Mesh(b.geometry(), mat); m.customDepthMaterial = depthMat; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; vdetG.add(m); return m; };
 const VTIMES = {
-  rib: (h, i, k) => i === 0 ? 7.4 + 0.5 * k + 0.12 * h : 9.0 + 1.25 * (i - 1) + 0.12 * h,
-  tra: (i, N) => 8.9 + 1.15 * Math.min(i, N - 1 - i),
+  rib: (h, i) => i === 0 ? -1e4 : 14.4 + 1.25 * (i - 1) + 0.12 * h,      // el enjarje ya está: se hizo con el muro
+  tra: (i, N) => 14.3 + 1.15 * Math.min(i, N - 1 - i),
   web: (cy) => 22 + 8.2 * (cy - VX.ys) / VX.r,
 };
 const VB = new Builder(), FB2 = new Builder();
@@ -45,13 +45,15 @@ function cimbraD(B, pts, baseY, w, t0, tOut) {
   const o = (t, c = WOOD) => ({ color: c, kind: Kind.Madera, jitter: 0.05, t0: t, t1: tOut + rnd() * 0.5, cut: Cut.Eje, mode: Mode.DetalleCrece });
   const dn = new V3(0, -0.28, 0), n = pts.length - 1;
   beam(B, pts[0].clone().setY(baseY), pts[n].clone().setY(baseY), w * 0.9, 0.24, o(t0, WOOD2));
-  for (let i = 2, k = 0; i < n - 1; i += 2, k++) { const p = pts[i]; if (p.y - 0.3 > baseY + 0.2) beam(B, p.clone().setY(baseY), p.clone().add(dn), w * 0.7, 0.16, o(t0 + 0.3 + 0.1 * k)); }
+  for (let i = 2, k = 0; i < n - 1; i += 2, k++) { const p = pts[i]; if (i !== n / 2 && p.y - 0.3 > baseY + 0.2) beam(B, p.clone().setY(baseY), p.clone().add(dn), w * 0.7, 0.16, o(t0 + 0.3 + 0.1 * k)); }
   for (let i = 0; i < n; i++) beam(B, pts[i].clone().add(dn), pts[i + 1].clone().add(dn), w, 0.2, o(t0 + 0.9 + 0.22 * Math.min(i, n - 1 - i)));
 }
 const DIAG = [1, -1].map(sg => { const pts = []; for (let i = 0; i <= 12; i++) { const q = -1 + 2 * i / 12; pts.push(VP(q, q * sg, -0.12)); } return pts; });
-DIAG.forEach((pts, k) => cimbraD(CBd, pts, VX.ys - 0.25, 0.3, 2.1 + 1.2 * k, 40.0 + 0.3 * k));
+DIAG.forEach((pts, k) => cimbraD(CBd, pts, VX.ys - 0.25, 0.3, 9.2 + 1.2 * k, 40.0 + 0.3 * k));
 const TRA = []; for (let i = 0; i <= 12; i++) { const v = -1 + 2 * i / 12; TRA.push(new V3(VX.xa, VX.ys + VX.r * P(v) - 0.13, v * VX.hz)); }
-cimbraD(CBd, TRA, VX.ys - 0.25, 0.3, 4.4, 40.6);
+cimbraD(CBd, TRA, VX.ys - 0.25, 0.3, 12.2, 40.6);
+// el puntal: sostiene la clave a su altura exacta antes de que lleguen los nervios
+beam(CBd, W(VX.xc, PLAT_Y, 0), W(VX.xc, VX.ys + VX.r - 0.36 * 0.65 - 0.02, 0), 0.28, 0.28, { color: WOOD2, kind: Kind.Madera, t0: 2.6, t1: 40.3, cut: Cut.Eje, mode: Mode.DetalleCrece });
 const vCim = VM(CBd);
 // el tablado: vigas metidas en los mechinales y tablones encima
 for (const [x, t] of [[VX.xa + 0.2, 0.6], [VX.xc, 0.8], [VX.xb - 0.25, 1.0]]) box(PBd, x - 0.14, PLAT_Y - 0.36, -4.4, x + 0.14, PLAT_Y - 0.08, 4.4, { color: WOOD2, kind: Kind.Madera, t0: t, t1: 41.6, cut: Cut.Eje, mode: Mode.DetalleCrece });
@@ -66,8 +68,8 @@ const WEDGE_G = cached('wedge', (b) => {
 const WEDGES = [];
 DIAG.forEach((pts) => { const A = pts[0], Z = pts[12]; for (const f of [0.12, 0.88]) WEDGES.push({ p: new V3(A.x + (Z.x - A.x) * f, PLAT_Y, A.z + (Z.z - A.z) * f), dir: new V3(Z.x - A.x, 0, Z.z - A.z).normalize() }); });
 for (const z of [-3.55, 3.55]) WEDGES.push({ p: new V3(VX.xa, PLAT_Y, z), dir: new V3(0, 0, 1) });
-WEDGES.forEach((w, i) => { w.m = meshOf(WEDGE_G); w.m.position.copy(w.p); w.m.rotation.y = Math.atan2(-w.dir.z, w.dir.x); w.t0 = 5.2 + i * 0.18; w.out = 36.6 + (w.p.z < 0 ? 0 : 0.5) + (i % 2) * 0.6; vdetG.add(w.m); });
-// la clave baja colgada de una polea en la armadura
+WEDGES.forEach((w, i) => { w.m = meshOf(WEDGE_G); w.m.position.copy(w.p); w.m.rotation.y = Math.atan2(-w.dir.z, w.dir.x); w.t0 = 12.6 + i * 0.12; w.out = 36.6 + (w.p.z < 0 ? 0 : 0.5) + (i % 2) * 0.6; vdetG.add(w.m); });
+// la clave se sube primero y queda sobre el puntal
 const vKey = meshOf(cached('vkey', (b) => b.add(new THREE.CylinderGeometry(0.54, 0.54, 0.47, 8), Mx(0, 0, 0), { color: GOLD, cut: Cut.Eje }))); vdetG.add(vKey);
 const vRope = segMesh(false, 0.06); vdetG.add(vRope);
 // cascote que cae de la espuerta a los riñones
@@ -102,40 +104,41 @@ function updVault(tau, a) {
     w.m.position.copy(w.p).addScaledVector(w.dir, -0.55 * k);
   }
   // la clave: baja colgada, la ajustan a golpes y la soga se va
-  const kd = sm(seg(tau, 17.4, 19.6)), sway = 0.08 * Math.sin(tau * 2.2) * (1 - kd);
-  vKey.visible = tau >= 17.4; vKey.position.set(VX.xc + sway, VX.ys + VX.r + 4.5 * (1 - kd) - 0.012 * [20.0, 20.6, 21.2].reduce((s, t) => s + sm(seg(tau, t, t + 0.1)), 0) / 3, 0);
-  const ropeUp = sm(seg(tau, 19.9, 20.9));
-  vRope.visible = tau >= 17.4 && tau < 21; if (vRope.visible) segTo(vRope, vKey.position.clone().add(W(0, 0.24 + 4 * ropeUp, 0)), W(VX.xc, 32, 0));
+  const kd = sm(seg(tau, 5.0, 7.4)), sway = 0.08 * Math.sin(tau * 2.2) * (1 - kd);
+  vKey.visible = tau >= 5.0; vKey.position.set(VX.xc + sway, VX.ys + VX.r + 4.5 * (1 - kd), 0);
+  const ropeUp = sm(seg(tau, 7.8, 8.8));
+  vRope.visible = tau >= 5.0 && tau < 8.8; if (vRope.visible) segTo(vRope, vKey.position.clone().add(W(0, 0.24 + 4 * ropeUp, 0)), W(VX.xc, 32, 0));
   for (const r of VRUB) {
     const u = seg(tau, r.t0, r.t0 + 0.5); r.m.visible = u > 0 && tau < 35;
     if (!r.m.visible) continue;
     const st = vLab.position.clone().add(W(0.55, 1.4, -0.55));
     r.m.position.lerpVectors(st, r.end, u); r.m.position.y += Math.sin(Math.PI * u) * 0.3 * (1 - u); r.m.rotation.set(r.r + u * 3, r.r, u * 2);
   }
-  // carpinteros: arman la cimbra y, al final, sacan las cuñas del lado norte
-  const cOn = tau < 20 ? popS(tau, 0.4, 7.0) : popS(tau, 35.4, 41.6);
-  const cPos = tau < 20 ? [W(4.55, PLAT_Y, -1.35), W(7.45, PLAT_Y, 1.35)] : [W(4.45, PLAT_Y, -2.7), W(7.55, PLAT_Y, -2.7)];
-  const cLook = tau < 20 ? [W(6, 13, -0.4), W(6, 13, 0.4)] : [WEDGES[0].p, WEDGES[3].p];
+  // carpinteros: arman el tablado, el puntal y las cimbras, reciben la clave y, al final, aflojan la cimbra
+  const cOn = tau < 20 ? popS(tau, 0.4, 13.8) : popS(tau, 35.4, 41.6);
+  const cPos = tau < 20 ? [W(4.85, PLAT_Y, -1.15), W(7.15, PLAT_Y, 1.15)] : [W(4.45, PLAT_Y, -2.7), W(7.55, PLAT_Y, -2.7)];
+  const cLook = tau < 20 ? [W(6, 13, 0), W(6, 13, 0)] : [WEDGES[0].p, WEDGES[3].p];
   CARP.forEach((g, i) => {
     g.visible = cOn > 0.002; g.scale.setScalar(1.25 * cOn); g.position.copy(cPos[i]); g.rotation.y = fc(cPos[i], cLook[i]);
-    const busy = tau < 20 ? tau > 1.6 && tau < 6.8 : (tau > 36.4 && tau < 38.4);
-    if (busy) hammerPose(g, a, i * 1.7, tau < 20 ? 0.15 : 0.45); else pose(g, { lean: -0.05, ar: -0.15, al: -0.15 });
+    const busy = tau < 20 ? (tau > 1.4 && tau < 4.8) || (tau > 9.4 && tau < 13.6) : (tau > 36.4 && tau < 38.4);
+    if (busy) hammerPose(g, a, i * 1.7, tau < 20 ? 0.15 : 0.45);
+    else if (tau > 5.6 && tau < 7.6) pose(g, { lean: -0.1, ar: -2.5, al: -2.5, er: -0.3, el: -0.3 });   // reciben la clave
+    else pose(g, { lean: -0.05, ar: -0.15, al: -0.15 });
   });
   // canteros: cada uno sube con su nervio, se junta con los otros en la clave y después tiende la plementería
-  const front = clamp((tau - 9.0) / 1.25 + 1, 0, 6), webH = VX.ys + VX.r * clamp((tau - 22) / 8.2);
+  const front = clamp((tau - 14.4) / 1.25 + 1, 0, 6), webH = VX.ys + VX.r * clamp((tau - 22) / 8.2);
   MASONS.forEach((m, i) => {
-    const s = popS(tau, 7.0 + i * 0.12, 31.2);
+    const s = popS(tau, 13.8 + i * 0.12, 31.2);
     m.g.visible = m.board.visible = s > 0.002; m.g.scale.setScalar(1.25 * s);
     if (!m.g.visible) return;
     let q, y, look;
-    if (tau < 17) { q = Math.max(0.12, 1 - (front + 0.4) / 6); const F = VP(m.a * q, m.b * q); y = Math.max(PLAT_Y, F.y - 1.55); look = F; }
-    else if (tau < 21.5) { q = 0.3 + 0.0 * seg(tau, 17, 17.5); const F = VP(m.a * q, m.b * q); y = F.y - 1.35; look = W(VX.xc, VX.ys + VX.r, 0); }
+    if (tau < 22) { q = Math.max(0.3, 1 - (front + 0.4) / 6); const F = VP(m.a * q, m.b * q); y = Math.max(PLAT_Y, F.y - 1.55); look = F; }
     else { const hy = clamp((webH - 0.7 - VX.ys) / VX.r, 0, 1); q = Math.min(0.82, Math.max(0.12, Pinv(hy))); y = VX.ys + VX.r * P(q); look = W(VX.xc, y + 0.5, 0); }
-    const F = VP(m.a * q, m.b * q), pos = W(F.x - m.a * (tau < 21.5 ? 0.75 : 0.35), y, F.z - m.b * (tau < 21.5 ? 0.2 : 0.35));
+    const F = VP(m.a * q, m.b * q), pos = W(F.x - m.a * (tau < 22 ? 0.75 : 0.35), y, F.z - m.b * (tau < 22 ? 0.2 : 0.35));
     m.g.position.copy(pos); m.g.rotation.y = fc(pos, look);
-    m.board.position.copy(pos); m.board.rotation.y = m.g.rotation.y; m.board.visible = m.g.visible && y > PLAT_Y + 0.05 && tau < 21.5;
-    const busy = tau < 17 ? (tau > 9.2 && front < 6) : tau < 21.5 ? (tau > 19.8 && tau < 21.3) : (tau > 22.3 && tau < 30.6);
-    if (busy) hammerPose(m.g, a, i * 1.3, 0.3); else pose(m.g, { lean: 0.05, ar: tau > 17.5 && tau < 19.8 ? -2.3 : -0.2, al: tau > 17.5 && tau < 19.8 ? -2.3 : -0.2 });
+    m.board.position.copy(pos); m.board.rotation.y = m.g.rotation.y; m.board.visible = m.g.visible && y > PLAT_Y + 0.05 && tau < 22;
+    const busy = tau < 22 ? (tau > 14.6 && front < 6) : (tau > 22.3 && tau < 30.6);
+    if (busy) hammerPose(m.g, a, i * 1.3, 0.3); else pose(m.g, { lean: 0.05, ar: -0.2, al: -0.2 });
   });
   // el peón echa el cascote sobre los riñones del lado noreste
   const lp = W(7.55, VX.ys + VX.r * P(0.49), -2.2), ls = popS(tau, 31.0, 35.2);
@@ -147,17 +150,16 @@ function updVault(tau, a) {
 }
 
 const VLABELS: Rotulo[] = [
-  ['Tablado sobre vigas metidas en los muros', () => W(4.1, PLAT_Y, 2.2), 0.8, 3.6],
-  ['Cimbra: el molde de cada nervio', () => W(VX.xc + 0.6, 16.6, 0.6), 3.4, 7],
-  ['Cuñas', () => WEDGES[0].p.clone().add(W(0, 0.2, 0)), 5.4, 7.2],
-  ['Enjarje: hiladas horizontales que salen del muro', () => W(VX.xb - 0.25, 13.7, 4.05), 7.7, 11],
-  ['Dovela', () => VP(0.5, 0.5, 0.15), 11.8, 16.2],
-  ['Arco fajón', () => W(VX.xa, VX.ys + VX.r * P(0.55), 0.55 * VX.hz), 12.5, 16.5],
-  ['Polea colgada de la armadura', () => W(VX.xc, 22.5, 0), 17.4, 19.6],
-  ['Clave', () => vKey.position.clone().add(W(0, 0.35, 0)), 18.2, 21.5],
+  ['Enjarje: se levantó con el muro', () => W(VX.xb - 0.25, 13.7, 4.05), 0.8, 4.4],
+  ['Tablado', () => W(4.1, PLAT_Y, 2.2), 1.2, 3.8],
+  ['Puntal', () => W(VX.xc, 15.2, 0), 3.0, 5.2],
+  ['La clave va primero, sobre el puntal', () => vKey.position.clone().add(W(0, 0.35, 0)), 6.4, 9.6],
+  ['Cimbra: el molde de cada nervio', () => W(VX.xc + 0.6, 16.6, 0.6), 11, 14],
+  ['Dovela', () => VP(0.5, 0.5, 0.15), 16.6, 21.2],
+  ['Arco fajón', () => W(VX.xa, VX.ys + VX.r * P(0.55), 0.55 * VX.hz), 17.4, 21.8],
   ['Plementería: piedra delgada y liviana', () => VP(-0.35, -0.55, 0.05), 23.5, 31],
-  ['Riñones: cascote y argamasa', () => W(8.3, VX.ys + 0.73 * VX.r, -3.3), 32.4, 35.4],
-  ['Se sacan las cuñas a golpes', () => WEDGES[0].p.clone().add(W(0, 0.2, 0)), 36.4, 38.4],
+  ['Senos: cascote y argamasa', () => W(8.3, VX.ys + 0.73 * VX.r, -3.3), 32.4, 35.4],
+  ['Se afloja la cimbra', () => WEDGES[0].p.clone().add(W(0, 0.2, 0)), 36.4, 38.4],
   ['La cimbra baja y la bóveda queda sola', () => W(VX.xc, 16.4, -1.2), 38.6, 40.8],
   ['La cimbra del tramo siguiente', () => W(0, 16.6, 0), 42.6, DV_DUR],
 ];
@@ -173,5 +175,6 @@ function nearVault(w) {
   return pts.some(p => p.x > VX.xa - 1 && p.x < VX.xb + 1 && p.y > 10 && Math.abs(p.z) < 5);
 }
 return { key: 'boveda', stage: 5, title: 'De cerca: cómo se cerraba una bóveda', tDet: DV_T0, tEnd: DV_T1, dur: DV_DUR, steps: VSTEPS, labels: VLABELS,
-  group: vdetG, update: updVault, frame: vaultFrame, near: nearVault, hide: true, notch: true, seen: false };
+  group: vdetG, update: updVault, frame: vaultFrame, near: nearVault, hide: true, notch: true, seen: false,
+  src: ['rabasa2007', 'perez2016', 'voigts2021', 'tracing', 'james1989'] };
 }

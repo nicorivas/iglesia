@@ -76,6 +76,17 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); ove
 #card .extra { color: var(--muted); }
 #card .note { color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
 #card.det .curh, #card.det #scur, #card.det .note { display: none; }
+#fuentes { border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted); }
+#fuentes summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; width: max-content; }
+#fuentes summary::-webkit-details-marker { display: none; }
+#fuentes summary:hover { color: var(--fg); }
+#fuentes summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#fuentes summary svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+#fuentes[open] summary svg { transform: rotate(180deg); }
+#ssrc { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; color: var(--muted); }
+#ssrc a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+#ssrc a:hover { color: var(--fg); text-decoration-color: var(--accent); }
+#fuentes[hidden] { display: none; }
 #card.det .num { color: var(--accent); }
 #detgo { justify-self: start; display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--bg); color: var(--fg);
   border: 1px solid var(--line); border-radius: 0; font: inherit; cursor: pointer; box-shadow: inset 2px 0 0 var(--accent); text-align: left; }
@@ -108,7 +119,7 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); ove
 @media (max-width: 860px) { .seg .nm { display: none; } #top .hint { display: none; } }
 @media (max-width: 560px) {
   #card { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-height: 38%; }
-  #card .note, #card .curh, #scur { display: none; }
+  #card .note, #card .curh, #scur, #fuentes { display: none; }
   #bar { gap: 4px; }
   #bar #prev, #bar #next { display: none; }
   .lab .chip { max-width: 190px; }
@@ -137,6 +148,7 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); ove
       <div class="curh">Curiosidades</div>
       <ul id="scur"></ul>
       <p class="note">La iglesia y las fechas son imaginadas. Las técnicas y el orden de la obra son los de la época.</p>
+      <details id="fuentes"><summary>Fuentes<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></summary><ul id="ssrc"></ul></details>
     </div>
   </section>
   <nav id="bar" aria-label="Controles de la animación">

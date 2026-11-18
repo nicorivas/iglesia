@@ -28,6 +28,7 @@ export interface Detalle {
   hide?: boolean;              // esconde las piezas de la obra con corte 200 (las reemplaza)
   notch?: boolean;             // abre el recorte del muro (corte 100 + h)
   seen: boolean;
+  src?: string[];              // fuentes de lo que cuentan sus pasos (claves de FUENTES en textos.ts)
 }
 
 export interface DetActivo {

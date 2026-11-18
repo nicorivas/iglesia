@@ -11,13 +11,13 @@ import { construirBovedas } from './bovedas';
 import { construirTorre } from './torre';
 import { construirSuelo, construirPrimeraPiedra, construirUltimaEtapa } from './final';
 import { construirAndamios } from './andamios';
-import { construirCimientos, construirCuerdaNudos } from './cimientos';
+import { construirCimientos, construirEscuadra } from './cimientos';
 import { construirPasto } from './pasto';
 
 export function construirObra() {
   construirTerreno(); construirArboles(); construirPueblo(); construirObrador(); construirMuros();
   construirContrafuertes(); construirTejado(); construirBovedas(); construirTorre(); construirSuelo();
-  construirAndamios(); construirCimientos(); construirCuerdaNudos(); construirPrimeraPiedra(); construirUltimaEtapa();
+  construirAndamios(); construirCimientos(); construirEscuadra(); construirPrimeraPiedra(); construirUltimaEtapa();
   construirPasto();
   const church = S.mesh();
   scene.add(church);
