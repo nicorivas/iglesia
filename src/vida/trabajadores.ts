@@ -86,8 +86,8 @@ for (const xc of [0, -12]) for (const y of [10, 12, 14, 16])
 // arbotantes
 for (const k of [1, 3]) { const x = BX[k], sF = 46.5 + k * 1.3; worker({ p: [x + 0.15, 15.0, 11.3], ry: PI, act: 'hammer', tool: 'hammer', t0: sF + 1.0, t1: sF + 2.9 }); }
 // tejado
-for (const [x, t0] of [[9, 57.6], [1, 59.2], [-7, 61]]) worker({ p: [x + 0.6, 18.45, 2.3], ry: -PI / 2, act: 'hammer', tool: 'hammer', t0, t1: t0 + 3.6, hat: 1 });
-for (const [x, t0] of [[8, 61.6], [2, 63.4], [-5, 65.6]]) worker({ p: [x, 20.3, 4.1], ry: PI, act: 'hammer', tool: 'hammer', t0, t1: t0 + 3 });
+for (const [x, t0] of [[9, 57.6], [1, 59.2], [-7, 61]]) worker({ p: [x + 0.6, 18.4, 4.3], ry: -PI / 2, act: 'hammer', tool: 'hammer', t0, t1: t0 + 3.6, hat: 1 });
+for (const [x, t0] of [[8, 61.6], [2, 63.4], [-5, 65.6]]) worker({ p: [x, 19.65, 4.1], ry: PI, act: 'hammer', tool: 'hammer', t0, t1: t0 + 3 });
 for (const x of [19.4, 22.6]) worker({ p: [x, 0, 25.4], ry: PI, act: 'hammer', tool: 'hammer', t0: 56.4, t1: 69.6, hat: 1 });
 // bóvedas
 [12, 6, 0, -6, -12].forEach((xc, j) => worker({ p: [xc + 0.9, 17.55, 1.1], ry: -2.2, act: 'hammer', tool: 'hammer', t0: NAVE_T(j) + 0.5, t1: NAVE_T(j) + 3.6 }));

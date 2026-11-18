@@ -10,6 +10,7 @@ import { construirAmbiente, updCarts, updSmoke, updHens } from './vida/ambiente'
 import { workers, updWorker, crearTrabajadores } from './vida/trabajadores';
 import { construirSillar } from './cerca/sillar';
 import { construirBoveda } from './cerca/boveda';
+import { construirTejadoDetalle } from './cerca/tejado';
 import { DETAILS, enterDetail, exitDetail, detTime, iniciarControl } from './cerca/control';
 import { $, iniciarInterfaz, syncPlay, updLabels, updUI } from './interfaz';
 import { _d, iniciarCamara, updCam } from './camara';
@@ -20,6 +21,7 @@ construirGrua();
 construirAmbiente();
 DETAILS.push(construirSillar(), construirBoveda());
 crearTrabajadores();
+DETAILS.push(construirTejadoDetalle());   // al final: no usa el azar de la escena, pero así no corre nada de lo anterior
 iniciarInterfaz(); iniciarControl(); iniciarCamara();
 
 const clock = new THREE.Clock();
@@ -38,7 +40,7 @@ function frame() {
   else if (E.t >= TOTAL) E.a += dt;            // al final la gente sigue viva
   const t = E.t, a = E.a, det = E.det;
   if (!det && t < U.uSettle.value - 0.001) U.uSettle.value = -1e9;
-  U.uTime.value = t; U.uTime2.value = det ? det.tau : 0; U.uHide.value = det && det.d.hide ? 1 : 0;
+  U.uTime.value = t; U.uTime2.value = det ? det.tau : 0; U.uHide.value = det && det.d.hide ? det.d.hide : 0;
   U.uDet.value += ((det && det.d.notch ? 1 : 0) - U.uDet.value) * Math.min(1, dt * 2.5);
   const cutOn = E.cutUser || (t > VISTA_CORTE[0] && t < VISTA_CORTE[1]);
   E.cutV += ((cutOn ? 1 : 0) - E.cutV) * Math.min(1, dt * 7); U.uCut.value = E.cutV;

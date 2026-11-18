@@ -9,11 +9,13 @@ import * as THREE from 'three';
 // Los modos 3, 4 y 5 son los mismos, pero corren con el reloj de un detalle (uTime2) en vez del de la obra.
 // Lo que empieza o termina antes de uSettle no se anima: así, al detener la obra para mirar de cerca, nada queda a medio caer.
 // aCut: altura a la que lo corta la vista interior; 100 + h, recorte del muro para mirar un detalle; 200, pieza
-// que el detalle reemplaza mientras dura; 300, pieza del detalle que se puede cortar por su eje (uZCut).
+// que el detalle de la bóveda reemplaza mientras dura; 300, pieza del detalle que se puede cortar por su eje (uZCut);
+// 400 + h, pieza que el detalle del tejado reemplaza y que, fuera de él, la vista interior corta a la altura h.
+// uHide dice qué detalle está reemplazando sus piezas: 1 la bóveda, 2 el tejado.
 // Los mismos números, con nombre, para escribirlos en las piezas.
 export const Kind = { Liso: 0, Silleria: 1, Madera: 2, Teja: 3, Vidriera: 4, Pasto: 5, Tierra: 6, Fuego: 7, Pizarra: 8, Sillar: 9, Dovela: 10 } as const;
 export const Mode = { Crece: 0, Cuelga: 1, DeGolpe: 2, DetalleCrece: 3, DetalleCuelga: 4, DetalleDeGolpe: 5 } as const;
-export const Cut = { recorte: (h: number) => 100 + h, Reemplazada: 200, Eje: 300 } as const;
+export const Cut = { recorte: (h: number) => 100 + h, Reemplazada: 200, Eje: 300, tejado: (h: number) => 400 + h } as const;
 export const U = { uTime: { value: 0 }, uCut: { value: 0 }, uSettle: { value: -1e9 }, uTime2: { value: 0 }, uDet: { value: 0 }, uHide: { value: 0 }, uZCut: { value: 1e5 } };
 export const HEAD_V = `
 attribute float aKind; attribute vec2 aT; attribute vec3 aPivot; attribute float aCut; attribute float aMode; attribute vec3 aLocal; attribute vec3 aSize;
@@ -47,8 +49,9 @@ vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vWN = normalize(mat3(modelMatrix) * normal);
 vKind = aKind; vLocal = aLocal; vSize = aSize;
 vCutT = 1e5; vZC = 1e5;
-if (aCut > 299.5) vZC = uZCut;
-else if (aCut > 199.5) vCutT = uHide > 0.5 ? -1e5 : 1e5;
+if (aCut > 399.5) vCutT = abs(uHide - 2.0) < 0.5 ? -1e5 : aCut - 400.0 + (1.0 - uCut) * 45.0;
+else if (aCut > 299.5) vZC = uZCut;
+else if (aCut > 199.5) vCutT = abs(uHide - 1.0) < 0.5 ? -1e5 : 1e5;
 else if (aCut > 99.5) vCutT = aCut - 100.0 + (1.0 - uDet) * 45.0;
 else if (aCut > 0.5) vCutT = aCut + (1.0 - uCut) * 45.0;
 `;
@@ -77,7 +80,8 @@ vec3 pat(vec3 w, vec3 n, float k){
     return vec3((1.0 + (h13(vec3(floor(cx), floor(cz), 5.0)) - 0.5) * 0.05 * near(cx)) * (1.0 - 0.1 * j));
   }
   if (k > 2.5 && k < 3.5) {                                   // teja árabe: cobijas claras, canales oscuros, filas
-    float u = hc / 0.44, v = w.y / 0.32, row = floor(v), col = floor(u);
+    vec3 bt = normalize(cross(n, tg));                        // a lo largo del faldón: una hilada cada 0,31 m
+    float u = hc / 0.44, v = dot(w, bt) / 0.31, row = floor(v), col = floor(u);
     float f = fract(u), fw = fwidth(u), nr = near(u);
     float cap = bandAA(f, 0.2, 0.8, fw);
     float lit = bandAA(f, 0.2, 0.5, fw);

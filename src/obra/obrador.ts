@@ -81,12 +81,13 @@ S.add(new THREE.ConeGeometry(1.5, 1.2, 8), Mx(-7.6, 0.6, 23.6), { color: 0xe1cb9
   S.add(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 12), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(10.05, 0.75, 22.6), { color: 0xb9b2a4, ...o });
   SMOKE.push([7.2, 3.55, 19.65, 22.4, 96.8, 0.6]);
 }
-// madera para la armadura y una cercha armada en el suelo
+// madera para la armadura y, en el suelo, una pareja de pares con su nudillo, presentada antes de subirla
 for (let i = 0; i < 9; i++) beam(S, new V3(18, 0.25 + (i % 3) * 0.5, 20.4 + Math.floor(i / 3) * 0.55), new V3(24, 0.25 + (i % 3) * 0.5, 20.4 + Math.floor(i / 3) * 0.55),
   0.45, 0.45, { color: WOOD, kind: Kind.Madera, jitter: 0.06, t0: 56.2 + i * 0.12, t1: 70, pivot: new V3(21, 0, 21) });
 {
   const o = { color: WOOD, kind: Kind.Madera, t0: 56.8, t1: 69.8, jitter: 0.05 }, y = 0.16;
-  const L = new V3(18.2, y, 24.8), R = new V3(23.8, y, 24.8), A = new V3(21, y, 22.8), K = new V3(21, y, 24.8);
-  beam(S, L, R, 0.24, 0.24, o); beam(S, L, A, 0.24, 0.24, o); beam(S, R, A, 0.24, 0.24, { ...o, t0: 57.6 }); beam(S, K, A, 0.22, 0.22, { ...o, t0: 58.2 });
+  const L = new V3(18.2, y, 24.8), R = new V3(23.8, y, 24.8), A = new V3(21, y, 22.0);
+  beam(S, L, A, 0.2, 0.14, o); beam(S, R, A, 0.2, 0.14, { ...o, t0: 57.6 });
+  beam(S, L.clone().lerp(A, 2 / 3), R.clone().lerp(A, 2 / 3), 0.16, 0.12, { ...o, t0: 58.2 });
 }
 }

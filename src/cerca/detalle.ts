@@ -25,7 +25,7 @@ export interface Detalle {
   crane?: (tau: number) => unknown;            // si mueve la grúa, su postura en cada momento
   linger?: (t: number) => void;                // si deja piezas puestas al volver, hasta lingerTo
   lingerTo?: number;
-  hide?: boolean;              // esconde las piezas de la obra con corte 200 (las reemplaza)
+  hide?: 1 | 2;                // esconde las piezas de la obra que reemplaza: 1 las de la bóveda (corte 200), 2 las del tejado (400 + h)
   notch?: boolean;             // abre el recorte del muro (corte 100 + h)
   seen: boolean;
   src?: string[];              // fuentes de lo que cuentan sus pasos (claves de FUENTES en textos.ts)

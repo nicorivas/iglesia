@@ -113,8 +113,9 @@ export function poseCrane(st, dt) {
   jib.rotation.y = st.phi;
   tongs.position.copy(st.hook); tongs.rotation.set(st.tilt || 0, st.yaw || 0, 0);
   tongA.rotation.z = st.alpha; tongB.rotation.z = -st.alpha;
-  tongs.visible = st.hook.y < TIPY - 0.3;
-  const tip = tipAt(st.phi), ring = new V3(0, 0.72, 0).applyEuler(tongs.rotation).add(st.hook);
+  // con eslinga (para la madera) no hay tenaza: la soga termina en el gancho, y la carga la pone el detalle
+  tongs.visible = !st.sling && st.hook.y < TIPY - 0.3;
+  const tip = tipAt(st.phi), ring = st.sling ? st.hook.clone() : new V3(0, 0.72, 0).applyEuler(tongs.rotation).add(st.hook);
   segTo(rope, tip, ring);
   cLoad.visible = !!st.block; if (st.block) { cLoad.position.copy(st.block); cLoad.rotation.set(st.tilt || 0, st.yaw || 0, 0); }
   // la rueda gira lo que la soga se acorta o se alarga; los hombres caminan a ese paso

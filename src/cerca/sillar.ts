@@ -8,6 +8,8 @@ import { CORE, IRON, MORTAR, TU, WOOD, WOOD2 } from '../obra/paleta';
 import { PASOS_SILLAR } from '../textos';
 import { BLK, CZ, PHI1, PICK_Y, RJ, SILLAR_G, SLOT, TONG_HP, tipAt, tongs } from '../vida/grua';
 import { Detalle, Rotulo } from './detalle';
+import { guion } from './guion';
+import { andando, recorrido } from '../gente/acciones';
 import { basketGeo, rubGeo } from './utileria';
 
 import { Kind } from '../motor/material';
@@ -20,47 +22,47 @@ const T_SLOT = DET.blk ? DET.blk.T : 32.6, T_DET = T_SLOT - 0.03, DUR = 48;
 const PY = Math.floor(SLOT.y / 2) * 2 + 0.06;                       // tablado del andamio, bajo la hilada
 const HANG = SLOT.y + 1.45;                                         // la piedra espera colgada sobre su sitio, al alcance de las manos
 const CORE_Z0 = DET.blk ? Math.min(DET.blk.zc, DET.blk.z0) : 4.25, CORE_Z1 = DET.blk ? Math.max(DET.blk.zc, DET.blk.z0) : 4.7;
-const DSTEPS = PASOS_SILLAR.map((p) => ({ ...p, t1: 0 }));
-DSTEPS.forEach((s, i) => { s.t1 = i < DSTEPS.length - 1 ? DSTEPS[i + 1].t0 : DUR; });
+// las fases del detalle, una por paso de la ficha (los textos, en PASOS_SILLAR)
+const G = guion({ tenaza: 0, rueda: 6.5, pluma: 14.5, cama: 19.5, bajar: 25, asentar: 30, nivel: 35, relleno: 39.5, hilada: 44 }, DUR), { T } = G;
 
 // --- la grúa en el detalle (coordenadas de la grúa: x, y iguales; z menos CZ) ---
 const PICKL = W(0, PICK_Y, RJ);
 const tanD = (phi) => W(Math.cos(phi), 0, -Math.sin(phi));
 function craneDetail(tau) {
   let phi = 0, hook, alpha = 0, block = null, yaw = 0, tilt = 0;
-  if (tau < 6.5) {                                        // la tenaza baja abierta, entra en los agujeros y se cierra
-    const down = sm(seg(tau, 0.4, 2.6)), seat = sm(seg(tau, 2.6, 4.2)), pull = sm(seg(tau, 4.4, 5.2));
+  if (tau < T('rueda')) {                                        // la tenaza baja abierta, entra en los agujeros y se cierra
+    const down = sm(seg(tau, T('tenaza', 0.4), T('tenaza', 2.6))), seat = sm(seg(tau, T('tenaza', 2.6), T('tenaza', 4.2))), pull = sm(seg(tau, T('tenaza', 4.4), T('tenaza', 5.2)));
     hook = W(0, PICK_Y + TONG_HP + 1.7 * (1 - down) + 0.14 * (1 - seat) + 0.03 * pull, RJ);
     alpha = pull > 0 ? 0.12 * (1 - pull) : 0.38 - 0.26 * seat;
     block = W(0, PICK_Y + 0.03 * pull, RJ);
-  } else if (tau < 29.5) {
+  } else if (tau < T('bajar', 4.5)) {
     let y, sway = 0, sw = W(0, 0, 0);
-    if (tau < 14.5) {                                      // sube
-      const u = seg(tau, 6.5, 14.5); y = PICK_Y + 0.03 + (HANG - PICK_Y - 0.03) * sm(u);
+    if (tau < T('pluma')) {                                      // sube
+      const u = seg(tau, T('rueda'), T('pluma')); y = PICK_Y + 0.03 + (HANG - PICK_Y - 0.03) * sm(u);
       sway = 0.05 * Math.sin(tau * 2.3) * Math.sin(Math.PI * u); yaw = 0.06 * Math.sin(tau * 1.3) * Math.sin(Math.PI * u);
       sw.set(sway, 0, 0.6 * sway);
     } else {
       y = HANG;
-      const u = seg(tau, 14.5, 18.5); phi = PHI1 * sm(u);
+      const u = seg(tau, T('pluma'), T('pluma', 4)); phi = PHI1 * sm(u);
       // la piedra se queda atrás al arrancar el giro, se adelanta al frenar y después oscila hasta que la atajan
       let d = u > 0 && u < 1 ? -0.7 * (1 - 2 * u) * Math.sin(Math.PI * u) : 0;
-      if (tau >= 18.5) { const k = tau - 18.5; d = 0.45 * Math.exp(-k / 1.2 - Math.max(0, k - 0.5) / 0.45) * Math.sin(k * 2.6); }
-      yaw = 0.12 * Math.sin(tau * 1.7) * Math.exp(-Math.max(0, tau - 18.5) / 0.9);
+      if (tau >= T('pluma', 4)) { const k = tau - T('pluma', 4); d = 0.45 * Math.exp(-k / 1.2 - Math.max(0, k - 0.5) / 0.45) * Math.sin(k * 2.6); }
+      yaw = 0.12 * Math.sin(tau * 1.7) * Math.exp(-Math.max(0, tau - T('pluma', 4)) / 0.9);
       sw = tanD(phi).multiplyScalar(d);
-      if (tau >= 25) {                                     // baja despacio hasta tocar la cama
-        const v = seg(tau, 25, 29.5); y = HANG + (SLOT.y + 0.04 - HANG) * (1 - Math.pow(1 - v, 2.4));
-        sw.multiplyScalar(1 - v); sw.x += -0.035 * sm(seg(tau, 27, 29.5)); yaw *= 1 - v;
+      if (tau >= T('bajar')) {                                     // baja despacio hasta tocar la cama
+        const v = seg(tau, T('bajar'), T('bajar', 4.5)); y = HANG + (SLOT.y + 0.04 - HANG) * (1 - Math.pow(1 - v, 2.4));
+        sw.multiplyScalar(1 - v); sw.x += -0.035 * sm(seg(tau, T('bajar', 2), T('bajar', 4.5))); yaw *= 1 - v;
       }
     }
     const tip = tipAt(phi); block = W(tip.x, y, tip.z).add(sw);
     hook = block.clone(); hook.y += TONG_HP;
   } else {                                                // se abre la tenaza, sube, la pluma vuelve y baja por la siguiente
-    const open = sm(seg(tau, 30, 30.8)), up = sm(seg(tau, 30.8, 33)), back = sm(seg(tau, 33, 38)), down = sm(seg(tau, 38, 43.5));
+    const open = sm(seg(tau, T('asentar'), T('asentar', 0.8))), up = sm(seg(tau, T('asentar', 0.8), T('asentar', 3))), back = sm(seg(tau, T('asentar', 3), T('nivel', 3))), down = sm(seg(tau, T('nivel', 3), T('relleno', 4)));
     alpha = 0.38 * open; phi = PHI1 * (1 - back);
     const tip = tipAt(phi), yUp = HANG + 2.5, y0 = SLOT.y + 0.03 + TONG_HP - 0.03 * open;
-    const y = tau < 33 ? y0 + (yUp - y0) * up : yUp + (PICK_Y + TONG_HP - yUp) * down;
+    const y = tau < T('asentar', 3) ? y0 + (yUp - y0) * up : yUp + (PICK_Y + TONG_HP - yUp) * down;
     hook = W(tip.x - 0.035 * (1 - up), y, tip.z);
-    if (tau >= 36) block = PICKL.clone();                  // ya trajeron la siguiente
+    if (tau >= T('nivel', 1)) block = PICKL.clone();                  // ya trajeron la siguiente
   }
   return { phi, hook, alpha, block, yaw, tilt };
 }
@@ -75,7 +77,7 @@ const coreFill = DM(cached('corefill', (b) => b.add(BOXN, Mx(0, 0.5, 0, 1, 1, 1)
 const RUB = [];
 for (let i = 0; i < 7; i++) {
   const m = DM(rubGeo(i % 3));
-  RUB.push({ m, end: W(SLOT.x - 0.45 + (i % 4) * 0.3 + rnd() * 0.06, SLOT.y + 0.1 + Math.floor(i / 4) * 0.12, (CORE_Z0 + CORE_Z1) / 2 + (rnd() - 0.5) * 0.12), t0: 40.6 + i * 0.09, r: rnd() * 6 });
+  RUB.push({ m, end: W(SLOT.x - 0.45 + (i % 4) * 0.3 + rnd() * 0.06, SLOT.y + 0.1 + Math.floor(i / 4) * 0.12, (CORE_Z0 + CORE_Z1) / 2 + (rnd() - 0.5) * 0.12), t0: T('relleno', 1.1) + i * 0.09, r: rnd() * 6 });
 }
 // gaveta con la mezcla, escalera y espuerta de cascote sobre el tablado
 const TUB = W(SLOT.x - 1.85, PY, SLOT.z + 1.6);
@@ -126,21 +128,21 @@ const M0 = W(SLOT.x - 0.85, PY, SLOT.z + 1.2), H0 = W(-BLK.w / 2 - 0.42, 0, CZ +
 function updDetail(tau, a) {
   for (const g of DPROPS) g.scale.setScalar(g === basket ? 1 : 1.25);
   // el sillar ya en el muro: corrido unos centímetros hasta la palanca, y bajando con cada golpe de mazo
-  const shift = -0.035 * (1 - sm(seg(tau, 31.9, 32.6)));
-  const taps = [33.2, 33.9, 34.6].reduce((s, k) => s + sm(seg(tau, k, k + 0.12)), 0);
-  const by = SLOT.y + 0.04 - 0.01 * sm(seg(tau, 29.5, 30)) - 0.01 * taps;
-  setBlock.visible = tau >= 29.5;
+  const shift = -0.035 * (1 - sm(seg(tau, T('asentar', 1.9), T('asentar', 2.6))));
+  const taps = [T('asentar', 3.2), T('asentar', 3.9), T('asentar', 4.6)].reduce((s, k) => s + sm(seg(tau, k, k + 0.12)), 0);
+  const by = SLOT.y + 0.04 - 0.01 * sm(seg(tau, T('bajar', 4.5), T('asentar'))) - 0.01 * taps;
+  setBlock.visible = tau >= T('bajar', 4.5);
   setBlock.position.set(SLOT.x + shift, Math.max(SLOT.y, by), SLOT.z);
   // la cama: tres pasadas de paleta desde la junta hacia afuera; después la piedra la aplasta
-  const spread = Math.min(1, 0.42 * sm(seg(tau, 21.2, 22.0)) + 0.36 * sm(seg(tau, 22.4, 23.2)) + 0.22 * sm(seg(tau, 23.6, 24.4)));
-  const th = tau < 29.5 ? 0.04 : Math.max(0, by - SLOT.y);
+  const spread = Math.min(1, 0.42 * sm(seg(tau, T('cama', 1.7), T('cama', 2.5))) + 0.36 * sm(seg(tau, T('cama', 2.9), T('cama', 3.7))) + 0.22 * sm(seg(tau, T('cama', 4.1), T('cama', 4.9))));
+  const th = tau < T('bajar', 4.5) ? 0.04 : Math.max(0, by - SLOT.y);
   bed.visible = spread > 0.01 && th > 0.002;
   const bw = BLK.w - 0.04;
-  bed.scale.set(bw * spread, th, BLK.d - 0.05); bed.position.set(SLOT.x + bw / 2 - bw * spread / 2 + (tau >= 29.5 ? shift : 0), SLOT.y, SLOT.z);
-  const ooze = clamp((0.04 - th) / 0.03) * (tau >= 29.5 ? 1 : 0);
+  bed.scale.set(bw * spread, th, BLK.d - 0.05); bed.position.set(SLOT.x + bw / 2 - bw * spread / 2 + (tau >= T('bajar', 4.5) ? shift : 0), SLOT.y, SLOT.z);
+  const ooze = clamp((0.04 - th) / 0.03) * (tau >= T('bajar', 4.5) ? 1 : 0);
   bead.visible = ooze > 0.02; bead.scale.set(BLK.w * 0.96, 0.06 * ooze + 0.005, 0.06 * ooze); bead.position.set(SLOT.x, SLOT.y - 0.008, (DET.blk ? DET.blk.z1 : SLOT.z + 0.25) + 0.02 * ooze);
   // la mezcla de la gaveta: baja con cada palada y sube cuando el peón vacía el capacho
-  const mix = 0.22 - 0.05 * sm(seg(tau, 20.4, 20.9)) + 0.09 * sm(seg(tau, 23.4, 24.1)) - 0.05 * sm(seg(tau, 41.8, 42.2));
+  const mix = 0.22 - 0.05 * sm(seg(tau, T('cama', 0.9), T('cama', 1.4))) + 0.09 * sm(seg(tau, T('cama', 3.9), T('cama', 4.6))) - 0.05 * sm(seg(tau, T('relleno', 2.3), T('relleno', 2.7)));
   tubMix.position.set(TUB.x, TUB.y + 0.08, TUB.z); tubMix.scale.set(1, mix, 1);
   // relleno: cascote que cae de la espuerta y argamasa que lo cubre
   for (const r of RUB) {
@@ -150,39 +152,39 @@ function updDetail(tau, a) {
     r.m.position.lerpVectors(st, r.end, u); r.m.position.y += Math.sin(Math.PI * u) * 0.25 * (1 - u);
     r.m.rotation.set(r.r + u * 3, r.r, u * 2);
   }
-  const fill = sm(seg(tau, 42.3, 43.6));
+  const fill = sm(seg(tau, T('relleno', 2.8), T('relleno', 4.1)));
   coreFill.visible = fill > 0.01;
   if (DET.blk) { coreFill.scale.set(DET.blk.x1 - DET.blk.x0, (DET.blk.yb - 0.1 - DET.blk.ya) * fill, CORE_Z1 - CORE_Z0); coreFill.position.set(SLOT.x, SLOT.y, (CORE_Z0 + CORE_Z1) / 2); }
 
   // el asentador
   const ryS = fc(M0, SLOT), ryT = fc(M0, TUB), ryB = fc(M0, B0);
   let ry = ryS, o: Pose = { lean: -0.06, ar: -0.15, al: -0.15 }, tool: string | null = null, mpos = M0.clone();
-  if (tau < 18.6) o = { lean: -0.08 + 0.02 * Math.sin(a), ar: -0.12, al: -0.12 };
-  else if (tau < 20.3) o = { lean: 0.05, ar: -2.45, al: -2.45, er: -0.3, el: -0.3 };                        // frena la piedra con las manos
-  else if (tau < 21.1) { const f = sm(seg(tau, 20.3, 20.7)); ry = angLerp(ryS, ryT, f) ; o = { lean: 0.5 * f, ar: -0.9 - 0.4 * sm(seg(tau, 20.6, 21.0)), al: -0.4 }; tool = 'trowel'; }
-  else if (tau < 24.5) {
-    ry = angLerp(ryT, ryS, sm(seg(tau, 21.1, 21.4))); tool = 'trowel';
-    const ph = [[21.2, 22.0], [22.4, 23.2], [23.6, 24.4]].reduce((s, [p, q]) => s + seg(tau, p, q), 0);
+  if (tau < T('pluma', 4.1)) o = { lean: -0.08 + 0.02 * Math.sin(a), ar: -0.12, al: -0.12 };
+  else if (tau < T('cama', 0.8)) o = { lean: 0.05, ar: -2.45, al: -2.45, er: -0.3, el: -0.3 };                        // frena la piedra con las manos
+  else if (tau < T('cama', 1.6)) { const f = sm(seg(tau, T('cama', 0.8), T('cama', 1.2))); ry = angLerp(ryS, ryT, f) ; o = { lean: 0.5 * f, ar: -0.9 - 0.4 * sm(seg(tau, T('cama', 1.1), T('cama', 1.5))), al: -0.4 }; tool = 'trowel'; }
+  else if (tau < T('cama', 5)) {
+    ry = angLerp(ryT, ryS, sm(seg(tau, T('cama', 1.6), T('cama', 1.9)))); tool = 'trowel';
+    const ph = [[T('cama', 1.7), T('cama', 2.5)], [T('cama', 2.9), T('cama', 3.7)], [T('cama', 4.1), T('cama', 4.9)]].reduce((s, [p, q]) => s + seg(tau, p, q), 0);
     o = { lean: 0.42, ar: -1.45 + 0.12 * Math.sin(ph * Math.PI * 2), arz: -0.5 + (ph % 1) * 1.0, al: -0.55 };
   }
-  else if (tau < 29.6) { const f = seg(tau, 25, 29.5); o = { lean: 0.1 + 0.32 * f, ar: -2.4 + 1.15 * f + 0.05 * Math.sin(tau * 9) * seg(tau, 28.5, 29.4), al: -2.4 + 1.15 * f }; }
-  else if (tau < 31.2) o = { lean: 0.05, ar: -0.3, al: -0.3 };
-  else if (tau < 32.8) { tool = 'bar'; const f = sm(seg(tau, 31.2, 31.5)); o = { lean: 0.5 * f, ar: -0.75 * f + 0.25 * Math.sin(seg(tau, 31.9, 32.6) * Math.PI), al: -0.7 * f }; }
-  else if (tau < 34.95) {
+  else if (tau < T('bajar', 4.6)) { const f = seg(tau, T('bajar'), T('bajar', 4.5)); o = { lean: 0.1 + 0.32 * f, ar: -2.4 + 1.15 * f + 0.05 * Math.sin(tau * 9) * seg(tau, T('bajar', 3.5), T('bajar', 4.4)), al: -2.4 + 1.15 * f }; }
+  else if (tau < T('asentar', 1.2)) o = { lean: 0.05, ar: -0.3, al: -0.3 };
+  else if (tau < T('asentar', 2.8)) { tool = 'bar'; const f = sm(seg(tau, T('asentar', 1.2), T('asentar', 1.5))); o = { lean: 0.5 * f, ar: -0.75 * f + 0.25 * Math.sin(seg(tau, T('asentar', 1.9), T('asentar', 2.6)) * Math.PI), al: -0.7 * f }; }
+  else if (tau < T('asentar', 4.95)) {
     tool = 'mallet';
-    let sw = -2.3; for (const k of [33.2, 33.9, 34.6]) { if (tau > k - 0.45 && tau < k) sw = -2.3 + 1.2 * sm(seg(tau, k - 0.16, k)); if (tau >= k && tau < k + 0.25) sw = -1.1 - 1.2 * sm(seg(tau, k, k + 0.25)); }
+    let sw = -2.3; for (const k of [T('asentar', 3.2), T('asentar', 3.9), T('asentar', 4.6)]) { if (tau > k - 0.45 && tau < k) sw = -2.3 + 1.2 * sm(seg(tau, k - 0.16, k)); if (tau >= k && tau < k + 0.25) sw = -1.1 - 1.2 * sm(seg(tau, k, k + 0.25)); }
     o = { lean: 0.38, ar: sw, al: -0.6 };
   }
-  else if (tau < 35.6) o = { lean: 0.45, ar: -1.25, al: -1.25 };
-  else if (tau < 37.8) o = { lean: 0.42, ar: -0.45, al: -0.45 };
-  else if (tau < 39.6) o = { lean: 0.15, ar: -1.45, al: -0.2 };                                         // la plomada
-  else if (tau < 41.5) {
-    ry = angLerp(ryS, ryB, sm(seg(tau, 39.6, 39.9)) * (1 - sm(seg(tau, 39.95, 40.3))));
-    o = { lean: 0.5 * (1 - sm(seg(tau, 39.95, 40.3))) + 0.25 * sm(seg(tau, 40.3, 41.0)), ar: -1.0 - 0.6 * sm(seg(tau, 39.95, 40.4)), al: -1.0 - 0.6 * sm(seg(tau, 39.95, 40.4)) };
+  else if (tau < T('nivel', 0.6)) o = { lean: 0.45, ar: -1.25, al: -1.25 };
+  else if (tau < T('nivel', 2.8)) o = { lean: 0.42, ar: -0.45, al: -0.45 };
+  else if (tau < T('relleno', 0.1)) o = { lean: 0.15, ar: -1.45, al: -0.2 };                                         // la plomada
+  else if (tau < T('relleno', 2)) {
+    ry = angLerp(ryS, ryB, sm(seg(tau, T('relleno', 0.1), T('relleno', 0.4))) * (1 - sm(seg(tau, T('relleno', 0.45), T('relleno', 0.8)))));
+    o = { lean: 0.5 * (1 - sm(seg(tau, T('relleno', 0.45), T('relleno', 0.8)))) + 0.25 * sm(seg(tau, T('relleno', 0.8), T('relleno', 1.5))), ar: -1.0 - 0.6 * sm(seg(tau, T('relleno', 0.45), T('relleno', 0.9))), al: -1.0 - 0.6 * sm(seg(tau, T('relleno', 0.45), T('relleno', 0.9))) };
   }
-  else if (tau < 43.7) {
-    tool = 'trowel'; const f = sm(seg(tau, 41.5, 41.8)) * (1 - sm(seg(tau, 42.0, 42.3)));
-    ry = angLerp(ryS, ryT, f); o = { lean: 0.45, ar: -1.3 + 0.15 * Math.sin(tau * 7) * seg(tau, 42.3, 43.6), al: -0.5 };
+  else if (tau < T('relleno', 4.2)) {
+    tool = 'trowel'; const f = sm(seg(tau, T('relleno', 2), T('relleno', 2.3))) * (1 - sm(seg(tau, T('relleno', 2.5), T('relleno', 2.8))));
+    ry = angLerp(ryS, ryT, f); o = { lean: 0.45, ar: -1.3 + 0.15 * Math.sin(tau * 7) * seg(tau, T('relleno', 2.8), T('relleno', 4.1)), al: -0.5 };
   }
   else o = { lean: -0.04, ar: -0.15, al: -0.15 };
   mason.position.copy(mpos); mason.rotation.y = ry; pose(mason, o);
@@ -192,71 +194,69 @@ function updDetail(tau, a) {
   const Q2 = W(B0.x - 0.62, PY, B0.z - 0.05), toB0 = [P3, W(-0.2, PY, SLOT.z + 0.9), Q2];
   let hp = P3.clone(), hry = fc(P3, SLOT), ho: Pose = { lean: 0.02 * Math.sin(a * 1.1), ar: -0.1, al: -0.1 }, carry = false;
   const walk = (pts, t0, t1) => {                       // camina por una lista de puntos, al paso
-    const f = seg(tau, t0, t1); let L = 0; for (let i = 1; i < pts.length; i++) L += pts[i].distanceTo(pts[i - 1]);
-    let d = f * L, i = 1; while (i < pts.length - 1 && d > pts[i].distanceTo(pts[i - 1])) { d -= pts[i].distanceTo(pts[i - 1]); i++; }
-    const A = pts[i - 1], B = pts[i]; hp = A.clone().lerp(B, clamp(d / Math.max(1e-6, A.distanceTo(B)))); hry = fc(A, B);
-    if (f > 0 && f < 1) { const w = Math.sin(tau * 7); ho = { walk: tau * 7, ar: w * 0.45, al: -w * 0.45 }; }
+    const f = seg(tau, t0, t1), r = recorrido(pts, f); hp = r.p; hry = r.ry;
+    if (f > 0 && f < 1) ho = andando(tau);
   };
-  if (tau < 19) { hp = LB.clone(); hry = Math.PI; ho = {}; }
-  else if (tau < 21.2) { hp = LB.clone().lerp(LT, seg(tau, 19, 21.2)); hry = Math.PI; ho = { lean: -0.05, walk: tau * 6, stride: 0.7, ar: -2.6 + 0.4 * Math.sin(tau * 6), al: -2.6 - 0.4 * Math.sin(tau * 6) }; }
-  else if (tau < 23.2) walk([LT, P1, P2], 21.2, 23.2);
-  else if (tau < 24.3) { hp = P2.clone(); hry = fc(P2, TUB); const f = sm(seg(tau, 23.25, 23.6)) * (1 - sm(seg(tau, 23.9, 24.25))); ho = { lean: 0.35 * f, roll: -0.3 * f, ar: -0.8, al: -0.3 }; }
-  else if (tau < 25.8) walk([P2, P3], 24.3, 25.8);
-  else if (tau >= 36 && tau < 36.4) { hry = fc(P3, BH); const f = sm(seg(tau, 36, 36.3)); ho = { lean: 0.32 * f, ar: -1.0, al: -1.0 }; carry = tau > 36.3; }
-  else if (tau >= 36.4 && tau < 38.4) { walk(toB0, 36.4, 38.4); carry = true; }
-  else if (tau >= 38.4 && tau < 38.9) { hp = Q2.clone(); hry = fc(Q2, B0); const f = sm(seg(tau, 38.4, 38.75)); ho = { lean: 0.32 * f, ar: -1.0, al: -1.0 }; carry = tau < 38.75; }
-  else if (tau >= 38.9 && tau < 40.6) walk(toB0.slice().reverse(), 38.9, 40.6);
-  hod.visible = tau < 24.3; hod.rotation.z = -1.4 * sm(seg(tau, 23.3, 23.7)) * (1 - sm(seg(tau, 23.9, 24.2)));
+  if (tau < T('pluma', 4.5)) { hp = LB.clone(); hry = Math.PI; ho = {}; }
+  else if (tau < T('cama', 1.7)) { hp = LB.clone().lerp(LT, seg(tau, T('pluma', 4.5), T('cama', 1.7))); hry = Math.PI; ho = { lean: -0.05, walk: tau * 6, stride: 0.7, ar: -2.6 + 0.4 * Math.sin(tau * 6), al: -2.6 - 0.4 * Math.sin(tau * 6) }; }
+  else if (tau < T('cama', 3.7)) walk([LT, P1, P2], T('cama', 1.7), T('cama', 3.7));
+  else if (tau < T('cama', 4.8)) { hp = P2.clone(); hry = fc(P2, TUB); const f = sm(seg(tau, T('cama', 3.75), T('cama', 4.1))) * (1 - sm(seg(tau, T('cama', 4.4), T('cama', 4.75)))); ho = { lean: 0.35 * f, roll: -0.3 * f, ar: -0.8, al: -0.3 }; }
+  else if (tau < T('bajar', 0.8)) walk([P2, P3], T('cama', 4.8), T('bajar', 0.8));
+  else if (tau >= T('nivel', 1) && tau < T('nivel', 1.4)) { hry = fc(P3, BH); const f = sm(seg(tau, T('nivel', 1), T('nivel', 1.3))); ho = { lean: 0.32 * f, ar: -1.0, al: -1.0 }; carry = tau > T('nivel', 1.3); }
+  else if (tau >= T('nivel', 1.4) && tau < T('nivel', 3.4)) { walk(toB0, T('nivel', 1.4), T('nivel', 3.4)); carry = true; }
+  else if (tau >= T('nivel', 3.4) && tau < T('nivel', 3.9)) { hp = Q2.clone(); hry = fc(Q2, B0); const f = sm(seg(tau, T('nivel', 3.4), T('nivel', 3.75))); ho = { lean: 0.32 * f, ar: -1.0, al: -1.0 }; carry = tau < T('nivel', 3.75); }
+  else if (tau >= T('nivel', 3.9) && tau < T('relleno', 1.1)) walk(toB0.slice().reverse(), T('nivel', 3.9), T('relleno', 1.1));
+  hod.visible = tau < T('cama', 4.8); hod.rotation.z = -1.4 * sm(seg(tau, T('cama', 3.8), T('cama', 4.2))) * (1 - sm(seg(tau, T('cama', 4.4), T('cama', 4.7))));
   helper.position.copy(hp); helper.rotation.y = hry; pose(helper, ho);
   // la espuerta: junto al peón, en sus brazos, junto al asentador, volcada sobre el hueco y de vuelta en el tablado
   basket.rotation.set(0, 0, 0);
   if (carry) { ho.ar = ho.al = -1.0; pose(helper, ho); helper.updateMatrixWorld(true); basket.position.copy(torsoDe(helper).localToWorld(W(0, 0.08, 0.46))); basket.rotation.y = hry; }
-  else if (tau < 36.3) basket.position.copy(BH);
-  else if (tau >= 39.95 && tau < 41.2) {
-    const lift = sm(seg(tau, 39.95, 40.4)) * (1 - sm(seg(tau, 40.95, 41.2))), tip = sm(seg(tau, 40.4, 40.9)) * (1 - sm(seg(tau, 40.95, 41.2)));
+  else if (tau < T('nivel', 1.3)) basket.position.copy(BH);
+  else if (tau >= T('relleno', 0.45) && tau < T('relleno', 1.7)) {
+    const lift = sm(seg(tau, T('relleno', 0.45), T('relleno', 0.9))) * (1 - sm(seg(tau, T('relleno', 1.45), T('relleno', 1.7)))), tip = sm(seg(tau, T('relleno', 0.9), T('relleno', 1.4))) * (1 - sm(seg(tau, T('relleno', 1.45), T('relleno', 1.7))));
     basket.position.lerpVectors(B0, W(SLOT.x - 0.25, PY + 1.35, SLOT.z + 0.7), lift);
     basket.rotation.set(-1.9 * tip, 0, 0);
   } else basket.position.copy(B0);
   // el peón de abajo: calza la tenaza, se retira y da la voz
   let kp = H0.clone(), ko: Pose = { lean: -0.05, ar: -0.2, al: -0.2 };
-  if (tau >= 2.6 && tau < 4.5) { const f = sm(seg(tau, 2.6, 3.0)) * (1 - sm(seg(tau, 4.2, 4.5))); ko = { lean: 0.48 * f, ar: -0.95 * f - 0.2, al: -0.95 * f - 0.2 }; }
-  else if (tau >= 4.5) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, 4.5, 5.6))); if (tau > 5.6 && tau < 6.9) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2, walk: tau < 5.6 ? tau * 7 : undefined }; }
+  if (tau >= T('tenaza', 2.6) && tau < T('tenaza', 4.5)) { const f = sm(seg(tau, T('tenaza', 2.6), T('tenaza', 3))) * (1 - sm(seg(tau, T('tenaza', 4.2), T('tenaza', 4.5)))); ko = { lean: 0.48 * f, ar: -0.95 * f - 0.2, al: -0.95 * f - 0.2 }; }
+  else if (tau >= T('tenaza', 4.5)) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, T('tenaza', 4.5), T('tenaza', 5.6)))); if (tau > T('tenaza', 5.6) && tau < T('rueda', 0.4)) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2, walk: tau < T('tenaza', 5.6) ? tau * 7 : undefined }; }
   hooker.position.copy(kp); hooker.rotation.y = fc(kp, W(0, 0, CZ + RJ)); pose(hooker, ko);
   // nivel sobre la junta con el vecino, la plomada a lo largo de la cara
-  const lv = sm(seg(tau, 35.0, 35.4)) * (1 - sm(seg(tau, 37.4, 37.75)));
+  const lv = sm(seg(tau, T('nivel'), T('nivel', 0.4))) * (1 - sm(seg(tau, T('nivel', 2.4), T('nivel', 2.75))));
   level.visible = lv > 0.01; level.scale.setScalar(Math.max(0.001, lv));
   level.position.set(SLOT.x + BLK.w / 2, (DET.blk ? DET.blk.yb : SLOT.y + BLK.h) + 0.005, SLOT.z + 0.12);
-  const sw = 0.35 * Math.exp(-Math.max(0, tau - 35.4) / 0.6) * Math.cos((tau - 35.4) * 8);
+  const sw = 0.35 * Math.exp(-Math.max(0, tau - T('nivel', 0.4)) / 0.6) * Math.cos((tau - T('nivel', 0.4)) * 8);
   const apex = W(0, 0.78, 0.045), bobP = W(Math.sin(sw) * 0.44, 0.78 - Math.cos(sw) * 0.44, 0.045);
   segTo(lvString, apex, bobP); lvBob.position.copy(bobP);
-  const pl = tau >= 37.9 && tau < 39.6;
+  const pl = tau >= T('nivel', 2.9) && tau < T('relleno', 0.1);
   plString.visible = plBob.visible = pl;
-  if (pl) { const h = handOf(mason), sw2 = 0.12 * Math.exp(-(tau - 37.9) / 0.5) * Math.sin((tau - 37.9) * 6); const bp = W(h.x + sw2, h.y - 1.75 * sm(seg(tau, 37.9, 38.3)), h.z); segTo(plString, h, bp); plBob.position.copy(bp); }
+  if (pl) { const h = handOf(mason), sw2 = 0.12 * Math.exp(-(tau - T('nivel', 2.9)) / 0.5) * Math.sin((tau - T('nivel', 2.9)) * 6); const bp = W(h.x + sw2, h.y - 1.75 * sm(seg(tau, T('nivel', 2.9), T('nivel', 3.3))), h.z); segTo(plString, h, bp); plBob.position.copy(bp); }
 }
 
 // --- rótulos del detalle ---
 const _wp = new V3();
 const DLABELS: Rotulo[] = [
-  ['Tenaza', () => tongs.getWorldPosition(_wp).add(W(0, 0.9, 0)), 0.6, 13],
-  ['Marca del cantero', () => W(0.23, PICK_Y + 0.42, CZ + RJ + BLK.d / 2), 1.2, 6.5],
-  ['Rueda de pisar: caben uno o dos hombres', () => W(0, 6.3, CZ + 3.2), 6.8, 14.5],
-  ['Asentador', () => mason.getWorldPosition(_wp).add(W(0, 2.3, 0)), 19.6, 24.5],
-  ['Cama de argamasa', () => W(SLOT.x + 0.3, SLOT.y + 0.04, SLOT.z + 0.2), 21.4, 25],
-  ['Peón con la mezcla al hombro', () => helper.getWorldPosition(_wp).add(W(0, 2.4, 0)), 19.6, 24.2],
-  ['Palanca', () => handOf(mason).add(W(0, -0.4, 0)), 31.5, 32.8],
-  ['Mazo', () => handOf(mason).add(W(0, 0.3, 0)), 33, 34.9],
-  ['La argamasa rebalsa por la junta', () => W(SLOT.x - 0.3, SLOT.y, SLOT.z + 0.3), 33.4, 35],
-  ['Nivel', () => level.getWorldPosition(_wp).add(W(0, 0.85, 0)), 35.4, 37.5],
-  ['Plomada', () => plBob.getWorldPosition(_wp), 38.2, 39.6],
-  ['Relleno: piedra sin labrar y argamasa', () => W(SLOT.x, SLOT.y + 0.6, (CORE_Z0 + CORE_Z1) / 2), 40.6, 44.5],
+  ['Tenaza', () => tongs.getWorldPosition(_wp).add(W(0, 0.9, 0)), T('tenaza', 0.6), T('rueda', 6.5)],
+  ['Marca del cantero', () => W(0.23, PICK_Y + 0.42, CZ + RJ + BLK.d / 2), T('tenaza', 1.2), T('rueda')],
+  ['Rueda de pisar: caben uno o dos hombres', () => W(0, 6.3, CZ + 3.2), T('rueda', 0.3), T('pluma')],
+  ['Asentador', () => mason.getWorldPosition(_wp).add(W(0, 2.3, 0)), T('cama', 0.1), T('cama', 5)],
+  ['Cama de argamasa', () => W(SLOT.x + 0.3, SLOT.y + 0.04, SLOT.z + 0.2), T('cama', 1.9), T('bajar')],
+  ['Peón con la mezcla al hombro', () => helper.getWorldPosition(_wp).add(W(0, 2.4, 0)), T('cama', 0.1), T('cama', 4.7)],
+  ['Palanca', () => handOf(mason).add(W(0, -0.4, 0)), T('asentar', 1.5), T('asentar', 2.8)],
+  ['Mazo', () => handOf(mason).add(W(0, 0.3, 0)), T('asentar', 3), T('asentar', 4.9)],
+  ['La argamasa rebalsa por la junta', () => W(SLOT.x - 0.3, SLOT.y, SLOT.z + 0.3), T('asentar', 3.4), T('nivel')],
+  ['Nivel', () => level.getWorldPosition(_wp).add(W(0, 0.85, 0)), T('nivel', 0.4), T('nivel', 2.5)],
+  ['Plomada', () => plBob.getWorldPosition(_wp), T('nivel', 3.2), T('relleno', 0.1)],
+  ['Relleno: piedra sin labrar y argamasa', () => W(SLOT.x, SLOT.y + 0.6, (CORE_Z0 + CORE_Z1) / 2), T('relleno', 1.1), T('hilada', 0.5)],
 ];
 
 // --- encuadres: abajo en el gancho, se sube con la piedra, arriba en el muro ---
 const FA = { c: W(0.5, 1.7, CZ + RJ - 1.8), w: 13, h: 11.5 }, FB = { c: W(SLOT.x - 0.5, SLOT.y + 1.1, SLOT.z + 1.1), w: 11.5, h: 9.6 };
 function detailFrame(tau) {
   let f = 0;
-  if (tau >= 6.5) f = sm(seg(tau, 7.3, 14.2));
-  const out = 1 + 0.55 * sm(seg(tau, 44.5, 47.5));
+  if (tau >= T('rueda')) f = sm(seg(tau, T('rueda', 0.8), T('rueda', 7.7)));
+  const out = 1 + 0.55 * sm(seg(tau, T('hilada', 0.5), T('hilada', 3.5)));
   return { c: FA.c.clone().lerp(FB.c, f), w: (FA.w + (FB.w - FA.w) * f) * out, h: (FA.h + (FB.h - FA.h) * f) * out };
 }
 
@@ -275,7 +275,7 @@ function nearDetail(w) {
   return pts.some(p => p.distanceTo(M0) < 3.2 || Math.hypot(p.x, p.z - (CZ + RJ)) < 3);
 }
 
-return { key: 'sillar', stage: 2, title: 'De cerca: cómo se asentaba un sillar', tDet: T_DET, tEnd: T_DET, dur: DUR, steps: DSTEPS, labels: DLABELS,
+return { key: 'sillar', stage: 2, title: 'De cerca: cómo se asentaba un sillar', tDet: T_DET, tEnd: T_DET, dur: DUR, steps: G.pasos(PASOS_SILLAR), labels: DLABELS,
   group: detG, update: updDetail, frame: detailFrame, near: nearDetail, crane: craneDetail, linger: lingerDetail, lingerTo: T_SLOT + 0.2, seen: false,
   src: ['baudry2018', 'bartolome2018', 'canterbury', 'rodriguez1996', 'inurria1999', 'coldstream1991', 'garcia2009', 'james1989'] };
 }

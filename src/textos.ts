@@ -1,3 +1,4 @@
+import type { TextoPaso } from './cerca/guion';
 // Todo lo que se lee: las etapas y sus curiosidades, los rótulos de la obra, los pasos de cada detalle y las fuentes.
 // Contrastado con fuentes el 18 de noviembre de 2026 (cada etapa y cada detalle dice cuáles). Lo que no se pudo
 // respaldar se sacó o se dice con cuidado; queda anotado al pie, en FUENTES.
@@ -27,10 +28,11 @@ export const ETAPAS_TXT: { n: string; sh: string; txt: string; cur: string[]; sr
       'Las gárgolas son caños: echan la lluvia lejos de los muros y de los cimientos. Su nombre viene del francés, de garganta y del gorgoteo del agua.'],
     src: ['nikolinakou2005', 'violletPinacle', 'ochsendorf2002', 'huerta2006', 'herrero2016', 'cnrtl'] },
   { n: 'El tejado', sh: 'Tejado',
-    txt: 'Lo habitual era techar antes de abovedar. La armadura de madera protege la obra de la lluvia, y desde arriba se suben con ruedas y tornos los materiales de las bóvedas. Encima se asientan las tejas, con barro: unas forman canales y otras los cubren.',
-    cur: ['Los carpinteros arman la armadura primero en el suelo, marcan cada unión con signos parecidos a números romanos, la desarman y la vuelven a montar arriba. Esas marcas todavía se leen en muchas armaduras.',
-      'Una armadura grande se llevaba cientos de árboles: la de Notre-Dame de París, unos mil robles. Se solían cortar en invierno, y la madera se labraba con hacha aún verde, cuando es más fácil de trabajar.'],
-    src: ['amiens', 'tracing', 'mudetrad', 'champion2020', 'garciaNistal', 'epaud2019'] },
+    txt: 'Antes de abovedar se cubre la nave, para que la lluvia no estropee la obra; a veces, con un techo provisional. La armadura castellana es de par y nudillo: tirantes que atan un muro con el otro y, encima, pares muy juntos clavados a los estribos y a la hilera. Sobre ellos van tablas y las tejas, asentadas con barro: unas forman canales y otras los cubren.',
+    cur: ['Cada faldón se podía armar en el suelo, marcar cada unión con signos parecidos a números romanos, desarmar y volver a montar arriba sin ajustes. Esas marcas todavía se leen en muchas armaduras.',
+      'Una armadura grande se llevaba cientos de árboles: la de Notre-Dame de París, unos mil robles. Se solían cortar en invierno, y la madera se labraba con hacha aún verde, cuando es más fácil de trabajar.',
+      'En Castilla la armadura se clavaba. En los contratos, quien encargaba la obra ponía a veces la madera y la «clavazón», los clavos.'],
+    src: ['amiens', 'nuere2010', 'prieto1932', 'contreras2024', 'garciaNistal', 'champion2020', 'mudetrad', 'epaud2019'] },
   { n: 'Las bóvedas', sh: 'Bóvedas',
     txt: 'Bajo el tejado, los canteros ponen primero las claves, cada una sobre un puntal a su altura. Después montan los nervios sobre cimbras, dovela a dovela, hasta llegar a ellas, y rellenan los paños con piedra más liviana: la plementería. En el dibujo el tejado se oculta para ver la bóveda desde arriba.',
     cur: ['Semanas o meses después, cuando la cal ha endurecido, se retiran las cimbras y se vuelven a armar en el tramo siguiente.',
@@ -73,9 +75,10 @@ export const LABELS: [string, [number, number, number], number, number][] = [
   ['Gárgola: escupe la lluvia lejos del muro', [-3, 8.6, 13.4], 47.6, 55.9],
   ['Pináculo: su peso ayuda a bajar el empuje', [15, 19.4, 11.4], 49.6, 55.9],
   ['Arbotante: lleva el empuje de la bóveda al contrafuerte', [3, 15.6, 8], 51, 55.9],
-  ['Armadura de madera: se solía techar antes de abovedar', [3, 25.4, 0], 58, 65.5],
-  ['La armadura se arma primero en el suelo', [21, 0.6, 23.8], 57, 63],
-  ['Tejas asentadas con barro, en canales y cobijas', [9, 21.8, 3.1], 63, 69.9],
+  ['Tirantes: atan un muro con el otro, por encima de donde irán las bóvedas', [9, 18.6, 1.2], 57.3, 59],
+  ['Armadura de par y nudillo: pares muy juntos, clavados', [9, 22.4, 0], 59.2, 62.4],
+  ['Una pareja de pares con su nudillo, presentada en el suelo', [21, 0.6, 23.4], 57, 63],
+  ['Tejas asentadas con barro, en canales y cobijas', [9, 20.7, 3.1], 63, 69.9],
   ['La clave va primero, sobre un puntal', [12, 17.9, 0], 70.6, 73.4],
   ['Cimbras bajo cada nervio', [12, 15.2, 2.8], 71.7, 74.2],
   ['Nervios: dovela a dovela hasta la clave', [6, 15.9, 2.2], 74.2, 76.4],
@@ -93,33 +96,57 @@ export const LABELS: [string, [number, number, number], number, number][] = [
   ['Doce cruces de consagración', [7.75, 2.4, 10.2], 100.8, 1e9],
 ];
 // ---------- pasos de los detalles: desde qué segundo del detalle corre cada uno ----------
-export const PASOS_SILLAR = [
-  { t0: 0, n: 'La tenaza', txt: 'El sillar llega labrado de la logia, con la marca de su cantero en la cara. Un peón le calza la tenaza: dos brazos de hierro cruzados cuyas puntas entran en agujeros hechos a los costados de la piedra. Cuando la soga tira, la tenaza se cierra, y cuanto más pesa la piedra, más aprieta. Esos agujeros todavía se ven en muchas piedras.' },
-  { t0: 6.5, n: 'La rueda', txt: 'Dos hombres caminan dentro de la rueda; en otras cabía uno solo. Su peso la hace girar y el eje enrolla la soga. La rueda multiplica la fuerza, pero es lenta. Aquí va mucho más rápido.' },
-  { t0: 14.5, n: 'La pluma gira', txt: 'Se gira la pluma para llevar la piedra sobre el muro. Una piedra de cien kilos o más, colgada de una soga, se mece y puede botar a un hombre del andamio. El asentador la frena con las manos.' },
-  { t0: 19.5, n: 'La cama de argamasa', txt: 'Mientras la piedra espera colgada, el asentador, un cantero que se dedica a colocar las piezas, tiende con la paleta una cama de argamasa: cal, arena y agua. Un peón le sube más mezcla al hombro por la escalera.' },
-  { t0: 25, n: 'Bajar despacio', txt: 'La piedra baja muy despacio y el asentador la guía con las manos. Si golpea la arista del sillar vecino, lo descantilla y hay que labrar otro.' },
-  { t0: 30, n: 'Asentar', txt: 'Se abre la tenaza y la soga sube. Con la palanca corre la piedra hasta cerrar la junta, y con el mazo la asienta hasta que la argamasa rebalsa un poco por el borde.' },
-  { t0: 35, n: 'Nivel y plomada', txt: 'El nivel es un triángulo de madera con una plomada que cuelga del vértice: si el hilo cae sobre la marca del centro, la hilada está horizontal. La plomada junto a la cara dice si el muro sube derecho.' },
-  { t0: 39.5, n: 'El relleno', txt: 'Los sillares labrados forman solo las dos caras del muro. El hueco del medio se rellena con piedra sin labrar y argamasa, mucho más barato que labrar todo el grueso.' },
-  { t0: 44, n: 'Hilada a hilada', txt: 'Así, piedra a piedra, sube cada hilada. Mientras, la grúa ya baja por la siguiente. La argamasa de cal endurece muy despacio, meses, y en el corazón del muro, años. Por eso el muro no podía subir de golpe: el peso exprimiría la mezcla todavía blanda.' },
+export const PASOS_SILLAR: TextoPaso[] = [
+  { id: 'tenaza', n: 'La tenaza', txt: 'El sillar llega labrado de la logia, con la marca de su cantero en la cara. Un peón le calza la tenaza: dos brazos de hierro cruzados cuyas puntas entran en agujeros hechos a los costados de la piedra. Cuando la soga tira, la tenaza se cierra, y cuanto más pesa la piedra, más aprieta. Esos agujeros todavía se ven en muchas piedras.' },
+  { id: 'rueda', n: 'La rueda', txt: 'Dos hombres caminan dentro de la rueda; en otras cabía uno solo. Su peso la hace girar y el eje enrolla la soga. La rueda multiplica la fuerza, pero es lenta. Aquí va mucho más rápido.' },
+  { id: 'pluma', n: 'La pluma gira', txt: 'Se gira la pluma para llevar la piedra sobre el muro. Una piedra de cien kilos o más, colgada de una soga, se mece y puede botar a un hombre del andamio. El asentador la frena con las manos.' },
+  { id: 'cama', n: 'La cama de argamasa', txt: 'Mientras la piedra espera colgada, el asentador, un cantero que se dedica a colocar las piezas, tiende con la paleta una cama de argamasa: cal, arena y agua. Un peón le sube más mezcla al hombro por la escalera.' },
+  { id: 'bajar', n: 'Bajar despacio', txt: 'La piedra baja muy despacio y el asentador la guía con las manos. Si golpea la arista del sillar vecino, lo descantilla y hay que labrar otro.' },
+  { id: 'asentar', n: 'Asentar', txt: 'Se abre la tenaza y la soga sube. Con la palanca corre la piedra hasta cerrar la junta, y con el mazo la asienta hasta que la argamasa rebalsa un poco por el borde.' },
+  { id: 'nivel', n: 'Nivel y plomada', txt: 'El nivel es un triángulo de madera con una plomada que cuelga del vértice: si el hilo cae sobre la marca del centro, la hilada está horizontal. La plomada junto a la cara dice si el muro sube derecho.' },
+  { id: 'relleno', n: 'El relleno', txt: 'Los sillares labrados forman solo las dos caras del muro. El hueco del medio se rellena con piedra sin labrar y argamasa, mucho más barato que labrar todo el grueso.' },
+  { id: 'hilada', n: 'Hilada a hilada', txt: 'Así, piedra a piedra, sube cada hilada. Mientras, la grúa ya baja por la siguiente. La argamasa de cal endurece muy despacio, meses, y en el corazón del muro, años. Por eso el muro no podía subir de golpe: el peso exprimiría la mezcla todavía blanda.' },
 ];
-export const PASOS_BOVEDA = [
-  { t0: 0, n: 'El tablado y el puntal', txt: 'Los enjarjes ya están: se levantaron con el muro, en hiladas horizontales, cada una un poco más salida que la de abajo. El muro las sujeta y no necesitan cimbra. Ahora los carpinteros arman un tablado firme donde terminan, y en el centro levantan un puntal.' },
-  { t0: 4.5, n: 'La clave, primero', txt: 'La clave se pone antes que los nervios: se sube y queda sobre el puntal, a su altura exacta. En un arco es la última pieza; en una bóveda de crucería, la primera.' },
-  { t0: 9, n: 'Las cimbras', txt: 'Entre el puntal y los enjarjes se arman las cimbras: moldes de madera con la forma exacta de cada nervio.' },
-  { t0: 14, n: 'Los nervios', txt: 'Sobre las cimbras suben los nervios, dovela a dovela, desde los cuatro rincones hasta la clave. Cada dovela tiene el perfil del nervio, labrado con su plantilla. Mientras falta alguna, nada se sostiene solo; cuando se cierran, los arcos se aprietan entre sí.' },
-  { t0: 22, n: 'La plementería', txt: 'Entre los nervios se tiende la plementería: piedras más delgadas y livianas, hilada por hilada desde los arranques hacia la clave. Cada hilada es un arquito de nervio a nervio. Abajo se sostiene sola; más arriba se apoya en un molde liviano que se va corriendo.' },
-  { t0: 31, n: 'El relleno de los senos', txt: 'Encima, sobre los arranques, se echa cascote con argamasa. Ese relleno de los senos, que nadie ve desde abajo, hace maciza la base de la bóveda y lleva su empuje hacia muros y contrafuertes.' },
-  { t0: 35, n: 'Descimbrar', txt: 'Para mirar debajo, la cortamos por la mitad. Semanas o meses después, cuando la cal ha endurecido, se afloja la cimbra y baja unos centímetros. Si nada se mueve, la bóveda ya se sostiene sola. Era un momento delicado.' },
-  { t0: 42, n: 'Tramo a tramo', txt: 'La madera se desarma y se vuelve a montar en el tramo siguiente. Así, tramo a tramo, se cierra la nave.' },
+export const PASOS_BOVEDA: TextoPaso[] = [
+  { id: 'tablado', n: 'El tablado y el puntal', txt: 'Los enjarjes ya están: se levantaron con el muro, en hiladas horizontales, cada una un poco más salida que la de abajo. El muro las sujeta y no necesitan cimbra. Ahora los carpinteros arman un tablado firme donde terminan, y en el centro levantan un puntal.' },
+  { id: 'clave', n: 'La clave, primero', txt: 'La clave se pone antes que los nervios: se sube y queda sobre el puntal, a su altura exacta. En un arco es la última pieza; en una bóveda de crucería, la primera.' },
+  { id: 'cimbras', n: 'Las cimbras', txt: 'Entre el puntal y los enjarjes se arman las cimbras: moldes de madera con la forma exacta de cada nervio.' },
+  { id: 'nervios', n: 'Los nervios', txt: 'Sobre las cimbras suben los nervios, dovela a dovela, desde los cuatro rincones hasta la clave. Cada dovela tiene el perfil del nervio, labrado con su plantilla. Mientras falta alguna, nada se sostiene solo; cuando se cierran, los arcos se aprietan entre sí.' },
+  { id: 'plementeria', n: 'La plementería', txt: 'Entre los nervios se tiende la plementería: piedras más delgadas y livianas, hilada por hilada desde los arranques hacia la clave. Cada hilada es un arquito de nervio a nervio. Abajo se sostiene sola; más arriba se apoya en un molde liviano que se va corriendo.' },
+  { id: 'senos', n: 'El relleno de los senos', txt: 'Encima, sobre los arranques, se echa cascote con argamasa. Ese relleno de los senos, que nadie ve desde abajo, hace maciza la base de la bóveda y lleva su empuje hacia muros y contrafuertes.' },
+  { id: 'descimbrar', n: 'Descimbrar', txt: 'Para mirar debajo, la cortamos por la mitad. Semanas o meses después, cuando la cal ha endurecido, se afloja la cimbra y baja unos centímetros. Si nada se mueve, la bóveda ya se sostiene sola. Era un momento delicado.' },
+  { id: 'tramo', n: 'Tramo a tramo', txt: 'La madera se desarma y se vuelve a montar en el tramo siguiente. Así, tramo a tramo, se cierra la nave.' },
+];
+export const PASOS_TEJADO: TextoPaso[] = [
+  { id: 'solera', n: 'La solera', txt: 'Arriba de los muros, en la coronación, se empotran tacos de madera cada vara, unos 84 cm, enrasados con la piedra. Encima se clava la solera, una viga de un pie de ancho.' },
+  { id: 'tirantes', n: 'Tirantes y estribos', txt: 'Los tirantes cruzan la nave de muro a muro, de a dos y cada pocos metros. Atan los muros para que el peso del tejado no los abra, y pasan por encima de donde después irán las bóvedas. A lo largo de cada muro corre el estribo, encajado en los tirantes: ahí apoyarán los pares.' },
+  { id: 'subir', n: 'Subir la madera', txt: 'Abajo, los pares se cortan todos iguales, trazados con el cartabón. Suben con un cabrestante, un tambor que los hombres hacen girar y que enrolla la soga, y una polea. Aquí la polea cuelga de una cabria sobre los tirantes.' },
+  { id: 'pares', n: 'Los pares', txt: 'Primero la hilera, en la cumbrera. Después, uno tras otro, los pares: parejas de maderos enfrentados, separados por el doble de su grueso, más o menos un palmo y medio. Cada par se clava abajo al estribo y arriba a la hilera.' },
+  { id: 'nudillos', n: 'El nudillo', txt: 'A dos tercios de su largo, un madero horizontal traba cada pareja: el nudillo. Mide más o menos un tercio del ancho de la nave. Es la armadura de par y nudillo, la más común en Castilla. Para mirarla por dentro, la cortamos por la mitad.' },
+  { id: 'tablas', n: 'Las tablas', txt: 'Sobre los pares se clavan tablas en horizontal. Reciben la teja, y con ellas la armadura ya no se descuadra de lado.' },
+  { id: 'tejas', n: 'La teja', txt: 'La teja se asienta con barro. Las canales van boca arriba y llevan el agua; las cobijas, boca abajo, tapan la junta entre dos canales. Cada teja medía poco más de 40 cm. En un contrato de Segovia de 1506, el mismo carpintero que arma la armadura se obliga a dejarla «tejada» y «con su barro».' },
+  { id: 'tramo', n: 'Tramo a tramo', txt: 'Así, tramo a tramo, se cubre la nave. Debajo, ya a cubierto, empezarán las bóvedas.' },
 ];
 
 // ---------- fuentes ----------
 // Las que se leyeron al contrastar (18-nov-2026). Lo que no se pudo respaldar y se dejó con cuidado:
 // el mazo para asentar (plausible, sin fuente medieval), las cuñas bajo la cimbra (el dibujo las muestra, el texto no
 // las afirma), las dos personas en la rueda del detalle (cabían una o dos) y la velocidad de la grúa.
+// El tejado (contrastado el 18-nov-2026): no se encontró estudiada ninguna armadura original de una iglesia castellana
+// del XV abovedada en piedra, así que la de la maqueta junta la carpintería castellana documentada (par y nudillo,
+// tirantes, estribos, clavos) con el problema de las bóvedas, documentado en Francia y Valencia (los tirantes pasan
+// por encima). Sin fuente y dichos con cuidado: cada cuánto iban los tirantes (3 m es un caso valenciano), los 45° (lo
+// normal según López de Arenas; los casos medidos tienen 30° y 45°), la cabria con la polea sobre los tirantes (la
+// polea y el cabrestante sí están, en un capitel de Santa María la Real de Nieva), cómo subían las tejas y el barro,
+// y si se tejaba del alero a la cumbrera (el dibujo lo hace así; ningún texto lo afirma). Ojo: la grúa de rueda del
+// detalle del sillar está documentada en Europa y en Aragón (Tardienta, hacia 1449), no en Castilla.
 export const FUENTES: Record<string, { ref: string; url?: string }> = {
+  nuere2010: { ref: 'Nuere, «Dibujo, geometría y carpinteros en la arquitectura», discurso de ingreso en la Real Academia de Bellas Artes de San Fernando, 2010', url: 'https://www.realacademiabellasartessanfernando.com/assets/docs/discursos_ingreso/nuere_matauco_enrique-2010.pdf' },
+  prieto1932: { ref: 'Prieto Vives, «La carpintería hispano-musulmana» (sobre López de Arenas, 1633), Arquitectura 161-162, 1932', url: 'https://www.coam.org/media/Default%20Files/fundacion/biblioteca/revista-arquitectura-100/1932-1936/docs/revista-articulos/revista-arquitectura-1932-n161-162-pag265-302.pdf' },
+  contreras2024: { ref: 'Contreras Jiménez, «La cofradía de San Bartolomé de Segovia y el contrato de obra de 1506», Oppidum 20, 2024', url: 'https://oppidum.es/oppidum-20/opp20.09_contreras-la.cofrad%C3%ADa.de.san.bartolome.de.segovia.pdf' },
+  graciani1998: { ref: 'Graciani, «Aportaciones medievales a la maquinaria de construcción», II Congreso Nacional de Historia de la Construcción, 1998', url: 'https://idus.us.es/bitstreams/521afa93-c1ef-4c99-a635-dae3a7ad56e4/download' },
+  vannucci2020: { ref: 'Vannucci, «Structural study of the Notre-Dame ancient charpente», 2020', url: 'https://arxiv.org/pdf/2005.12584' },
+  caro2006: { ref: 'Caro Bellido, «Sobre un tipo de ladrillo llamado mazarí», 2005-2006', url: 'https://www.lebrijadigital.com/web/images/descargas/27_ladm_1.pdf' },
   durando: { ref: 'Durando de Mende, Rationale divinorum officiorum, c. 1286 (trad. Neale y Webb, 1893)', url: 'https://archive.org/details/symbolismofchurc00dura' },
   urrutia2021: { ref: 'Urrutia-Aparicio, González-García y Belmonte, «East or Easter?», Journal for the History of Astronomy, 2021', url: 'https://www.iac.es/en/science-and-technology/publications/east-or-easter-keys-orientation-romanesque-churches-along-way-saint-james' },
   presas1997: { ref: 'Presas i Puig, «Un ejemplo de la geometría práctica del gótico», Llull 20, 1997', url: 'https://dialnet.unirioja.es/descarga/articulo/62197.pdf' },
