@@ -10,6 +10,7 @@ import { BLK, CZ, PHI1, PICK_Y, RJ, SILLAR_G, SLOT, TONG_HP, tipAt, tongs } from
 import { Detalle, Rotulo } from './detalle';
 import { basketGeo, rubGeo } from './utileria';
 
+import { Kind } from '../motor/material';
 export function construirSillar(): Detalle {
 
 // ---------- de cerca: cómo se asentaba un sillar ----------
@@ -79,22 +80,22 @@ for (let i = 0; i < 7; i++) {
 // gaveta con la mezcla, escalera y espuerta de cascote sobre el tablado
 const TUB = W(SLOT.x - 1.85, PY, SLOT.z + 1.6);
 DM(cached('tub', (b) => {
-  box(b, -0.45, 0, -0.3, 0.45, 0.32, 0.3, { color: WOOD, kind: 2 });
+  box(b, -0.45, 0, -0.3, 0.45, 0.32, 0.3, { color: WOOD, kind: Kind.Madera });
   box(b, -0.38, 0.32, -0.23, 0.38, 0.33, 0.23, { color: 0x8a6a48 });
 })).position.copy(TUB);
 const tubMix = DM(cached('tubmix', (b) => b.add(BOXN, Mx(0, 0.5, 0, 0.76, 1, 0.46), { color: MORTAR })));
 const LAD = { x: -1.6, y0: PY - 2, y1: PY + 1.05, z0: SLOT.z + 2.0, z1: SLOT.z + 2.4 };
 DM(cached('ladder', (b) => {
-  const o = { color: WOOD2, kind: 2 };
+  const o = { color: WOOD2, kind: Kind.Madera };
   for (const s of [-0.28, 0.28]) beam(b, W(s, LAD.y0, LAD.z0), W(s, LAD.y1, LAD.z1), 0.08, 0.08, o);
-  for (let i = 1; i < 10; i++) { const f = i / 10; beam(b, W(-0.28, LAD.y0 + (LAD.y1 - LAD.y0) * f, LAD.z0 + (LAD.z1 - LAD.z0) * f), W(0.28, LAD.y0 + (LAD.y1 - LAD.y0) * f, LAD.z0 + (LAD.z1 - LAD.z0) * f), 0.05, 0.05, { color: WOOD, kind: 2 }); }
+  for (let i = 1; i < 10; i++) { const f = i / 10; beam(b, W(-0.28, LAD.y0 + (LAD.y1 - LAD.y0) * f, LAD.z0 + (LAD.z1 - LAD.z0) * f), W(0.28, LAD.y0 + (LAD.y1 - LAD.y0) * f, LAD.z0 + (LAD.z1 - LAD.z0) * f), 0.05, 0.05, { color: WOOD, kind: Kind.Madera }); }
 })).position.x = LAD.x;
 const basket = meshOf(basketGeo()); detG.add(basket);
 const B0 = W(SLOT.x - 1.15, PY, SLOT.z + 0.85), BH = W(-0.55, PY, SLOT.z + 1.15);
 // nivel de plomada: un triángulo de madera con un hilo y su plomo
 const level = new THREE.Group(); detG.add(level);
 level.add(meshOf(cached('nivel', (b) => {
-  const o = { color: 0xc89a5e, kind: 2 };
+  const o = { color: 0xc89a5e, kind: Kind.Madera };
   beam(b, W(-0.55, 0, 0), W(0, 0.78, 0), 0.06, 0.06, o); beam(b, W(0.55, 0, 0), W(0, 0.78, 0), 0.06, 0.06, o);
   beam(b, W(-0.32, 0.33, 0), W(0.32, 0.33, 0), 0.05, 0.05, o);
   box(b, -0.008, 0.29, 0.026, 0.008, 0.37, 0.03, { color: 0x3d3a48 });
@@ -111,12 +112,12 @@ const mason = makePerson(0x8f6fc0, 1, null), helper = makePerson(TU[5], 4, null)
 for (const g of [mason, helper, hooker]) { g.scale.setScalar(1.25); detG.add(g); }
 const TOOL = {
   trowel: toolMesh('trowel', (b) => { beam(b, W(0, -0.6, -0.02), W(0, -0.6, 0.14), 0.04, 0.04, { color: WOOD2 }); box(b, -0.08, -0.62, 0.14, 0.08, -0.605, 0.42, { color: 0xa2a6ae }); }),
-  mallet: toolMesh('mallet', (b) => { beam(b, W(0, -0.6, -0.02), W(0, -0.6, 0.42), 0.05, 0.05, { color: WOOD2 }); box(b, -0.14, -0.71, 0.4, 0.14, -0.49, 0.6, { color: 0xa9784a, kind: 2 }); }),
+  mallet: toolMesh('mallet', (b) => { beam(b, W(0, -0.6, -0.02), W(0, -0.6, 0.42), 0.05, 0.05, { color: WOOD2 }); box(b, -0.14, -0.71, 0.4, 0.14, -0.49, 0.6, { color: 0xa9784a, kind: Kind.Madera }); }),
   bar: toolMesh('bar', (b) => beam(b, W(0, -0.55, 0.02), W(0, -1.6, 0.34), 0.05, 0.05, { color: IRON })),
 };
 mason.userData.arm.add(TOOL.trowel, TOOL.mallet, TOOL.bar);
 const hod = meshOf(cached('hod', (b) => {
-  box(b, -0.16, -0.14, -0.38, 0.16, 0.12, 0.38, { color: WOOD, kind: 2 });
+  box(b, -0.16, -0.14, -0.38, 0.16, 0.12, 0.38, { color: WOOD, kind: Kind.Madera });
   box(b, -0.12, 0.12, -0.32, 0.12, 0.14, 0.32, { color: MORTAR });
   beam(b, W(0, -0.14, 0.1), W(0, -0.75, 0.1), 0.05, 0.05, { color: WOOD2 });
 }));

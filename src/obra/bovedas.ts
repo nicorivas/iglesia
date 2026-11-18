@@ -11,6 +11,7 @@ import { AC, APV, DETV } from './muros';
 import { FILL_C, GOLD, PLEM, RIB } from './paleta';
 
 
+import { Kind, Cut } from '../motor/material';
 export const jitR = (R, hex, j) => new THREE.Color(hex).offsetHSL((R() - 0.5) * j * 0.15, 0, (R() - 0.5) * j);
 // nervio: el primer tramo es el enjarje (tres hiladas horizontales que vuelan del muro); el resto, dovelas con perfil
 // tiempos de un tramo: cimbra [puesta, retiro], dovelas (h: medio nervio, i: dovela, k: hilada del enjarje), clave, plementería (por altura), fajón y relleno
@@ -23,9 +24,9 @@ export function ribLine(B: Builder, pts: THREE.Vector3[], w: number, tAt: (i: nu
   const ry = Math.atan2(-d.z, d.x), hh = (c.y - a.y) / 3;
   for (let k = 0; k < 3; k++) {
     const m = a.clone().lerp(c, (k + 0.5) / 3);
-    B.add(BOXN, Mx(m.x, a.y + hh * (k + 0.5), m.z, run / 3 + w * 1.4, hh, w * 1.25, ry), { _c: jitR(R, RIB, 0.03), kind: 9, t0: tAt(0, k), cut: X.cut, mode, pivot: new V3(m.x, a.y + hh * k, m.z) });
+    B.add(BOXN, Mx(m.x, a.y + hh * (k + 0.5), m.z, run / 3 + w * 1.4, hh, w * 1.25, ry), { _c: jitR(R, RIB, 0.03), kind: Kind.Sillar, t0: tAt(0, k), cut: X.cut, mode, pivot: new V3(m.x, a.y + hh * k, m.z) });
   }
-  for (let i = 1; i < pts.length - 1; i++) beam(B, pts[i], pts[i + 1], w, w * 1.15, { _c: jitR(R, RIB, 0.03), kind: 10, geom: RIBG, t0: tAt(i), cut: X.cut, mode });
+  for (let i = 1; i < pts.length - 1; i++) beam(B, pts[i], pts[i + 1], w, w * 1.15, { _c: jitR(R, RIB, 0.03), kind: Kind.Dovela, geom: RIBG, t0: tAt(i), cut: X.cut, mode });
 }
 export function vaultGen(B: Builder, xa: number, xb: number, za: number, zb: number, ys: number, r: number, rw: number, T: TiemposBoveda, X: OpcionesBoveda = {}) {
   const R = X.R || rngOf(X.seed || 1), base = X.mode || 0;
@@ -38,7 +39,7 @@ export function vaultGen(B: Builder, xa: number, xb: number, za: number, zb: num
   });
   if (T.key !== undefined) B.add(new THREE.CylinderGeometry(rw * 1.5, rw * 1.5, rw * 1.3, 8), Mx(xc, ys + r, zc), { color: GOLD, t0: T.key, pivot: new V3(xc, ys + r - 0.3, zc), cut: X.cut, mode: base + (X.hang ? 1 : 0) });
   const G = 10;
-  const web = (A, Bp, C) => { const cy = (A.y + Bp.y + C.y) / 3; B.tri(A, Bp, C, { _c: jitR(R, PLEM, 0.02), kind: 1, t0: T.web(cy, (A.x + Bp.x + C.x) / 3, (A.z + Bp.z + C.z) / 3), cut: X.cut, mode: base }); };
+  const web = (A, Bp, C) => { const cy = (A.y + Bp.y + C.y) / 3; B.tri(A, Bp, C, { _c: jitR(R, PLEM, 0.02), kind: Kind.Silleria, t0: T.web(cy, (A.x + Bp.x + C.x) / 3, (A.z + Bp.z + C.z) / 3), cut: X.cut, mode: base }); };
   for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
     const u0 = -1 + 2 * i / G, u1 = u0 + 2 / G, v0 = -1 + 2 * j / G, v1 = v0 + 2 / G;
     const a = p(u0, v0), b = p(u1, v0), c = p(u1, v1), d = p(u0, v1);
@@ -53,7 +54,7 @@ export function transverse(B: Builder, x: number, za: number, zb: number, ys: nu
   const zc = (za + zb) / 2, hz = (zb - za) / 2, N = 12, pts = [];
   for (let i = 0; i <= N; i++) { const v = -1 + 2 * i / N; pts.push(new V3(x, ys + r * P(v) - 0.05, zc + v * hz)); }
   const mode = (X.mode || 0) + (X.hang ? 1 : 0);
-  for (let i = 0; i < N; i++) beam(B, pts[i], pts[i + 1], rw, rw * 1.2, { _c: jitR(R, RIB, 0.03), kind: 10, geom: RIBG, t0: T.tra(i, N), cut: X.cut, mode, pivot: i < N / 2 ? pts[i] : pts[i + 1] });
+  for (let i = 0; i < N; i++) beam(B, pts[i], pts[i + 1], rw, rw * 1.2, { _c: jitR(R, RIB, 0.03), kind: Kind.Dovela, geom: RIBG, t0: T.tra(i, N), cut: X.cut, mode, pivot: i < N / 2 ? pts[i] : pts[i + 1] });
   if (T.cim) cimbra(B, pts.map(q => q.clone().add(new V3(0, -0.08, 0))), ys - 0.25, 0.12, 0.3, T.cim[0], T.cim[1], undefined, { cut: X.cut });
 }
 // relleno de los riñones: cascote y argamasa hasta cerca de un tercio de la altura, sobre los arranques. Es una sola
@@ -77,7 +78,7 @@ export const vaultTimes = (s: number, ys: number, r: number): TiemposBoveda => (
 export function construirBovedas() {
 for (let j = 0; j < 5; j++) {
   const xb = 15 - 6 * j, xa = xb - 6;
-  vaultGen(S, xa, xb, -4.5, 4.5, 13, 4.5, 0.36, vaultTimes(NAVE_T(j), 13, 4.5), { seed: 100 + j, cut: j === DETV.j ? 200 : 0 });
+  vaultGen(S, xa, xb, -4.5, 4.5, 13, 4.5, 0.36, vaultTimes(NAVE_T(j), 13, 4.5), { seed: 100 + j, cut: j === DETV.j ? Cut.Reemplazada : 0 });
   for (const s of [1, -1]) {
     const za = Math.min(4.5 * s, 9.5 * s), zb = Math.max(4.5 * s, 9.5 * s);
     vaultGen(S, xa, xb, za, zb, 5.6, 2.8, 0.26, vaultTimes(AISLE_T(j), 5.6, 2.8), { seed: 200 + j * 2 + (s > 0 ? 0 : 1) });
@@ -99,7 +100,7 @@ transverse(S, 15, -4.5, 4.5, 13, 4.5, 0.4, vaultTimes(70.4, 13, 4.5), {}, rngOf(
   for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
     const a0 = i / 6, a1 = (i + 1) / 6, q0 = j / 6, q1 = (j + 1) / 6;
     for (const [A, Bp, C] of [[pt(k, q0, a0), pt(k, q0, a1), pt(k, q1, a1)], [pt(k, q0, a0), pt(k, q1, a1), pt(k, q1, a0)]]) {
-      const cy = (A.y + Bp.y + C.y) / 3; S.tri(A, Bp, C, { _c: jitR(R, PLEM, 0.02), kind: 1, t0: s + 1.9 + 1.5 * (cy - ys) / r });
+      const cy = (A.y + Bp.y + C.y) / 3; S.tri(A, Bp, C, { _c: jitR(R, PLEM, 0.02), kind: Kind.Silleria, t0: s + 1.9 + 1.5 * (cy - ys) / r });
     }
   }
 }

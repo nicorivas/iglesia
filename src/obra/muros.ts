@@ -10,7 +10,7 @@ import { cimbra } from './cimbra';
 import { S, plan } from './escena';
 import { CORE, GOLD, IRON, STONE, STONE_B, STONE_D } from './paleta';
 
-import { Cut } from '../motor/material';
+import { Cut, Kind, Mode } from '../motor/material';
 
 export let seedB = 91;
 export const rndB = () => { seedB = (seedB + 0x6D2B79F5) | 0; let t = Math.imul(seedB ^ (seedB >>> 15), 1 | seedB); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -62,13 +62,13 @@ export function wall(x0: number, z0: number, x1: number, z1: number, y0: number,
       for (let k = 0; k < cuts.length - 1; k++) {
         const b0 = cuts[k], b1 = cuts[k + 1], um = (b0 + b1) / 2, c = at(um, ya);
         const T0 = T(c.x, c.z, ya) + 0.004 * um + rndB() * 0.05;
-        const base: Pieza = { kind: 9, mode: 1, t1: o.t1, cut: CU(c), _c: colB(o.color || STONE, 0.05) };
+        const base: Pieza = { kind: Kind.Sillar, mode: Mode.Cuelga, t1: o.t1, cut: CU(c), _c: colB(o.color || STONE, 0.05) };
         // las piezas de los extremos (jambas y esquinas) atraviesan el muro; las de en medio, solo si no es la zona del detalle
         if (!(o.split && k > 0 && k < cuts.length - 2 && o.split(c, ya))) { wb(b0, b1, ya, yb, -th / 2, th / 2, { ...base, t0: T0 }); continue; }
         const so = out || 1, fo = 0.5, fi = 0.45, slot = o.slot && o.slot(c, ya);
         wb(b0, b1, ya, yb, -so * th / 2, -so * (th / 2 - fi), { ...base, t0: T0 - 0.12, _c: colB(o.color || STONE, 0.05) });
-        wb(b0, b1, ya, yb, so * (th / 2 - fo), so * th / 2, { ...base, t0: T0, mode: slot ? 2 : 1 });
-        wb(b0, b1, ya, yb - 0.1, -so * (th / 2 - fi), so * (th / 2 - fo), { _c: colB(CORE, 0.04), t0: T0 + 0.15, mode: slot ? 2 : 0, t1: o.t1, cut: CU(c) });
+        wb(b0, b1, ya, yb, so * (th / 2 - fo), so * th / 2, { ...base, t0: T0, mode: slot ? Mode.DeGolpe : Mode.Cuelga });
+        wb(b0, b1, ya, yb - 0.1, -so * (th / 2 - fi), so * (th / 2 - fo), { _c: colB(CORE, 0.04), t0: T0 + 0.15, mode: slot ? Mode.DeGolpe : Mode.Crece, t1: o.t1, cut: CU(c) });
         if (slot) {
           const p0 = at(b0, ya, so * (th / 2 - fo)), p1 = at(b1, ya, so * th / 2), q = at(b0, ya, -so * (th / 2 - fi));
           DET.blk = { x0: Math.min(p0.x, p1.x), x1: Math.max(p0.x, p1.x), z0: Math.min(p0.z, p1.z), z1: Math.max(p0.z, p1.z), zc: q.z, ya, yb, T: T0, color: base._c.clone() };
@@ -84,7 +84,7 @@ export function wall(x0: number, z0: number, x1: number, z1: number, y0: number,
       if (o.sectU) iv = iv.flatMap(([p, q]) => { const r = [p, ...o.sectU.filter(u => u > p && u < q), q]; return r.slice(1).map((v, i) => [r[i], v]); });
       for (const [ua, ub] of iv) if (ub - ua > 0.05) {
         const c = at((ua + ub) / 2, y);
-        wb(ua, ub, y, y + hg, out * th / 2, out * (th / 2 + pr), { color, kind: 1, t0: tt(c), t1: o.t1, cut: CU(c) });
+        wb(ua, ub, y, y + hg, out * th / 2, out * (th / 2 + pr), { color, kind: Kind.Silleria, t0: tt(c), t1: o.t1, cut: CU(c) });
       }
     };
     if (o.plinth !== false) mold(y0, 0.7, 0.24, STONE_D, (c) => T(c.x, c.z, y0 + 0.2), (op) => op.ys < y0 + 0.7);
@@ -96,11 +96,11 @@ export function wall(x0: number, z0: number, x1: number, z1: number, y0: number,
     const tA = T(base.x, base.z, op.ye + h * 0.3);
     const left = new THREE.Shape([...pts.slice(0, 7), new THREE.Vector2(-op.w / 2, h)]);
     const right = new THREE.Shape([...pts.slice(6), new THREE.Vector2(op.w / 2, h)]);
-    for (const sh of [left, right]) placeShape(S, sh, base, d, th, { color: o.color || STONE, kind: 1, t0: tA, jitter: 0.03, cut: CU(base) });
+    for (const sh of [left, right]) placeShape(S, sh, base, d, th, { color: o.color || STONE, kind: Kind.Silleria, t0: tA, jitter: 0.03, cut: CU(base) });
     if (op.cim) cimbra(S, pts.map(p => at(op.c + p.x, op.ye + p.y)), op.ye - 0.15, op.ys, th * 0.7, tA - 0.6, tA + 4, n);
     if (op.glass) {
       if (op.w >= 1.9) {                       // tracería: parteluz, dos arquillos y un óculo
-        const mo = { color: STONE, kind: 1, t0: tA + 0.8, cut: CU(base) };
+        const mo = { color: STONE, kind: Kind.Silleria, t0: tA + 0.8, cut: CU(base) };
         wb(op.c - 0.09, op.c + 0.09, op.ys, op.ye, -th * 0.16, th * 0.16, mo);
         const sub = archPts(op.w / 2 - 0.05, 8);
         for (const sg of [-1, 1]) for (let i = 0; i < sub.length - 1; i++)
@@ -110,27 +110,27 @@ export function wall(x0: number, z0: number, x1: number, z1: number, y0: number,
       }
       const g = [new THREE.Vector2(-op.w / 2, op.ys - op.ye), new THREE.Vector2(op.w / 2, op.ys - op.ye), ...pts.slice().reverse()];
       const m = basis.clone(); m.setPosition(base);
-      S.add(new THREE.ShapeGeometry(new THREE.Shape(g)), m, { color: 0xffffff, kind: 4, t0: glassT(base.x), pivot: at(op.c, op.ys) });
+      S.add(new THREE.ShapeGeometry(new THREE.Shape(g)), m, { color: 0xffffff, kind: Kind.Vidriera, t0: glassT(base.x), pivot: at(op.c, op.ys) });
     }
     if (op.portal) {                           // portada: arquivoltas, tímpano, puertas y gablete
       const ARC = [STONE_B, STONE, STONE_B], PAINT = [0x3d5ea8, 0xb8433a, 0xe2ae45];
       for (let k = 1; k <= 3; k++) {
         const wk = op.w + 0.5 * k, pk = archPts(wk, 14), dep = 0.17 * (k + 1), v = out * (th / 2 + dep / 2);
         for (const [paint, c0, t0, t1] of [[0, ARC[k - 1], tA + 0.2 * k, PAINT_T], [1, PAINT[k - 1], PAINT_T + 0.08 * k, undefined]]) {
-          const oo = { color: c0, kind: paint ? 0 : 1, t0, t1, side: n };
+          const oo = { color: c0, kind: paint ? Kind.Liso : Kind.Silleria, t0, t1, side: n };
           for (let i = 0; i < pk.length - 1; i++) beam(S, at(op.c + pk[i].x, op.ye + pk[i].y, v), at(op.c + pk[i + 1].x, op.ye + pk[i + 1].y, v), dep, 0.3, { ...oo, pivot: base });
           for (const sg of [-1, 1]) beam(S, at(op.c + sg * wk / 2, op.ys, v), at(op.c + sg * wk / 2, op.ye, v), dep, 0.3, oo);
         }
       }
-      wb(op.c - op.w / 2 - 0.05, op.c + op.w / 2 + 0.05, op.ye - 0.4, op.ye, -th * 0.3, th * 0.3, { color: STONE_B, kind: 1, t0: tA });
+      wb(op.c - op.w / 2 - 0.05, op.c + op.w / 2 + 0.05, op.ye - 0.4, op.ye, -th * 0.3, th * 0.3, { color: STONE_B, kind: Kind.Silleria, t0: tA });
       const tym = new THREE.Shape(pts);
-      placeShape(S, tym, base, d, th * 0.5, { color: STONE, kind: 1, t0: tA + 0.4, t1: PAINT_T });
+      placeShape(S, tym, base, d, th * 0.5, { color: STONE, kind: Kind.Silleria, t0: tA + 0.4, t1: PAINT_T });
       placeShape(S, tym, base, d, th * 0.5, { color: 0x3d5a9e, t0: PAINT_T + 0.1 });
       const mand = new THREE.Shape(); mand.absellipse(0, h * 0.45, op.w * 0.13, h * 0.3, 0, Math.PI * 2);
       placeShape(S, mand, at(op.c, op.ye, out * (th * 0.25 + 0.03)), d, 0.06, { color: GOLD, t0: PAINT_T + 0.3 });
-      for (const sg of [-1, 1]) wb(op.c + sg * 0.02, op.c + sg * (op.w / 2 - 0.05), op.ys, op.ye - 0.4, -0.1, 0.1, { color: 0x8a5734, kind: 2, t0: 96.6 });
+      for (const sg of [-1, 1]) wb(op.c + sg * 0.02, op.c + sg * (op.w / 2 - 0.05), op.ys, op.ye - 0.4, -0.1, 0.1, { color: 0x8a5734, kind: Kind.Madera, t0: 96.6 });
       for (const y of [0.7, 1.7, 2.6]) wb(op.c - op.w / 2 + 0.1, op.c + op.w / 2 - 0.1, y, y + 0.1, out * 0.1, out * 0.15, { color: IRON, t0: 96.7 });
-      placeShape(S, new THREE.Shape([V2(-2.2, 0), V2(2.2, 0), V2(0, 4.95)]), at(op.c, op.ye + 0.2, out * (th / 2 + 0.08)), d, 0.16, { color: STONE_B, kind: 1, t0: tA + 1.2 });
+      placeShape(S, new THREE.Shape([V2(-2.2, 0), V2(2.2, 0), V2(0, 4.95)]), at(op.c, op.ye + 0.2, out * (th / 2 + 0.08)), d, 0.16, { color: STONE_B, kind: Kind.Silleria, t0: tA + 1.2 });
     }
   }
 }

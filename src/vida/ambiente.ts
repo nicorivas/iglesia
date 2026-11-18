@@ -5,22 +5,23 @@ import { V3, rnd } from '../motor/util';
 import { STONE, STONE_B, WOOD, WOOD2 } from '../obra/paleta';
 
 import { SMOKE } from '../obra/escena';
+import { Kind } from '../motor/material';
 let carts = [], hens = [];
 // --- carreta de bueyes ---
 export function makeCart() {
   const g = new THREE.Group();
   const b = new Builder();
-  box(b, -0.75, 0.75, -1.1, 0.75, 1.0, 1.1, { color: WOOD, kind: 2 });
-  for (const x of [-0.75, 0.68]) box(b, x, 1.0, -1.1, x + 0.07, 1.35, 1.1, { color: WOOD2, kind: 2 });
-  box(b, -0.5, 1.0, -0.8, 0.15, 1.5, -0.1, { color: STONE, kind: 1 }); box(b, -0.05, 1.0, 0.05, 0.55, 1.45, 0.8, { color: STONE_B, kind: 1 });
-  beam(b, new V3(0, 0.85, 1.1), new V3(0, 0.95, 2.6), 0.12, 0.12, { color: WOOD2, kind: 2 });
+  box(b, -0.75, 0.75, -1.1, 0.75, 1.0, 1.1, { color: WOOD, kind: Kind.Madera });
+  for (const x of [-0.75, 0.68]) box(b, x, 1.0, -1.1, x + 0.07, 1.35, 1.1, { color: WOOD2, kind: Kind.Madera });
+  box(b, -0.5, 1.0, -0.8, 0.15, 1.5, -0.1, { color: STONE, kind: Kind.Silleria }); box(b, -0.05, 1.0, 0.05, 0.55, 1.45, 0.8, { color: STONE_B, kind: Kind.Silleria });
+  beam(b, new V3(0, 0.85, 1.1), new V3(0, 0.95, 2.6), 0.12, 0.12, { color: WOOD2, kind: Kind.Madera });
   box(b, -0.42, 0.75, 2.4, 0.42, 1.55, 4.2, { color: 0xe8ddc8 });           // buey
   box(b, -0.25, 1.15, 4.2, 0.25, 1.6, 4.75, { color: 0xe8ddc8 });
   box(b, -0.36, 1.55, 4.3, 0.36, 1.65, 4.4, { color: 0xd9cfb8 });
   for (const [x, z] of [[-0.3, 2.6], [0.3, 2.6], [-0.3, 4.0], [0.3, 4.0]]) box(b, x - 0.1, 0, z - 0.1, x + 0.1, 0.8, z + 0.1, { color: 0xcfc3ab });
-  box(b, -0.5, 1.55, 2.5, 0.5, 1.65, 2.62, { color: WOOD2, kind: 2 });
+  box(b, -0.5, 1.55, 2.5, 0.5, 1.65, 2.62, { color: WOOD2, kind: Kind.Madera });
   g.add(dyn(b));
-  const wg = cached('wheel', (b2) => { b2.add(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2), { color: WOOD2, kind: 2 }); b2.add(BOXN, Mx(0, 0, 0, 0.2, 1.1, 0.12), { color: WOOD, kind: 2 }); });
+  const wg = cached('wheel', (b2) => { b2.add(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2), { color: WOOD2, kind: Kind.Madera }); b2.add(BOXN, Mx(0, 0, 0, 0.2, 1.1, 0.12), { color: WOOD, kind: Kind.Madera }); });
   const wl = meshOf(wg), wr = meshOf(wg); wl.position.set(-0.9, 0.62, 0); wr.position.set(0.9, 0.62, 0); g.add(wl, wr);
   g.userData.wheels = [wl, wr];
   dynamic.add(g); return g;

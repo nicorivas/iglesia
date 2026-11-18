@@ -3,7 +3,7 @@ import { Detalle, Rotulo } from './detalle';
 import { basketGeo, rubGeo } from './utileria';
 import { makePerson, pose } from '../gente/persona';
 import { Builder, Mx, P, beam, box, cached, meshOf, segMesh, segTo } from '../motor/geometria';
-import { U, depthMat, mat } from '../motor/material';
+import { Cut, Kind, Mode, U, depthMat, mat } from '../motor/material';
 import { dynamic } from '../motor/render';
 import { V2, V3, W, clamp, easeOB, fc, rnd, seg, sm } from '../motor/util';
 import { haunchFill, vaultGen } from '../obra/bovedas';
@@ -36,13 +36,13 @@ const VTIMES = {
   web: (cy) => 22 + 8.2 * (cy - VX.ys) / VX.r,
 };
 const VB = new Builder(), FB2 = new Builder();
-const VR = vaultGen(VB, VX.xa, VX.xb, VX.za, VX.zb, VX.ys, VX.r, 0.36, VTIMES, { seed: 100 + DETV.j, cut: 300, mode: 3, hang: true });
-haunchFill(FB2, VX.xa, VX.xb, VX.za, VX.zb, VX.ys, VX.r, -1e4, { cut: 300, mode: 3 }, VR);
+const VR = vaultGen(VB, VX.xa, VX.xb, VX.za, VX.zb, VX.ys, VX.r, 0.36, VTIMES, { seed: 100 + DETV.j, cut: Cut.Eje, mode: Mode.DetalleCrece, hang: true });
+haunchFill(FB2, VX.xa, VX.xb, VX.za, VX.zb, VX.ys, VX.r, -1e4, { cut: Cut.Eje, mode: Mode.DetalleCrece }, VR);
 VM(VB); const vFill = VM(FB2);
 // cimbras sobre el tablado: solera, pies derechos y el arco, de los extremos hacia arriba; después se retiran
 const CBd = new Builder(), PBd = new Builder();
 function cimbraD(B, pts, baseY, w, t0, tOut) {
-  const o = (t, c = WOOD) => ({ color: c, kind: 2, jitter: 0.05, t0: t, t1: tOut + rnd() * 0.5, cut: 300, mode: 3 });
+  const o = (t, c = WOOD) => ({ color: c, kind: Kind.Madera, jitter: 0.05, t0: t, t1: tOut + rnd() * 0.5, cut: Cut.Eje, mode: Mode.DetalleCrece });
   const dn = new V3(0, -0.28, 0), n = pts.length - 1;
   beam(B, pts[0].clone().setY(baseY), pts[n].clone().setY(baseY), w * 0.9, 0.24, o(t0, WOOD2));
   for (let i = 2, k = 0; i < n - 1; i += 2, k++) { const p = pts[i]; if (p.y - 0.3 > baseY + 0.2) beam(B, p.clone().setY(baseY), p.clone().add(dn), w * 0.7, 0.16, o(t0 + 0.3 + 0.1 * k)); }
@@ -54,21 +54,21 @@ const TRA = []; for (let i = 0; i <= 12; i++) { const v = -1 + 2 * i / 12; TRA.p
 cimbraD(CBd, TRA, VX.ys - 0.25, 0.3, 4.4, 40.6);
 const vCim = VM(CBd);
 // el tablado: vigas metidas en los mechinales y tablones encima
-for (const [x, t] of [[VX.xa + 0.2, 0.6], [VX.xc, 0.8], [VX.xb - 0.25, 1.0]]) box(PBd, x - 0.14, PLAT_Y - 0.36, -4.4, x + 0.14, PLAT_Y - 0.08, 4.4, { color: WOOD2, kind: 2, t0: t, t1: 41.6, cut: 300, mode: 3 });
-for (let k = 0; k < 9; k++) { const z0 = -3.78 + k * 0.84; box(PBd, VX.xa - 0.25, PLAT_Y - 0.08, z0 + 0.02, VX.xb - 0.05, PLAT_Y, z0 + 0.8, { color: 0xcda070, kind: 2, jitter: 0.05, t0: 1.1 + 0.13 * k, t1: 41.2 + 0.08 * k, cut: 300, mode: 3 }); }
+for (const [x, t] of [[VX.xa + 0.2, 0.6], [VX.xc, 0.8], [VX.xb - 0.25, 1.0]]) box(PBd, x - 0.14, PLAT_Y - 0.36, -4.4, x + 0.14, PLAT_Y - 0.08, 4.4, { color: WOOD2, kind: Kind.Madera, t0: t, t1: 41.6, cut: Cut.Eje, mode: Mode.DetalleCrece });
+for (let k = 0; k < 9; k++) { const z0 = -3.78 + k * 0.84; box(PBd, VX.xa - 0.25, PLAT_Y - 0.08, z0 + 0.02, VX.xb - 0.05, PLAT_Y, z0 + 0.8, { color: 0xcda070, kind: Kind.Madera, jitter: 0.05, t0: 1.1 + 0.13 * k, t1: 41.2 + 0.08 * k, cut: Cut.Eje, mode: Mode.DetalleCrece }); }
 VM(PBd);
 // cuñas bajo las soleras: un par de cuñas encontradas; al descimbrar, una sale a golpes
 const WEDGE_G = cached('wedge', (b) => {
   const sh = new THREE.Shape([V2(-0.25, 0), V2(0.25, 0), V2(-0.25, 0.075)]);
-  b.add(new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: false }), Mx(0, 0, -0.11), { color: 0x7a5236, kind: 2, cut: 300 });
-  b.add(new THREE.ExtrudeGeometry(new THREE.Shape([V2(0.25, 0.15), V2(-0.25, 0.15), V2(0.25, 0.075)]), { depth: 0.22, bevelEnabled: false }), Mx(0, 0, -0.11), { color: 0x9a6a44, kind: 2, cut: 300 });
+  b.add(new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: false }), Mx(0, 0, -0.11), { color: 0x7a5236, kind: Kind.Madera, cut: Cut.Eje });
+  b.add(new THREE.ExtrudeGeometry(new THREE.Shape([V2(0.25, 0.15), V2(-0.25, 0.15), V2(0.25, 0.075)]), { depth: 0.22, bevelEnabled: false }), Mx(0, 0, -0.11), { color: 0x9a6a44, kind: Kind.Madera, cut: Cut.Eje });
 });
 const WEDGES = [];
 DIAG.forEach((pts) => { const A = pts[0], Z = pts[12]; for (const f of [0.12, 0.88]) WEDGES.push({ p: new V3(A.x + (Z.x - A.x) * f, PLAT_Y, A.z + (Z.z - A.z) * f), dir: new V3(Z.x - A.x, 0, Z.z - A.z).normalize() }); });
 for (const z of [-3.55, 3.55]) WEDGES.push({ p: new V3(VX.xa, PLAT_Y, z), dir: new V3(0, 0, 1) });
 WEDGES.forEach((w, i) => { w.m = meshOf(WEDGE_G); w.m.position.copy(w.p); w.m.rotation.y = Math.atan2(-w.dir.z, w.dir.x); w.t0 = 5.2 + i * 0.18; w.out = 36.6 + (w.p.z < 0 ? 0 : 0.5) + (i % 2) * 0.6; vdetG.add(w.m); });
 // la clave baja colgada de una polea en la armadura
-const vKey = meshOf(cached('vkey', (b) => b.add(new THREE.CylinderGeometry(0.54, 0.54, 0.47, 8), Mx(0, 0, 0), { color: GOLD, cut: 300 }))); vdetG.add(vKey);
+const vKey = meshOf(cached('vkey', (b) => b.add(new THREE.CylinderGeometry(0.54, 0.54, 0.47, 8), Mx(0, 0, 0), { color: GOLD, cut: Cut.Eje }))); vdetG.add(vKey);
 const vRope = segMesh(false, 0.06); vdetG.add(vRope);
 // cascote que cae de la espuerta a los riñones
 const VRUB = [];
@@ -79,7 +79,7 @@ for (let i = 0; i < 8; i++) {
 // la gente: dos carpinteros, cuatro canteros (uno por esquina) y un peón con la espuerta
 const CARP = [TU[3], TU[6]].map((c) => { const g = makePerson(c, 1, 'hammer'); vdetG.add(g); return g; });
 const MASONS = [[1, 1, 0x8f6fc0], [1, -1, TU[1]], [-1, 1, TU[0]], [-1, -1, TU[4]]].map(([a, b, c]) => {
-  const g = makePerson(c, b > 0 ? 1 : 0, 'hammer'), board = meshOf(cached('board', (bb) => box(bb, -0.65, -0.06, -0.24, 0.65, 0, 0.24, { color: 0xcda070, kind: 2 })));
+  const g = makePerson(c, b > 0 ? 1 : 0, 'hammer'), board = meshOf(cached('board', (bb) => box(bb, -0.65, -0.06, -0.24, 0.65, 0, 0.24, { color: 0xcda070, kind: Kind.Madera })));
   vdetG.add(g, board); return { g, board, a, b };
 });
 const vLab = makePerson(TU[5], 4, null); vdetG.add(vLab);

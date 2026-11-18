@@ -11,6 +11,7 @@ import { ew } from '../obra/calendario';
 import { DET } from '../obra/muros';
 import { IRON, ROPE, STONE, TU, WOOD, WOOD2 } from '../obra/paleta';
 
+import { Kind } from '../motor/material';
 export const CZ = 13.6, TIPY = 20.85, PICK_Y = 0.12, TONG_HP = 0.95;
 // se arman después de los muros: el sillar del detalle toma su lugar y su color de ahí
 export let SLOT, RJ, PHI1, BLK, crane, wheel, jib, SILLAR_G, tongs, tongA, tongB, rope, cLoad, treaders;
@@ -27,7 +28,7 @@ RJ = Math.hypot(SLOT.x, SLOT.z - CZ); PHI1 = Math.atan2(SLOT.x, SLOT.z - CZ);
 BLK = { w: DET.blk ? DET.blk.x1 - DET.blk.x0 : 1.2, h: DET.blk ? DET.blk.yb - DET.blk.ya : 0.6, d: DET.blk ? DET.blk.z1 - DET.blk.z0 : 0.5 };
 crane = new THREE.Group(); crane.position.set(0, 0, CZ); dynamic.add(crane);
 {
-  const b = new Builder(), o = { color: WOOD, kind: 2, jitter: 0.05 };
+  const b = new Builder(), o = { color: WOOD, kind: Kind.Madera, jitter: 0.05 };
   for (const x of [-1.05, 1.05]) {
     beam(b, new V3(x, 0.15, -0.8), new V3(x, 0.15, 6.4), 0.3, 0.3, o);
     beam(b, new V3(x, 0.15, 1.4), new V3(x, 3.3, 3.2), 0.24, 0.24, o);
@@ -39,11 +40,11 @@ crane = new THREE.Group(); crane.position.set(0, 0, CZ); dynamic.add(crane);
   beam(b, new V3(0, 0.2, -2.6), new V3(0, 6.5, 0), 0.22, 0.22, o);
   beam(b, new V3(0, 21.0, 0.28), new V3(0, 3.62, 3.2), 0.05, 0.05, { color: ROPE });       // soga del mástil al eje
   box(b, -0.3, 20.85, 0.2, 0.3, 21.25, 0.45, { color: 0x6c7076 });                           // roldana del mástil
-  for (const x of [-0.4, 0.4]) box(b, x - 0.08, 0, RJ - 0.38, x + 0.08, PICK_Y, RJ + 0.38, { color: WOOD2, kind: 2 });   // calces para la piedra
+  for (const x of [-0.4, 0.4]) box(b, x - 0.08, 0, RJ - 0.38, x + 0.08, PICK_Y, RJ + 0.38, { color: WOOD2, kind: Kind.Madera });   // calces para la piedra
   crane.add(dyn(b));
 }
 wheel = (() => {
-  const b = new Builder(), o = { color: 0xb88a5c, kind: 2, jitter: 0.04 }, R = 2.9, N = 16;
+  const b = new Builder(), o = { color: 0xb88a5c, kind: Kind.Madera, jitter: 0.04 }, R = 2.9, N = 16;
   const rim = (x, i) => new V3(x, R * Math.cos(i / N * Math.PI * 2), R * Math.sin(i / N * Math.PI * 2));
   for (let i = 0; i < N; i++) {
     for (const x of [-0.8, 0.8]) beam(b, rim(x, i), rim(x, i + 1), 0.18, 0.22, o);
@@ -57,18 +58,18 @@ wheel = (() => {
 })();
 jib = new THREE.Group(); jib.position.set(0, 21.3, 0); crane.add(jib);
 {
-  const b = new Builder(), o = { color: WOOD, kind: 2, jitter: 0.05 };
+  const b = new Builder(), o = { color: WOOD, kind: Kind.Madera, jitter: 0.05 };
   beam(b, new V3(0, 0, -1.6), new V3(0, 0, RJ + 0.45), 0.36, 0.42, o);
   beam(b, new V3(0, -3.2, 0), new V3(0, 0, 4.6), 0.22, 0.22, o);
   beam(b, new V3(0, 0.1, -1.6), new V3(0, 1.0, 0), 0.18, 0.18, o);
-  box(b, -0.45, -0.1, -1.9, 0.45, 0.5, -1.2, { color: STONE, kind: 1 });
+  box(b, -0.45, -0.1, -1.9, 0.45, 0.5, -1.2, { color: STONE, kind: Kind.Silleria });
   box(b, -0.2, -0.5, RJ - 0.2, 0.2, -0.1, RJ + 0.2, { color: 0x6c7076 });
   beam(b, new V3(0, -0.27, 0.3), new V3(0, -0.27, RJ), 0.05, 0.05, { color: ROPE });     // la soga corre bajo la pluma
   jib.add(dyn(b));
 }
 // el sillar: labrado, con la marca de su cantero en la cara y los agujeros de la tenaza a los costados
 SILLAR_G = cached('sillar', (b) => {
-  b.add(BOXN, Mx(0, BLK.h / 2, 0, BLK.w, BLK.h, BLK.d), { kind: 9, _c: DET.blk ? DET.blk.color : new THREE.Color(STONE) });
+  b.add(BOXN, Mx(0, BLK.h / 2, 0, BLK.w, BLK.h, BLK.d), { kind: Kind.Sillar, _c: DET.blk ? DET.blk.color : new THREE.Color(STONE) });
   const mk = { color: 0x8a7458 }, zf = BLK.d / 2 + 0.003;
   box(b, 0.22, 0.18, zf - 0.006, 0.25, 0.42, zf, mk);                                   // marca: una flecha con travesaño
   beam(b, new V3(0.235, 0.42, zf - 0.003), new V3(0.15, 0.32, zf - 0.003), 0.006, 0.03, mk);

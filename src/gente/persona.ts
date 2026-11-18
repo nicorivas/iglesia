@@ -3,6 +3,7 @@ import { BOXN, Mx, beam, box, cached, meshOf } from '../motor/geometria';
 import { V3 } from '../motor/util';
 import { GOLD, SKIN, STONE, STONE_B, WOOD, WOOD2 } from '../obra/paleta';
 
+import { Kind } from '../motor/material';
 export function makePerson(c, hat = 0, tool = null) {
   const apron = tool === 'hammer' || tool === 'spade';
   const body = meshOf(cached(`p${c}|${hat}|${apron}`, (b) => {
@@ -25,19 +26,19 @@ export function makePerson(c, hat = 0, tool = null) {
   });
   const arm = meshOf(armG(tool)), arm2 = meshOf(armG(null));
   arm.position.set(0.29, 1.08, 0); arm2.position.set(-0.29, 1.08, 0);
-  const load = meshOf(cached('load', (b) => b.add(BOXN, Mx(0, 0, 0, 0.7, 0.4, 0.45), { color: STONE, kind: 1 })));
+  const load = meshOf(cached('load', (b) => b.add(BOXN, Mx(0, 0, 0, 0.7, 0.4, 0.45), { color: STONE, kind: Kind.Silleria })));
   load.position.set(0, 1.62, 0); load.visible = false;
   body.add(arm, arm2, load);
   const g = new THREE.Group(); g.add(body);
   g.userData = { body, arm, arm2, load };
   if (tool === 'barrow') {                     // carretilla con su carga de piedra
     const bw = meshOf(cached('barrow', (b) => {
-      box(b, -0.32, 0.32, 0.45, 0.32, 0.62, 1.2, { color: WOOD, kind: 2 });
-      for (const x of [-0.26, 0.26]) beam(b, new V3(x, 0.45, 1.3), new V3(x, 0.68, 0.1), 0.07, 0.07, { color: WOOD2, kind: 2 });
-      b.add(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, 0.22, 1.32), { color: WOOD2, kind: 2 });
-      for (const x of [-0.22, 0.22]) beam(b, new V3(x, 0, 0.62), new V3(x, 0.34, 0.62), 0.06, 0.06, { color: WOOD2, kind: 2 });
+      box(b, -0.32, 0.32, 0.45, 0.32, 0.62, 1.2, { color: WOOD, kind: Kind.Madera });
+      for (const x of [-0.26, 0.26]) beam(b, new V3(x, 0.45, 1.3), new V3(x, 0.68, 0.1), 0.07, 0.07, { color: WOOD2, kind: Kind.Madera });
+      b.add(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, 0.22, 1.32), { color: WOOD2, kind: Kind.Madera });
+      for (const x of [-0.22, 0.22]) beam(b, new V3(x, 0, 0.62), new V3(x, 0.34, 0.62), 0.06, 0.06, { color: WOOD2, kind: Kind.Madera });
     }));
-    const bl = meshOf(cached('bload', (b) => { box(b, -0.25, 0.62, 0.55, 0.05, 0.86, 0.9, { color: STONE, kind: 1 }); box(b, 0.02, 0.62, 0.75, 0.27, 0.82, 1.1, { color: STONE_B, kind: 1 }); }));
+    const bl = meshOf(cached('bload', (b) => { box(b, -0.25, 0.62, 0.55, 0.05, 0.86, 0.9, { color: STONE, kind: Kind.Silleria }); box(b, 0.02, 0.62, 0.75, 0.27, 0.82, 1.1, { color: STONE_B, kind: Kind.Silleria }); }));
     bw.add(bl); g.add(bw); g.userData.barrow = bw; g.userData.bload = bl;
   }
   return g;

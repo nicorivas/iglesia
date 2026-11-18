@@ -6,8 +6,9 @@ import { V3 } from '../motor/util';
 import { WOOD, WOOD2 } from './paleta';
 
 
+import { Kind } from '../motor/material';
 export function cimbra(b: Builder, pts: THREE.Vector3[], baseY: number, floorY: number, w: number, t0: number, t1: number, side?: THREE.Vector3, x: Pieza = {}) {
-  const o: Pieza = { color: WOOD, kind: 2, t0, t1, jitter: 0.05, side, ...x };
+  const o: Pieza = { color: WOOD, kind: Kind.Madera, t0, t1, jitter: 0.05, side, ...x };
   const dn = new V3(0, -0.28, 0);
   for (let i = 0; i < pts.length - 1; i++) beam(b, pts[i].clone().add(dn), pts[i + 1].clone().add(dn), w, 0.2, o);
   const A = pts[0].clone().setY(baseY), Z = pts[pts.length - 1].clone().setY(baseY);

@@ -6,6 +6,7 @@ import { AC, APV, BAYS, TC, TW } from './muros';
 import { WOOD, WOOD2 } from './paleta';
 
 import { S } from './escena';
+import { Kind } from '../motor/material';
 export function scaffold(x0, z0, x1, z1, inner, spans, y1, T, tEnd) {
   const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), d = new V3(dx / L, 0, dz / L);
   let n = new V3(-d.z, 0, d.x); if (n.dot(new V3((x0 + x1) / 2 - inner.x, 0, (z0 + z1) / 2 - inner.z)) < 0) n.negate();
@@ -13,7 +14,7 @@ export function scaffold(x0, z0, x1, z1, inner, spans, y1, T, tEnd) {
   const face = 0.7, v1 = face + 0.5, v2 = face + 1.7;
   for (const [ua, ub] of spans) for (let y = 0; y < y1 - 0.5; y += 2) {
     const yb = y + 2, mid = at((ua + ub) / 2, 0, 0);
-    const o = { color: WOOD, kind: 2, jitter: 0.06, t0: T(mid.x, mid.z, Math.min(yb, y1)) - 0.5, t1: tEnd(mid.x) };
+    const o = { color: WOOD, kind: Kind.Madera, jitter: 0.06, t0: T(mid.x, mid.z, Math.min(yb, y1)) - 0.5, t1: tEnd(mid.x) };
     for (const u of [ua, ub]) for (const v of [v1, v2]) beam(S, at(u, y, v), at(u, yb + (yb >= y1 - 0.5 ? 1 : 0), v), 0.16, 0.16, o);
     for (const u of [ua, ub]) beam(S, at(u, yb - 0.1, face - 0.35), at(u, yb - 0.1, v2 + 0.25), 0.12, 0.12, { ...o, color: WOOD2 });
     const pm = at((ua + ub) / 2, yb, (v1 + v2) / 2), ang = Math.atan2(-d.z, d.x);
