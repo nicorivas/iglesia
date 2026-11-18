@@ -1,61 +1,126 @@
 # Iglesia en obra
 
 Animación en three.js, en vista isométrica, de cómo se construía una iglesia gótica en el
-siglo XV, desde que el maestro marca la planta con cordeles (1440) hasta la consagración (1497).
-Son siete etapas en unos 100 segundos. La iglesia y las fechas son imaginadas. Las técnicas y el
-orden de la obra son los de la época.
+siglo XV. Empieza cuando el maestro marca la planta con cordeles (1440) y termina con la
+consagración (1497). Son siete etapas en unos 100 segundos. La iglesia y las fechas son
+imaginadas; las técnicas y el orden de la obra son los de la época.
 
-Hay dos miradas de cerca, que entran solas la primera vez que la reproducción pasa por su momento y se
-vuelven a ver con el botón de la ficha de su etapa o con la tecla C:
+Hay dos miradas de cerca. Cada una entra sola la primera vez que la reproducción pasa por su
+momento, y se vuelve a ver con el botón de la ficha de su etapa o con la tecla C:
 
-- **Un sillar** (etapa 3, unos 48 segundos): la cámara sigue una piedra desde el suelo hasta lo alto del
-  muro. La tenaza, la rueda de pisar, la cama de argamasa, la palanca y el mazo, el nivel y la plomada, y el
-  relleno entre las dos caras del muro.
-- **Una bóveda** (etapa 6, unos 46 segundos): el segundo tramo de la nave, mirado por un recorte del muro
-  sur. El tablado y la cimbra sobre cuñas, el enjarje y las dovelas, la clave, la plementería, el relleno de
-  los riñones y el descimbrado, con la bóveda cortada por la mitad para ver debajo.
+- **Un sillar** (etapa 3, unos 48 segundos): la cámara sigue una piedra desde el suelo hasta lo
+  alto del muro. La tenaza, la rueda de pisar, la cama de argamasa, la palanca y el mazo, el
+  nivel y la plomada, y el relleno entre las dos caras del muro.
+- **Una bóveda** (etapa 6, unos 46 segundos): el segundo tramo de la nave, mirado por un recorte
+  del muro sur. El tablado y la cimbra sobre cuñas, el enjarje y las dovelas, la clave, la
+  plementería, el relleno de los riñones y el descimbrado, con la bóveda cortada por la mitad
+  para ver debajo.
 
-Publicada como Artifact privado: https://claude.ai/artifact/8QtHWwBCoALFJALJ25133L
+Es una pieza de Nico para su sitio. Está publicada como Artifact, abierto a quien tenga el enlace:
+https://claude.ai/artifact/8QtHWwBCoALFJALJ25133L
+
+Los hechos de las fichas, los rótulos y los pasos están escritos de memoria y **sin contrastar con
+fuentes**. Antes de compartirla en público hay que revisarlos (todos viven en `src/textos.ts`,
+salvo los rótulos de los detalles, que están junto a su escena).
+
+## Cómo se trabaja
+
+```
+npm install
+npm run dev        # http://localhost:5290, se recarga sola al editar
+npm run build      # revisa los tipos y deja dist/index.html (la página completa) y dist/iglesia.html (para el Artifact)
+npm run preview    # sirve dist/ en http://localhost:5291
+```
+
+`npm run build` también deja `dist/prueba-artifact.html`: el fragmento envuelto como lo envuelve el
+Artifact, para probarlo antes de publicar.
+
+**Para republicar el Artifact**: `npm run build` y publicar `dist/iglesia.html` sobre la URL de arriba.
+
+**Para comprobar que un cambio no altera lo que no debía**: con la página servida, sacar las
+capturas de antes y de después y compararlas píxel a píxel.
+
+```
+zsh scripts/capturar.sh http://localhost:5291/index.html /tmp/antes
+zsh scripts/capturar.sh http://localhost:5291/index.html /tmp/despues
+python3 scripts/comparar.py /tmp/antes /tmp/despues
+```
+
+Son 19 capturas fijas (la obra en nueve momentos, dos vistas cercanas y cuatro pasos de cada
+detalle). Dos corridas de la misma versión salen iguales, salvo unos cientos de píxeles en el
+paso de la bóveda donde el recorte del muro todavía se está abriendo. Usa agent-browser, que debe
+abrirse con la GPU (el script ya lo hace). La página expone `window.__iglesia` para manejarla desde
+afuera: `set(t)`, `play(bool)`, `a(t)`, `snap()`, `view(x, y, z, zoom)`, `auto()`, `cut(bool)`,
+`edges(bool)`, `det(tau, play, 'sillar' | 'boveda')`, `ink(k, g)` y `state()`.
 
 ## Archivos
 
-- `a.html` — la página: estilos (Catppuccin, oscuro primero), la ficha de la etapa, la barra de controles.
-- `b.js` — render, luces, el material (colores planos con juntas, tejas y plomos nítidos), el contorno de tinta y las ayudas de geometría.
-- `c1.js` — calendario de la obra, paleta, terreno, árboles, casas del pueblo, obrador y muros (sillar a sillar).
-- `c2.js` — contrafuertes, arbotantes, tejado, bóvedas, torre, andamios, cimientos y lo de la última etapa (campana, vidrieros, cruces).
-- `d1.js` — lo que se mueve: personas, grúa de rueda con su tenaza, carretas, humo y gallinas.
-- `cerca.js` — el detalle de un sillar: sus pasos y textos, la gente y las herramientas, y los encuadres de la cámara.
-- `boveda.js` — el detalle de una bóveda: la copia del tramo con el reloj del detalle, la cimbra, el tablado, las cuñas, la gente y los encuadres.
-- `d2.js` — quién trabaja en cada etapa, los textos, los rótulos, la interfaz, la entrada y salida del detalle y el bucle de dibujo.
-- `build.sh` — une todo en `iglesia.html` (el archivo que se publica) y en `test.html` (para probarlo en un navegador; no va a git).
+```
+index.html            la página: estilos (Catppuccin, oscuro primero), la ficha, la barra de controles
+src/
+  main.ts             arma todo en orden y corre el bucle de dibujo
+  estado.ts           lo que cambia mientras corre y leen varias partes (segundo de la obra, detalle activo…)
+  textos.ts           todo lo que se lee: etapas, curiosidades, rótulos de la obra y pasos de los detalles
+  interfaz.ts         rótulos, ficha, barra, teclas y tamaño de la página
+  camara.ts           la cámara de cada etapa y la de los detalles
+  motor/
+    render.ts         renderer, luces y sombras, y el contorno de tinta (pasada de normales y composición)
+    material.ts       el sombreador común: tiempos por vértice, tipos de superficie, cortes; Kind, Mode y Cut
+    geometria.ts      Builder (la malla con sus atributos), cajas, vigas, arcos y mallas sueltas
+    util.ts           vectores, interpolación y el azar con semilla
+  obra/               la iglesia y su entorno, una parte por archivo; index.ts las arma en orden
+    calendario.ts     las horas de la obra: muros, torre, bóvedas, etapas y vista en corte
+    paleta.ts         los colores
+    escena.ts         lo que comparten las partes mientras se construye (la malla, el humo, los cimientos)
+    terreno, pueblo, obrador, muros, contrafuertes, tejado, bovedas, torre, andamios, cimientos, final, pasto
+  gente/persona.ts    la gente: malla con esqueleto, herramientas y pose()
+  vida/               lo que se mueve en la obra: trabajadores de cada etapa, grúa, carretas, humo y gallinas
+  cerca/
+    detalle.ts        la forma de un detalle (Detalle) y sus pasos
+    control.ts        entrar, salir y saltar de paso
+    sillar.ts         el detalle del sillar
+    boveda.ts         el detalle de la bóveda
+    utileria.ts       lo que comparten (espuerta, cascote)
+scripts/              fragmento del Artifact, capturas y comparación
+```
 
 ## Cómo funciona
 
-Toda la obra quieta es una sola malla. Cada vértice sabe cuándo aparece, cuándo se retira, desde
-qué punto crece y cómo llega (crece, baja colgado como un sillar, o aparece de golpe); el sombreador
-hace el resto, así que mover la línea de tiempo no recalcula nada. Los muros son sillares sueltos de
-60 cm de alto, a tresbolillo; cerca del sillar del detalle se arman como eran, dos caras y un relleno.
-El contorno sale de una pasada con normales y profundidad: donde hay un salto o un pliegue, el píxel
-toma el color de lo que hay debajo, más oscuro y más saturado (`INK` en `b.js`).
+**Una sola malla con los tiempos adentro.** Toda la obra quieta es una sola malla. Cada vértice
+sabe cuándo aparece, cuándo se retira, desde qué punto crece y cómo llega: crece, baja colgado
+como un sillar, o aparece de golpe. El sombreador hace el resto, así que mover la línea de tiempo
+no recalcula nada. Los muros son sillares sueltos de 60 cm de alto, a tresbolillo. Cerca del
+sillar del detalle se arman como eran, con dos caras y un relleno.
 
-Cada detalle es una función de su propio tiempo (`tau`): todo se calcula desde ese número, así que se
-puede pausar y saltar de paso. Un detalle es un objeto (`DS` en `cerca.js`, `DV` en `boveda.js`) con su
-momento de entrada y de salida en la obra, sus pasos, rótulos y encuadres; `d2.js` los maneja igual.
+**El contorno.** Sale de una pasada con normales y profundidad: donde hay un salto o un pliegue,
+el píxel toma el color de lo que hay debajo, más oscuro y más saturado (`INK` en `render.ts`).
 
-- En el del sillar la obra queda quieta justo antes de que aparezca ese sillar en la malla; al volver, la
-  pieza animada se queda hasta que la malla la reemplaza en el mismo lugar.
-- En el de la bóveda la obra avanza despacio, del comienzo de ese tramo hasta que ya está descimbrado. Las
-  piezas del tramo en la malla llevan un código que las esconde mientras dura el detalle (`aCut` 200), y la
-  copia del detalle, armada con el mismo generador (`vaultGen` en `c2.js`) y el mismo azar de color, corre
-  con un segundo reloj (`uTime2`, modos 3 a 5). Al volver, la copia y la malla calzan pieza a pieza.
-- El muro sur sobre ese tramo lleva otro código (`aCut` 112) que lo recorta sobre los arranques, y la
-  copia se puede cortar por el eje de la nave (`aCut` 300 y `uZCut`) para mostrar el descimbrado.
+**El orden de construcción fija cómo se ve.** El azar de la escena es una sola secuencia con
+semilla (`util.ts`). Si una parte se construye en otro orden, cambian los colores y la posición de
+las flores, aunque nada se rompa. `main.ts` y `obra/index.ts` llaman a cada parte en un orden fijo.
+Las partes nuevas que usen azar deben ir al final o traer su propia semilla (`rngOf`), como los muros
+y las bóvedas.
 
-Para probarlo: `zsh build.sh`, servir la carpeta (`python3 -m http.server 8765`) y abrir
-`http://localhost:8765/test.html`. Con agent-browser hace falta abrir la sesión con
-`--args "--use-gl=angle,--use-angle=metal,--enable-gpu,--ignore-gpu-blocklist"`. La página
-expone `window.__iglesia` (`set`, `play`, `snap`, `view`, `auto`, `cut`, `edges`, `det`, `ink`, `state`)
-para las capturas: `__iglesia.det(22.5)` abre el detalle del sillar en ese segundo, `__iglesia.det(19, false, 'boveda')`
-el de la bóveda, y `__iglesia.snap()` acomoda la cámara.
+**Los detalles.** Cada uno es un objeto con la forma `Detalle` (`cerca/detalle.ts`): su momento de
+entrada y de salida en la obra, sus pasos, sus rótulos y sus encuadres. Todo se calcula desde su
+propio tiempo (`tau`), así que se puede pausar y saltar de paso.
+- En el del sillar la obra queda quieta, justo antes de que aparezca ese sillar en la malla. Al
+  volver, la pieza animada se queda hasta que la malla la reemplaza en el mismo lugar.
+- En el de la bóveda la obra avanza despacio, desde el comienzo de ese tramo hasta que ya está
+  descimbrado. Las piezas del tramo en la malla llevan un código de corte que las esconde mientras
+  dura el detalle (`Cut.Reemplazada`). La copia del detalle está armada con el mismo generador
+  (`vaultGen`) y el mismo azar de color, y corre con un segundo reloj (`uTime2`, modos 3 a 5). Al
+  volver, la copia y la malla calzan pieza a pieza.
+- El muro sur sobre ese tramo lleva otro código (`Cut.recorte`) que lo recorta sobre los arranques.
+  La copia se puede cortar por el eje de la nave (`Cut.Eje` y `uZCut`) para mostrar el descimbrado.
 
-Para republicar: `zsh build.sh` y publicar `iglesia.html` sobre la URL de arriba.
+**Un detalle nuevo** (el tejado, las vidrieras, la campana) es un archivo en `cerca/` con una
+función `construir…(): Detalle`, más su registro en `main.ts` y sus pasos en `textos.ts`.
+
+**La gente.** Cada persona es una `SkinnedMesh` de un solo dibujo, con 16 huesos. `pose()` recibe
+la postura: inclinación, brazos, codos, paso y agachada. Al inclinarse dobla sola las rodillas.
+
+**Lo pendiente del orden.** La mayoría de las horas de cada pieza siguen junto a la pieza, no en el
+calendario. Allá están las funciones y los límites de cada fase. El chequeo de tipos es parcial: los
+contratos están tipados (piezas, muros, casas, bóvedas, detalles, posturas) y el resto se infiere,
+sin `strict`.
