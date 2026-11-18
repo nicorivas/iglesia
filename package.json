@@ -6,7 +6,8 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && node scripts/fragmento.mjs",
-    "preview": "vite preview --port 5291 --strictPort"
+    "preview": "vite preview --port 5291 --strictPort",
+    "sitio": "npm run build && node scripts/sitio.mjs"
   },
   "dependencies": {
     "three": "0.160.0"

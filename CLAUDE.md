@@ -10,7 +10,8 @@ cómo comprobar cambios.
   animado. Le gusta ver el proceso de la obra, no solo el resultado (por eso los detalles).
 - **Antes de dar por bueno un cambio que no debía alterar lo visible**, compara capturas de antes y
   después (`scripts/capturar.sh` y `scripts/comparar.py`). Para cambios visibles, mira las capturas.
-- **Publicar** es `npm run build` y subir `dist/iglesia.html` al Artifact del README. Está abierto a
-  quien tenga el enlace: lo que se publica lo ve otra gente al tiro.
+- **Publicar** tiene dos destinos: el Artifact del README (`npm run build` y subir `dist/iglesia.html`;
+  abierto a quien tenga el enlace) y el sitio (`npm run sitio` y el `npm run deploy` del sitio). Los
+  dos los ve otra gente al tiro; el sitio, solo con el OK de Nico.
 - **Commits:** solo cuando Nico lo pida, con mensajes en español que digan qué cambió.
 - **Los textos se contrastaron con fuentes el 18-nov-2026** (`FUENTES` en `src/textos.ts`, con lo que quedó sin respaldo). Un dato nuevo entra con su fuente, o no entra.

@@ -16,8 +16,9 @@ momento, y se vuelve a ver con el botón de la ficha de su etapa o con la tecla 
   plementería, el relleno de los riñones y el descimbrado, con la bóveda cortada por la mitad
   para ver debajo.
 
-Es una pieza de Nico para su sitio. Está publicada como Artifact, abierto a quien tenga el enlace:
-https://claude.ai/artifact/8QtHWwBCoALFJALJ25133L
+Es una pieza de Nico para su sitio, nicolasrivasabud.com, donde vive en `/articles/iglesia/` (con
+una presentación corta) y a pantalla completa en `/piezas/iglesia/`. También está publicada como
+Artifact, abierto a quien tenga el enlace: https://claude.ai/artifact/8QtHWwBCoALFJALJ25133L
 
 Los hechos de las fichas, los rótulos y los pasos **se contrastaron con fuentes el 18 de noviembre de
 2026**. Cada etapa y cada detalle muestra las suyas al pie de la ficha, y la lista completa está en
@@ -37,6 +38,12 @@ npm run preview    # sirve dist/ en http://localhost:5291
 Artifact, para probarlo antes de publicar.
 
 **Para republicar el Artifact**: `npm run build` y publicar `dist/iglesia.html` sobre la URL de arriba.
+
+**Para publicar en el sitio**: `npm run sitio` construye y deja la página en Life, en
+`nico/obra/piezas/iglesia/index.html`, junto a `iglesia.md` (la presentación, con la llave
+`publico: true` y `pieza: "index.html"`). Después, `cd ../../obra/website && npm run deploy`, que es
+la reja humana del sitio: lo que sube lo ve cualquiera. Cómo funciona el sitio, en
+`nico/obra/README.md`.
 
 **Para comprobar que un cambio no altera lo que no debía**: con la página servida, sacar las
 capturas de antes y de después y compararlas píxel a píxel.
@@ -82,7 +89,7 @@ src/
     sillar.ts         el detalle del sillar
     boveda.ts         el detalle de la bóveda
     utileria.ts       lo que comparten (espuerta, cascote)
-scripts/              fragmento del Artifact, capturas y comparación
+scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación
 ```
 
 ## Cómo funciona
