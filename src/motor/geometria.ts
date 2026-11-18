@@ -1,0 +1,119 @@
+import * as THREE from 'three';
+
+// ---------- constructor de geometría ----------
+// Las opciones de cada pieza de la malla. Con el tipo, una opción mal escrita no compila.
+export interface Pieza {
+  color?: number; jitter?: number; _c?: THREE.Color;   // color, cuánto varía de pieza a pieza, o un color ya decidido
+  kind?: number; mode?: number; cut?: number;           // tipo de superficie, cómo aparece y código de corte (ver material.ts)
+  t0?: number; t1?: number;                             // segundo en que aparece y en que se retira
+  pivot?: THREE.Vector3;                                // desde dónde crece
+  side?: THREE.Vector3; geom?: THREE.BufferGeometry;    // solo para beam: hacia dónde mira su ancho, y otra pieza en vez de caja
+}
+import { Kind, depthMat, mat } from './material';
+import { V2, V3, rnd } from './util';
+import { ROPE } from '../obra/paleta';
+
+export const BOXN = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), ZERO3 = new V3();
+export function col(hex, jitter) {
+  const c = new THREE.Color(hex);
+  if (jitter) c.offsetHSL((rnd() - 0.5) * jitter * 0.15, 0, (rnd() - 0.5) * jitter);
+  return c;
+}
+export class Builder {
+  P: number[]; N: number[]; C: number[]; K: number[]; T: number[]; V: number[]; X: number[]; M: number[]; L: number[]; Z: number[];
+  constructor() { this.P = []; this.N = []; this.C = []; this.K = []; this.T = []; this.V = []; this.X = []; this.M = []; this.L = []; this.Z = []; }
+  push(p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, o: Pieza, pv: THREE.Vector3, lc = ZERO3, sz = ZERO3) {
+    this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.C.push(c.r, c.g, c.b);
+    this.K.push(o.kind ?? 0); this.T.push(o.t0 ?? -1e4, o.t1 ?? 1e4); this.V.push(pv.x, pv.y, pv.z); this.X.push(o.cut ?? 0);
+    this.M.push(o.mode ?? 0); this.L.push(lc.x, lc.y, lc.z); this.Z.push(sz.x, sz.y, sz.z);
+  }
+  add(geom: THREE.BufferGeometry, m: THREE.Matrix4, o: Pieza = {}) {
+    const g = geom.index ? geom.toNonIndexed() : geom;
+    const pa = g.attributes.position, na = g.attributes.normal;
+    const nm = new THREE.Matrix3().getNormalMatrix(m);
+    const pts = []; const bb = new THREE.Box3();
+    for (let i = 0; i < pa.count; i++) { const v = new V3().fromBufferAttribute(pa, i).applyMatrix4(m); pts.push(v); bb.expandByPoint(v); }
+    const pv = o.pivot || new V3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2);
+    const c = o._c || col(o.color ?? 0xffffff, o.jitter);
+    const n = new V3(), sill = o.kind === Kind.Sillar || o.kind === Kind.Dovela, sz = sill ? new V3().setFromMatrixScale(m) : ZERO3, lc = new V3();
+    for (let i = 0; i < pa.count; i++) {
+      n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize();
+      if (sill) lc.fromBufferAttribute(pa, i);
+      this.push(pts[i], n, c, o, pv, sill ? lc : ZERO3, sz);
+    }
+  }
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, o: Pieza = {}) {
+    const n = new V3().subVectors(b, a).cross(new V3().subVectors(c, a)).normalize();
+    const pv = o.pivot || a.clone().add(b).add(c).divideScalar(3);
+    const cc = o._c || col(o.color ?? 0xffffff, o.jitter);
+    this.push(a, n, cc, o, pv); this.push(b, n, cc, o, pv); this.push(c, n, cc, o, pv);
+  }
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, o: Pieza = {}) {
+    const cc = o._c || col(o.color ?? 0xffffff, o.jitter);
+    const pv = o.pivot || a.clone().add(b).add(c).add(d).multiplyScalar(0.25);
+    this.tri(a, b, c, { ...o, _c: cc, pivot: pv }); this.tri(a, c, d, { ...o, _c: cc, pivot: pv });
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry(); const f = (a, n) => new THREE.Float32BufferAttribute(a, n);
+    g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('color', f(this.C, 3));
+    g.setAttribute('aKind', f(this.K, 1)); g.setAttribute('aT', f(this.T, 2)); g.setAttribute('aPivot', f(this.V, 3)); g.setAttribute('aCut', f(this.X, 1));
+    g.setAttribute('aMode', f(this.M, 1)); g.setAttribute('aLocal', f(this.L, 3)); g.setAttribute('aSize', f(this.Z, 3));
+    g.computeBoundingSphere(); return g;
+  }
+  mesh(shadow = true) {
+    const m = new THREE.Mesh(this.geometry(), mat);
+    m.customDepthMaterial = depthMat; m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false;
+    return m;
+  }
+}
+
+// ---------- ayudas ----------
+export const Mx = (x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) =>
+  new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new V3(sx, sy, sz));
+export const MxE = (x, y, z, rx, ry, rz, sx = 1, sy = 1, sz = 1) =>
+  new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(sx, sy, sz));
+export function box(b: Builder, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o?: Pieza) { b.add(BOXN, Mx((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), o); }
+// Viga de a a c. w es el ancho hacia o.side (si se da) y h el alto perpendicular.
+export function beam(b: Builder, a: THREE.Vector3, c: THREE.Vector3, w: number, h: number, o: Pieza = {}) {      // con o.geom se usa otra pieza en vez de una caja (p. ej. RIBG)
+  const d = new V3().subVectors(c, a); const L = d.length(); d.normalize();
+  let side;
+  if (o.side) side = o.side.clone().addScaledVector(d, -o.side.dot(d)).normalize();
+  else { const up = Math.abs(d.y) > 0.95 ? new V3(1, 0, 0) : new V3(0, 1, 0); side = new V3().crossVectors(d, up).normalize(); }
+  const up2 = new V3().crossVectors(side, d).normalize();
+  const m = new THREE.Matrix4().makeBasis(d, up2, side); m.scale(new V3(L, h, w)); m.setPosition(a.clone().add(c).multiplyScalar(0.5));
+  b.add(o.geom || BOXN, m, { ...o, pivot: o.pivot || a.clone() });
+}
+// perfil de nervio: ancho arriba, donde recibe la plementería, y biselado hasta una arista abajo
+export const RIBG = (() => {
+  const sh = new THREE.Shape([V2(-0.5, 0.5), V2(-0.5, 0.05), V2(-0.24, -0.3), V2(-0.08, -0.5), V2(0.08, -0.5), V2(0.24, -0.3), V2(0.5, 0.05), V2(0.5, 0.5)]);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false });
+  g.rotateY(Math.PI / 2); g.translate(-0.5, 0, 0);
+  return g;
+})();
+// Arco apuntado equilátero normalizado: P(±1)=0 en los arranques, P(0)=1 en la clave.
+export const P = (s) => { s = Math.min(1, Math.abs(s)); return Math.sqrt(Math.max(0, 4 - (s + 1) * (s + 1))) / Math.sqrt(3); };
+export const archPts = (w, n = 12) => { const a = []; for (let i = 0; i <= n; i++) { const s = -1 + 2 * i / n; a.push(new THREE.Vector2(s * w / 2, P(s) * 0.866 * w)); } return a; };
+// Coloca una figura plana (x a lo largo de d, y hacia arriba) extruida con su grosor centrado.
+export function placeShape(b: Builder, shape: THREE.Shape, origin: THREE.Vector3, d: THREE.Vector3, depth: number, o?: Pieza) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 8 });
+  const up = new V3(0, 1, 0), n = new V3().crossVectors(d, up);
+  const m = new THREE.Matrix4().makeBasis(d, up, n);
+  m.setPosition(origin.clone().addScaledVector(n, -depth / 2));
+  b.add(g, m, o);
+}
+// ---------- mallas sueltas para lo que se mueve ----------
+export function dyn(b) { const m = new THREE.Mesh(b.geometry(), mat); m.customDepthMaterial = depthMat; m.castShadow = true; m.receiveShadow = true; return m; }
+export const geoCache = new Map();
+export function cached(key, fn) { if (!geoCache.has(key)) { const b = new Builder(); fn(b); geoCache.set(key, b.geometry()); } return geoCache.get(key); }
+export function meshOf(g) { const m = new THREE.Mesh(g, mat); m.customDepthMaterial = depthMat; m.castShadow = true; return m; }
+
+// trozo de soga o hilo entre dos puntos
+export const SEGG = cached('seg', (b) => b.add(BOXN, Mx(0, 0.5, 0, 1, 1, 1), { color: ROPE }));
+export const SEGI = cached('segi', (b) => b.add(BOXN, Mx(0, 0.5, 0, 1, 1, 1), { color: 0x4a4650 }));
+export const _up = new V3(0, 1, 0), _sd = new V3();
+export function segMesh(dark, w = 0.06) { const m = meshOf(dark ? SEGI : SEGG); m.userData.w = w; return m; }
+export function segTo(m, A, B) {
+  _sd.subVectors(B, A); const L = _sd.length();
+  m.visible = L > 1e-3; if (!m.visible) return;
+  m.position.copy(A); m.quaternion.setFromUnitVectors(_up, _sd.divideScalar(L)); m.scale.set(m.userData.w, L, m.userData.w);
+}

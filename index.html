@@ -1,4 +1,10 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Iglesia en obra</title>
+<style data-local>[hidden]{display:none!important}body{margin:0}</style>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -110,7 +116,8 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); ove
 }
 @media (prefers-reduced-motion: reduce) { .lab.on { animation: none; } }
 </style>
-
+</head>
+<body>
 <div id="app">
   <canvas id="c" tabindex="0" aria-label="Maqueta en 3D de la iglesia en construcción"></canvas>
   <div id="labels"></div>
@@ -142,3 +149,6 @@ body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); ove
     <button id="cut" title="Ver por dentro: oculta el tejado" aria-label="Ver por dentro" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </nav>
 </div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

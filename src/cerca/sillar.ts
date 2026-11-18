@@ -1,3 +1,16 @@
+import * as THREE from 'three';
+import { Pose, makePerson } from '../gente/persona';
+import { BOXN, Mx, beam, box, cached, meshOf, segMesh, segTo } from '../motor/geometria';
+import { dynamic } from '../motor/render';
+import { V3, W, clamp, rnd, seg, sm } from '../motor/util';
+import { DET } from '../obra/muros';
+import { CORE, IRON, MORTAR, TU, WOOD, WOOD2 } from '../obra/paleta';
+import { PASOS_SILLAR } from '../textos';
+import { BLK, CZ, PHI1, PICK_Y, RJ, SILLAR_G, SLOT, TONG_HP, tipAt, tongs } from '../vida/grua';
+import { Detalle, Rotulo } from './detalle';
+import { basketGeo, rubGeo } from './utileria';
+
+export function construirSillar(): Detalle {
 
 // ---------- de cerca: cómo se asentaba un sillar ----------
 // La obra se detiene y la cámara sigue una piedra desde el suelo hasta lo alto del muro sur de la nave.
@@ -6,25 +19,11 @@ const T_SLOT = DET.blk ? DET.blk.T : 32.6, T_DET = T_SLOT - 0.03, DUR = 48;
 const PY = Math.floor(SLOT.y / 2) * 2 + 0.06;                       // tablado del andamio, bajo la hilada
 const HANG = SLOT.y + 1.8;                                          // la piedra espera colgada sobre su sitio
 const CORE_Z0 = DET.blk ? Math.min(DET.blk.zc, DET.blk.z0) : 4.25, CORE_Z1 = DET.blk ? Math.max(DET.blk.zc, DET.blk.z0) : 4.7;
-const W = (x, y, z) => new V3(x, y, z);
-const seg = (x, a, b) => clamp((x - a) / (b - a));
-const sm = (x) => x * x * (3 - 2 * x);
-const DSTEPS = [
-  { t0: 0, n: 'La tenaza', txt: 'El sillar llega labrado de la logia, con la marca de su cantero en la cara. Un peón le calza la tenaza: dos brazos de hierro cruzados cuyas puntas entran en agujeros hechos a los costados de la piedra. Cuando la soga tira, la tenaza se cierra, y cuanto más pesa la piedra, más aprieta.' },
-  { t0: 6.5, n: 'La rueda', txt: 'Dos hombres caminan dentro de la rueda. Su peso la hace girar y el eje enrolla la soga. La rueda multiplica la fuerza, pero es lenta: subir una piedra hasta lo alto del muro tomaba varios minutos. Aquí va mucho más rápido.' },
-  { t0: 14.5, n: 'La pluma gira', txt: 'Se gira la pluma para llevar la piedra sobre el muro. Una piedra de cientos de kilos colgada de una soga se mece y puede botar a un hombre del andamio, así que el asentador atrapa la cuerda de guía que cuelga de ella y la frena.' },
-  { t0: 19.5, n: 'La cama de argamasa', txt: 'Mientras la piedra espera colgada, el asentador, el cantero que coloca las piezas, tiende con la paleta una cama de argamasa: cal, arena y agua. Un peón le sube más mezcla al hombro por la escalera.' },
-  { t0: 25, n: 'Bajar despacio', txt: 'La piedra baja muy despacio y el asentador la guía con las manos. Si golpea la arista del sillar vecino, lo descantilla y hay que labrar otro.' },
-  { t0: 30, n: 'Asentar', txt: 'Se abre la tenaza y la soga sube. Con la palanca corre la piedra hasta cerrar la junta, y con el mazo la asienta hasta que la argamasa rebalsa un poco por el borde.' },
-  { t0: 35, n: 'Nivel y plomada', txt: 'El nivel es un triángulo de madera con una plomada que cuelga del vértice: si el hilo cae sobre la marca del centro, la hilada está horizontal. La plomada junto a la cara dice si el muro sube derecho.' },
-  { t0: 39.5, n: 'El relleno', txt: 'Los sillares labrados forman solo las dos caras del muro. El hueco del medio se rellena con piedra sin labrar y argamasa, que sale mucho más barato que labrar todo el grueso.' },
-  { t0: 44, n: 'Hilada a hilada', txt: 'Así, piedra a piedra, sube cada hilada. Mientras, la grúa ya baja por la siguiente. La argamasa de cal tarda meses en endurecer del todo: por eso los muros subían por temporadas, para que asentaran.' },
-];
+const DSTEPS = PASOS_SILLAR.map((p) => ({ ...p, t1: 0 }));
 DSTEPS.forEach((s, i) => { s.t1 = i < DSTEPS.length - 1 ? DSTEPS[i + 1].t0 : DUR; });
-const stepOf = (steps, tau) => { for (let i = steps.length - 1; i >= 0; i--) if (tau >= steps[i].t0) return i; return 0; };
 
 // --- la grúa en el detalle (coordenadas de la grúa: x, y iguales; z menos CZ) ---
-const PICKL = W(0, PICK_Y, RJ), SETL = W(SLOT.x, SLOT.y, SLOT.z - CZ);
+const PICKL = W(0, PICK_Y, RJ);
 const tanD = (phi) => W(Math.cos(phi), 0, -Math.sin(phi));
 function craneDetail(tau) {
   let phi = 0, hook, alpha = 0, block = null, yaw = 0, tilt = 0;
@@ -68,14 +67,13 @@ function craneDetail(tau) {
 // --- piezas de la escena ---
 const detG = new THREE.Group(); detG.visible = false; dynamic.add(detG);
 const DM = (g) => { const m = meshOf(g); detG.add(m); return m; };
-const MORTAR = 0xeee8db;
 const setBlock = DM(SILLAR_G);
 const bed = DM(cached('bed', (b) => b.add(BOXN, Mx(0, 0.5, 0, 1, 1, 1), { color: MORTAR })));
 const bead = DM(cached('bead', (b) => b.add(BOXN, Mx(0, 0.5, 0, 1, 1, 1), { color: 0xe4ddcd })));
 const coreFill = DM(cached('corefill', (b) => b.add(BOXN, Mx(0, 0.5, 0, 1, 1, 1), { color: CORE })));
 const RUB = [];
 for (let i = 0; i < 7; i++) {
-  const m = DM(cached(`rub${i % 3}`, (b) => b.add(new THREE.DodecahedronGeometry(0.1 + 0.03 * (i % 3), 0), Mx(0, 0, 0, 1, 0.75, 1), { color: [0xc9b08a, 0xb79f7c, 0xd5c3a0][i % 3] })));
+  const m = DM(rubGeo(i % 3));
   RUB.push({ m, end: W(SLOT.x - 0.45 + (i % 4) * 0.3 + rnd() * 0.06, SLOT.y + 0.1 + Math.floor(i / 4) * 0.12, (CORE_Z0 + CORE_Z1) / 2 + (rnd() - 0.5) * 0.12), t0: 40.6 + i * 0.09, r: rnd() * 6 });
 }
 // gaveta con la mezcla, escalera y espuerta de cascote sobre el tablado
@@ -91,11 +89,7 @@ DM(cached('ladder', (b) => {
   for (const s of [-0.28, 0.28]) beam(b, W(s, LAD.y0, LAD.z0), W(s, LAD.y1, LAD.z1), 0.08, 0.08, o);
   for (let i = 1; i < 10; i++) { const f = i / 10; beam(b, W(-0.28, LAD.y0 + (LAD.y1 - LAD.y0) * f, LAD.z0 + (LAD.z1 - LAD.z0) * f), W(0.28, LAD.y0 + (LAD.y1 - LAD.y0) * f, LAD.z0 + (LAD.z1 - LAD.z0) * f), 0.05, 0.05, { color: WOOD, kind: 2 }); }
 })).position.x = LAD.x;
-const basketG = cached('basket', (b) => {
-  b.add(new THREE.CylinderGeometry(0.27, 0.2, 0.3, 8), Mx(0, 0.15, 0), { color: 0xc9a35a });
-  for (const [x, z, c] of [[-0.08, 0.05, 0xc9b08a], [0.09, -0.04, 0xb79f7c], [0, -0.1, 0xd5c3a0]]) b.add(new THREE.DodecahedronGeometry(0.1, 0), Mx(x, 0.3, z, 1, 0.7, 1), { color: c });
-});
-const basket = meshOf(basketG); detG.add(basket);
+const basket = meshOf(basketGeo()); detG.add(basket);
 const B0 = W(SLOT.x - 1.15, PY, SLOT.z + 0.85), BH = W(-0.55, PY, SLOT.z + 1.15);
 // nivel de plomada: un triángulo de madera con un hilo y su plomo
 const level = new THREE.Group(); detG.add(level);
@@ -172,7 +166,7 @@ function updDetail(tau, a) {
 
   // el asentador
   const ryS = fc(M0, SLOT), ryT = fc(M0, TUB), ryB = fc(M0, B0);
-  let ry = ryS, o = { lean: -0.06, ar: -0.15, al: -0.15 }, tool = null, mpos = M0.clone();
+  let ry = ryS, o: Pose = { lean: -0.06, ar: -0.15, al: -0.15 }, tool: string | null = null, mpos = M0.clone();
   if (tau < 18.6) o = { lean: -0.08 + 0.02 * Math.sin(a), ar: -0.12, al: -0.12 };
   else if (tau < 20.3) o = { lean: 0.05, ar: -2.5, al: -0.3 };                                          // ataja la cuerda de guía
   else if (tau < 21.1) { const f = sm(seg(tau, 20.3, 20.7)); ry = angLerp(ryS, ryT, f) ; o = { lean: 0.5 * f, ar: -0.9 - 0.4 * sm(seg(tau, 20.6, 21.0)), al: -0.4 }; tool = 'trowel'; }
@@ -206,7 +200,7 @@ function updDetail(tau, a) {
   // el peón: sube la mezcla por la escalera, la vacía en la gaveta y después trae la espuerta de cascote
   const LB = W(LAD.x, LAD.y0, LAD.z0 + 0.42), LT = W(LAD.x, PY, LAD.z1 - 0.15), P1 = W(-1.5, PY, SLOT.z + 1.85), P2 = W(TUB.x - 0.85, PY, TUB.z + 0.1), P3 = W(-1.1, PY, SLOT.z + 1.85);
   const Q2 = W(B0.x - 0.62, PY, B0.z - 0.05), toB0 = [P3, W(-0.2, PY, SLOT.z + 0.9), Q2];
-  let hp = P3.clone(), hry = fc(P3, SLOT), ho = { lean: 0.02 * Math.sin(a * 1.1), ar: -0.1, al: -0.1 }, carry = false;
+  let hp = P3.clone(), hry = fc(P3, SLOT), ho: Pose = { lean: 0.02 * Math.sin(a * 1.1), ar: -0.1, al: -0.1 }, carry = false;
   const walk = (pts, t0, t1) => {                       // camina por una lista de puntos, al paso
     const f = seg(tau, t0, t1); let L = 0; for (let i = 1; i < pts.length; i++) L += pts[i].distanceTo(pts[i - 1]);
     let d = f * L, i = 1; while (i < pts.length - 1 && d > pts[i].distanceTo(pts[i - 1])) { d -= pts[i].distanceTo(pts[i - 1]); i++; }
@@ -234,7 +228,7 @@ function updDetail(tau, a) {
     basket.rotation.set(-1.9 * tip, 0, 0);
   } else basket.position.copy(B0);
   // el peón de abajo: calza la tenaza, se retira y da la voz
-  let kp = H0.clone(), ko = { lean: -0.05, ar: -0.2, al: -0.2 };
+  let kp = H0.clone(), ko: Pose = { lean: -0.05, ar: -0.2, al: -0.2 };
   if (tau >= 2.6 && tau < 4.5) { const f = sm(seg(tau, 2.6, 3.0)) * (1 - sm(seg(tau, 4.2, 4.5))); ko = { lean: 0.48 * f, ar: -0.95 * f - 0.2, al: -0.95 * f - 0.2 }; }
   else if (tau >= 4.5) { kp.lerp(W(H0.x - 0.9, 0, H0.z - 0.7), sm(seg(tau, 4.5, 5.6))); if (tau > 5.6 && tau < 6.9) ko = { lean: -0.08, ar: -2.9 + 0.2 * Math.sin(tau * 9), al: -0.2 }; else ko = { lean: -0.12, ar: -0.2, al: -0.2 }; }
   hooker.position.copy(kp); hooker.rotation.y = fc(kp, W(0, 0, CZ + RJ)); pose(hooker, ko);
@@ -260,7 +254,7 @@ function updDetail(tau, a) {
 
 // --- rótulos del detalle ---
 const _wp = new V3();
-const DLABELS = [
+const DLABELS: Rotulo[] = [
   ['Tenaza', () => tongs.getWorldPosition(_wp).add(W(0, 0.9, 0)), 0.6, 13],
   ['Marca del cantero', () => W(0.23, PICK_Y + 0.42, CZ + RJ + BLK.d / 2), 1.2, 6.5],
   ['Rueda de pisar: dos hombres caminan dentro', () => W(0, 6.3, CZ + 3.2), 6.8, 14.5],
@@ -300,5 +294,6 @@ function nearDetail(w) {
   return pts.some(p => p.distanceTo(M0) < 3.2 || Math.hypot(p.x, p.z - (CZ + RJ)) < 3);
 }
 
-const DS = { key: 'sillar', stage: 2, title: 'De cerca: cómo se asentaba un sillar', tDet: T_DET, tEnd: T_DET, dur: DUR, steps: DSTEPS, labels: DLABELS,
+return { key: 'sillar', stage: 2, title: 'De cerca: cómo se asentaba un sillar', tDet: T_DET, tEnd: T_DET, dur: DUR, steps: DSTEPS, labels: DLABELS,
   group: detG, update: updDetail, frame: detailFrame, near: nearDetail, crane: craneDetail, linger: lingerDetail, lingerTo: T_SLOT + 0.2, seen: false };
+}

@@ -1,24 +1,30 @@
+import * as THREE from 'three';
+import { Detalle, Rotulo } from './detalle';
+import { basketGeo, rubGeo } from './utileria';
+import { makePerson, pose } from '../gente/persona';
+import { Builder, Mx, P, beam, box, cached, meshOf, segMesh, segTo } from '../motor/geometria';
+import { U, depthMat, mat } from '../motor/material';
+import { dynamic } from '../motor/render';
+import { V2, V3, W, clamp, easeOB, fc, rnd, seg, sm } from '../motor/util';
+import { haunchFill, vaultGen } from '../obra/bovedas';
+import { NAVE_T } from '../obra/calendario';
+import { DETV } from '../obra/muros';
+import { GOLD, TU, WOOD, WOOD2 } from '../obra/paleta';
+import { PASOS_BOVEDA } from '../textos';
+
+export function construirBoveda(): Detalle {
 
 // ---------- de cerca: cómo se cerraba una bóveda ----------
 // El segundo tramo de la nave, de la cimbra al descimbrado. Mientras dura, el muro sur se recorta sobre los arranques,
 // el tramo de la obra se esconde y lo reemplaza esta copia, armada con el mismo generador pero con el reloj del
 // detalle (uTime2). La obra sigue avanzando despacio por detrás: cuando el detalle termina, ese tramo ya está
 // cerrado y descimbrado en la obra, y la copia calza con él.
-const VX = { xa: DETV.xa, xb: DETV.xb, za: -4.5, zb: 4.5, ys: 13, r: 4.5 };
-VX.xc = (VX.xa + VX.xb) / 2; VX.hx = (VX.xb - VX.xa) / 2; VX.hz = (VX.zb - VX.za) / 2;
+const VX = { xa: DETV.xa, xb: DETV.xb, za: -4.5, zb: 4.5, ys: 13, r: 4.5, xc: (DETV.xa + DETV.xb) / 2, hx: (DETV.xb - DETV.xa) / 2, hz: 4.5 };
 const VP = (u, v, dy = 0) => new V3(VX.xc + u * VX.hx, VX.ys + VX.r * Math.max(P(u), P(v)) + dy, v * VX.hz);
 const Pinv = (y) => Math.sqrt(Math.max(0, 4 - 3 * y * y)) - 1;          // la s donde P(s) = y
 const DV_T0 = NAVE_T(DETV.j) - 0.1, DV_T1 = NAVE_T(DETV.j) + 4.6 + 0.4, DV_DUR = 46;
 const PLAT_Y = 12.48;
-const VSTEPS = [
-  { t0: 0, n: 'La cimbra', txt: 'Primero, los carpinteros arman sobre un tablado la cimbra: un molde de madera con la forma exacta de cada nervio. No se apoya directo en el tablado, sino sobre cuñas, para poder bajarla después.' },
-  { t0: 7, n: 'Enjarje y dovelas', txt: 'Los nervios arrancan del muro con el enjarje: hiladas horizontales, cada una un poco más salida que la de abajo, que se sostienen solas. Desde ahí siguen las dovelas, labradas con la plantilla del nervio y apoyadas en la cimbra, que suben a la vez desde las cuatro esquinas.' },
-  { t0: 17, n: 'La clave', txt: 'Donde se cruzan los nervios falta una pieza: la clave. Baja colgada de una polea sujeta a la armadura del tejado. Hasta que entra, los nervios no se sostienen solos; con ella, los arcos se aprietan entre sí.' },
-  { t0: 21.5, n: 'La plementería', txt: 'Entre los nervios se tiende la plementería: piedras delgadas y livianas, hilada por hilada desde los arranques hacia la clave. Los nervios ya puestos sirven de apoyo; para cada hilada basta un molde liviano que se va corriendo.' },
-  { t0: 31, n: 'Los riñones', txt: 'Encima, sobre los arranques, se echa cascote con argamasa. Ese relleno de los riñones, que nadie ve desde abajo, carga la bóveda justo donde empuja hacia afuera y la vuelve más estable.' },
-  { t0: 35, n: 'Descimbrar', txt: 'Para mirar debajo, la cortamos por la mitad. Semanas después, cuando la cal ha fraguado, se sacan las cuñas a golpes y la cimbra baja unos centímetros. Si nada se mueve, la bóveda ya se sostiene sola. Era un momento delicado: si algo estaba mal, ahí se veía.' },
-  { t0: 42, n: 'Tramo a tramo', txt: 'La madera se desarma y se vuelve a montar en el tramo siguiente, que ya tiene su propia cimbra. Así, tramo a tramo, se cierra la nave.' },
-];
+const VSTEPS = PASOS_BOVEDA.map((p) => ({ ...p, t1: 0 }));
 VSTEPS.forEach((s, i) => { s.t1 = i < VSTEPS.length - 1 ? VSTEPS[i + 1].t0 : DV_DUR; });
 
 // --- la bóveda del detalle: misma geometría y color que la de la obra, otros tiempos ---
@@ -67,7 +73,7 @@ const vRope = segMesh(false, 0.06); vdetG.add(vRope);
 // cascote que cae de la espuerta a los riñones
 const VRUB = [];
 for (let i = 0; i < 8; i++) {
-  const m = meshOf(cached(`rub${i % 3}`, () => {})); vdetG.add(m);
+  const m = meshOf(rubGeo(i % 3)); vdetG.add(m);
   VRUB.push({ m, end: new V3(8.15 + (i % 3) * 0.25, 15.6 + Math.floor(i / 3) * 0.2, -3.25 - (i % 2) * 0.3), t0: 32.2 + (i % 4) * 0.12 + (i > 3 ? 1.4 : 0), r: rnd() * 6 });
 }
 // la gente: dos carpinteros, cuatro canteros (uno por esquina) y un peón con la espuerta
@@ -77,7 +83,7 @@ const MASONS = [[1, 1, 0x8f6fc0], [1, -1, TU[1]], [-1, 1, TU[0]], [-1, -1, TU[4]
   vdetG.add(g, board); return { g, board, a, b };
 });
 const vLab = makePerson(TU[5], 4, null); vdetG.add(vLab);
-const vBasket = meshOf(basketG); vdetG.add(vBasket);
+const vBasket = meshOf(basketGeo()); vdetG.add(vBasket);
 const popS = (tau, t0, t1) => { const i = clamp((tau - t0) / 0.35), o = clamp((tau - (t1 - 0.3)) / 0.3); return Math.max(0.001, (i <= 0 ? 0 : easeOB(i)) * (1 - o)); };
 const hammerPose = (g, a, ph, lean = 0.2) => pose(g, { lean, ar: -(0.5 + 1.1 * Math.abs(Math.sin(a * 4.2 + ph))), al: -0.6 });
 
@@ -140,7 +146,7 @@ function updVault(tau, a) {
   vBasket.position.copy(vLab.userData.body.localToWorld(W(0, 0.62 + 0.25 * tip, 0.48))); vBasket.rotation.set(0, vLab.rotation.y, 0); vBasket.rotateX(1.7 * tip); vBasket.scale.setScalar(ls);
 }
 
-const VLABELS = [
+const VLABELS: Rotulo[] = [
   ['Tablado sobre vigas metidas en los muros', () => W(4.1, PLAT_Y, 2.2), 0.8, 3.6],
   ['Cimbra: el molde de cada nervio', () => W(VX.xc + 0.6, 16.6, 0.6), 3.4, 7],
   ['Cuñas', () => WEDGES[0].p.clone().add(W(0, 0.2, 0)), 5.4, 7.2],
@@ -166,5 +172,6 @@ function nearVault(w) {
   const pts = w.path ? w.path : [w.g.position];
   return pts.some(p => p.x > VX.xa - 1 && p.x < VX.xb + 1 && p.y > 10 && Math.abs(p.z) < 5);
 }
-const DV = { key: 'boveda', stage: 5, title: 'De cerca: cómo se cerraba una bóveda', tDet: DV_T0, tEnd: DV_T1, dur: DV_DUR, steps: VSTEPS, labels: VLABELS,
+return { key: 'boveda', stage: 5, title: 'De cerca: cómo se cerraba una bóveda', tDet: DV_T0, tEnd: DV_T1, dur: DV_DUR, steps: VSTEPS, labels: VLABELS,
   group: vdetG, update: updVault, frame: vaultFrame, near: nearVault, hide: true, notch: true, seen: false };
+}
