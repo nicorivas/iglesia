@@ -5,6 +5,7 @@ import * as THREE from 'three';
 // el punto desde donde crece (aPivot) y la altura a la que lo corta la vista interior (aCut).
 // Tipos: 0 liso · 1 sillería · 2 madera · 3 teja · 4 vidriera · 5 pasto · 6 tierra · 7 fuego · 8 pizarra
 //        9 sillar suelto (junta en cada borde) · 10 dovela (junta solo en los extremos)
+//        11, 12, 13 y 14, solo de la serie: sillería en hiladas de 40 cm, hiladas de teja, losas de suelo y vidrio blanco
 // Cómo aparece (aMode): 0 crece desde su base · 1 baja colgado, como un sillar que se asienta · 2 aparece de golpe.
 // Los modos 3, 4 y 5 son los mismos, pero corren con el reloj de un detalle (uTime2) en vez del de la obra.
 // Lo que empieza o termina antes de uSettle no se anima: así, al detener la obra para mirar de cerca, nada queda a medio caer.
@@ -13,14 +14,28 @@ import * as THREE from 'three';
 // 400 + h, pieza que el detalle del tejado reemplaza y que, fuera de él, la vista interior corta a la altura h.
 // uHide dice qué detalle está reemplazando sus piezas: 1 la bóveda, 2 el tejado.
 // Los mismos números, con nombre, para escribirlos en las piezas.
-export const Kind = { Liso: 0, Silleria: 1, Madera: 2, Teja: 3, Vidriera: 4, Pasto: 5, Tierra: 6, Fuego: 7, Pizarra: 8, Sillar: 9, Dovela: 10 } as const;
+export const Kind = { Liso: 0, Silleria: 1, Madera: 2, Teja: 3, Vidriera: 4, Pasto: 5, Tierra: 6, Fuego: 7, Pizarra: 8, Sillar: 9, Dovela: 10, SilleriaSerie: 11, TejaSerie: 12, Losas: 13, VidrioBlanco: 14 } as const;
 export const Mode = { Crece: 0, Cuelga: 1, DeGolpe: 2, DetalleCrece: 3, DetalleCuelga: 4, DetalleDeGolpe: 5 } as const;
 export const Cut = { recorte: (h: number) => 100 + h, Reemplazada: 200, Eje: 300, tejado: (h: number) => 400 + h } as const;
-export const U = { uTime: { value: 0 }, uCut: { value: 0 }, uSettle: { value: -1e9 }, uTime2: { value: 0 }, uDet: { value: 0 }, uHide: { value: 0 }, uZCut: { value: 1e5 } };
+export const U = { uTime: { value: 0 }, uCut: { value: 0 }, uSettle: { value: -1e9 }, uTime2: { value: 0 }, uDet: { value: 0 }, uHide: { value: 0 }, uZCut: { value: 1e5 },
+  uSec: { value: 0 }, uSecN: { value: new THREE.Vector2(0, 1) }, uSecD: { value: 0 }, uPoche: { value: 0 }, uPocheTinte: { value: 0 }, uSecPieza: { value: 0 }, uSesgo: { value: 0 } };
+// El orden fijo de las caras que se pisan (solo la serie; la web lo deja en 0). Dos caras de piezas distintas en el mismo
+// plano pelean por el píxel, y al mover la cámara se ve una y otra alternándose. Cada pieza trae su número (aPieza, del
+// Builder) y se acerca a la cámara (pieza mod 16) escalones de uSesgo, medidos en el búfer de profundidad (como el
+// polygonOffset de WebGL, pero por pieza): así gana siempre la misma, a cualquier distancia, y el corrimiento es parejo
+// en todo el triángulo aunque sea enorme. Un escalón son 4 pasos del búfer de 24 bits.
+export function sesgo(on = true) { U.uSesgo.value = on ? 4 / 8388608 : 0; }
+// La sección (solo la serie): con uSec en 1, las piezas de la iglesia (aCut entre 1 y 99) se cortan con un plano vertical,
+// de normal uSecN en planta, a la distancia uSecD del origen; la web nunca la prende. Con uPoche en 1, lo que queda cortado
+// (en planta o en sección) se rellena: la cara de atrás de una pieza maciza cortada se pinta de un color plano, como el
+// poché de un plano de arquitecto. Con uPocheTinte en 1 (el taller del visor), el relleno toma el color de cada pieza,
+// oscurecido. Con uSecPieza en 1 (los objetos del taller), la planta y la sección no cortan las piezas: quitan las que
+// quedan del otro lado (por su punto de apoyo), como una maqueta desarmada, y se ven las piezas enteras.
 export const HEAD_V = `
-attribute float aKind; attribute vec2 aT; attribute vec3 aPivot; attribute float aCut; attribute float aMode; attribute vec3 aLocal; attribute vec3 aSize;
-uniform float uTime; uniform float uCut; uniform float uSettle; uniform float uTime2; uniform float uDet; uniform float uHide; uniform float uZCut;
-varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize;
+attribute float aKind; attribute vec2 aT; attribute vec3 aPivot; attribute float aCut; attribute float aMode; attribute vec3 aLocal; attribute vec3 aSize; attribute float aPieza;
+uniform float uSesgo; uniform float uSecPieza; uniform vec2 uSecN;
+uniform float uTime; uniform float uCut; uniform float uSettle; uniform float uTime2; uniform float uDet; uniform float uHide; uniform float uZCut; uniform float uSec; uniform float uSecD; uniform float uPoche;
+varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize; varying float vSec; varying float vPoche;
 float eob(float x){ float c1 = 1.70158; float c3 = c1 + 1.0; return 1.0 + c3*pow(x-1.0,3.0) + c1*pow(x-1.0,2.0); }
 `;
 export const BEGIN_V = `
@@ -45,6 +60,8 @@ if (hang) {
   float sc = (pin <= 0.0 ? 0.0 : eob(pin)) * keep;
   transformed = aPivot + (transformed - aPivot) * sc;
 }
+bool porPieza = uSecPieza > 0.5 && aCut > 0.5 && aCut < 99.5;
+if (porPieza && (aPivot.y > aCut + (1.0 - uCut) * 45.0 || (uSec > 0.5 && dot(aPivot.xz, uSecN) > uSecD))) transformed = aPivot;
 vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vWN = normalize(mat3(modelMatrix) * normal);
 vKind = aKind; vLocal = aLocal; vSize = aSize;
@@ -53,12 +70,17 @@ if (aCut > 399.5) vCutT = abs(uHide - 2.0) < 0.5 ? -1e5 : aCut - 400.0 + (1.0 - 
 else if (aCut > 299.5) vZC = uZCut;
 else if (aCut > 199.5) vCutT = abs(uHide - 1.0) < 0.5 ? -1e5 : 1e5;
 else if (aCut > 99.5) vCutT = aCut - 100.0 + (1.0 - uDet) * 45.0;
-else if (aCut > 0.5) vCutT = aCut + (1.0 - uCut) * 45.0;
+else if (aCut > 0.5) vCutT = porPieza ? 1e5 : aCut + (1.0 - uCut) * 45.0;
+vSec = (aCut > 0.5 && aCut < 99.5 && !porPieza) ? uSecD + (1.0 - uSec) * 1e5 : 1e5;
+float escalon = mod(aPieza, 16.0);
+vPoche = (uPoche > 0.5 && aCut > 0.5 && aCut < 99.5 && (uCut > 0.01 || uSec > 0.5) && (aKind < 0.5 || (aKind > 4.5 && aKind < 6.5) || (aKind > 8.5 && aKind < 11.5))) ? 1.0 : 0.0;
 `;
+// el orden fijo de las caras que se pisan (ver uSesgo); vVP, la profundidad del contorno, no cambia
+const SESGO = 'gl_Position.z -= escalon * uSesgo * gl_Position.w;';
 // Los dibujos (juntas, tejas, plomos) son líneas de borde nítido con antialias de un píxel.
 // Cuando se vuelven más finos que unos pocos píxeles se apagan, para que de lejos no hagan muaré.
 export const HEAD_F = `
-varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize;
+varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize; varying float vSec; varying float vPoche; uniform vec2 uSecN; uniform float uPocheTinte;
 float h13(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float lineAA(float c, float wd){ float fw = max(fwidth(c), 1e-4); float d = abs(fract(c + 0.5) - 0.5); return 1.0 - smoothstep(wd*0.5 - fw*0.6, wd*0.5 + fw*0.6, d); }
 float bandAA(float f, float a, float b, float fw){ return smoothstep(a - fw, a + fw, f) * (1.0 - smoothstep(b - fw, b + fw, f)); }
@@ -78,6 +100,35 @@ vec3 pat(vec3 w, vec3 n, float k){
     float cx = w.x / 0.9, cz = w.z / 0.9 + floor(w.x / 0.9) * 0.5;
     float j = max(lineAA(cx, 0.05), lineAA(cz, 0.05)) * near(cx);
     return vec3((1.0 + (h13(vec3(floor(cx), floor(cz), 5.0)) - 0.5) * 0.05 * near(cx)) * (1.0 - 0.1 * j));
+  }
+  if (k > 10.5 && k < 11.5) {                                 // sillería de la serie: hiladas de 40 cm, a tamaño real (la web no la usa)
+    if (an.y < 0.7) {
+      float ry = w.y / 0.4, row = floor(ry), cx = hc / 0.8 + row * 0.5;
+      float nr = near(ry);
+      float j = max(lineAA(ry, 0.07), lineAA(cx, 0.035)) * nr;
+      float tint = 1.0 + (h13(vec3(row, floor(cx), 3.0)) - 0.5) * 0.07 * nr;
+      return vec3(tint * (1.0 - 0.13 * j));
+    }
+    return vec3(1.0);
+  }
+  if (k > 11.5 && k < 12.5) {                                 // teja de la serie: canal y cobija van en la geometría; aquí,
+    float v = vLocal.y, row = floor(v), nr = near(v);         // las hiladas y el tono de cada teja (aLocal: tejas e hiladas)
+    float m = 1.0 - 0.22 * lineAA(v, 0.12) * nr;
+    m *= 1.0 + (h13(vec3(row, floor(vLocal.x), 9.0)) - 0.5) * 0.18 * nr;
+    return vec3(m);
+  }
+  if (k > 13.5 && k < 14.5) {                                 // vidrio blanco: rombos casi incoloros, cada uno de su tono, con plomo
+    vec2 q = vec2(hc, w.y) / 0.16;
+    vec2 r = vec2(q.x + q.y, q.x - q.y) * 0.7071;
+    float hh = h13(vec3(floor(r), 7.0));
+    vec3 c = vec3(0.80, 0.86, 0.80) + vec3(-0.03, 0.0, 0.04) * hh + (hh - 0.5) * 0.06;
+    float lead = max(lineAA(r.x, 0.14), lineAA(r.y, 0.14)) * near(r.x);
+    return mix(c, vec3(0.20, 0.20, 0.24), lead);
+  }
+  if (k > 12.5 && k < 13.5) {                                 // losas del suelo: cuadrícula de 0,9 m a junta corrida
+    float cx = w.x / 0.9, cz = w.z / 0.6 + floor(w.x / 0.9) * 0.5;
+    float j = max(lineAA(cx, 0.04), lineAA(cz, 0.05)) * near(cx);
+    return vec3((1.0 + (h13(vec3(floor(cx), floor(cz), 6.0)) - 0.5) * 0.08 * near(cx)) * (1.0 - 0.16 * j));
   }
   if (k > 2.5 && k < 3.5) {                                   // teja árabe: cobijas claras, canales oscuros, filas
     vec3 bt = normalize(cross(n, tg));                        // a lo largo del faldón: una hilada cada 0,31 m
@@ -127,16 +178,16 @@ vec3 pat(vec3 w, vec3 n, float k){
 export const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
 mat.onBeforeCompile = (s) => {
   Object.assign(s.uniforms, U);
-  s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', BEGIN_V);
+  s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', BEGIN_V).replace('#include <project_vertex>', '#include <project_vertex>\n' + SESGO);
   s.fragmentShader = HEAD_F + s.fragmentShader
-    .replace('#include <color_fragment>', '#include <color_fragment>\n if (vWorld.y > vCutT || vWorld.z > vZC) discard;\n diffuseColor.rgb *= pat(vWorld, normalize(cross(dFdx(vWorld), dFdy(vWorld))), vKind);')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vKind > 3.5 && vKind < 4.5) totalEmissiveRadiance += diffuseColor.rgb * 0.5;\n if (vKind > 6.5 && vKind < 7.5) totalEmissiveRadiance += diffuseColor.rgb * 1.4;');
+    .replace('#include <color_fragment>', '#include <color_fragment>\n if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;\n diffuseColor.rgb *= pat(vWorld, normalize(cross(dFdx(vWorld), dFdy(vWorld))), vKind);')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vPoche > 0.5 && !gl_FrontFacing) { totalEmissiveRadiance = mix(vec3(0.30, 0.17, 0.085), diffuseColor.rgb * 0.58, uPocheTinte); diffuseColor.rgb = vec3(0.0); }\n if (vKind > 3.5 && vKind < 4.5) totalEmissiveRadiance += diffuseColor.rgb * 0.5;\n if (vKind > 13.5 && vKind < 14.5) totalEmissiveRadiance += diffuseColor.rgb * 0.3;\n if (vKind > 6.5 && vKind < 7.5) totalEmissiveRadiance += diffuseColor.rgb * 1.4;');
 };
 export const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
 depthMat.onBeforeCompile = (s) => {
   Object.assign(s.uniforms, U);
   s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', BEGIN_V);
-  s.fragmentShader = 'varying vec3 vWorld; varying float vCutT; varying float vZC;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n if (vWorld.y > vCutT || vWorld.z > vZC) discard;');
+  s.fragmentShader = 'varying vec3 vWorld; varying float vCutT; varying float vZC; varying float vSec; uniform vec2 uSecN;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;');
 };
 
 // ---------- contorno de tinta ----------
@@ -154,10 +205,11 @@ ${BEGIN_V}
 #include <skinning_vertex>
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
   vVP = mv.xyz; gl_Position = projectionMatrix * mv;
+  ${SESGO}
 }`,
-  fragmentShader: `varying vec3 vWorld; varying float vCutT; varying float vZC; varying vec3 vVP;
+  fragmentShader: `varying vec3 vWorld; varying float vCutT; varying float vZC; varying vec3 vVP; varying float vSec; uniform vec2 uSecN;
 void main(){
-  if (vWorld.y > vCutT || vWorld.z > vZC) discard;
+  if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;
   gl_FragColor = vec4(normalize(cross(dFdx(vVP), dFdy(vVP))), -vVP.z);
 }`,
 });

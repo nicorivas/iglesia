@@ -1,0 +1,7 @@
+// Los objetos de detalle que el taller del visor sabe mostrar (ver tipos.ts).
+import { MURO } from './muro';
+import { VENTANA } from './ventana';
+import { DOVELA } from './dovela';
+import type { Objeto } from './tipos';
+
+export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA];

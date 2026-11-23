@@ -5,6 +5,9 @@ iglesia en el siglo XV. Repositorio propio, ignorado por Life (privado: github.c
 Lee el `README.md` antes de tocar nada: ahí están la estructura, cómo correrla, cómo publicarla y
 cómo comprobar cambios.
 
+- **La serie (20-nov):** Nico quiere hacer con la iglesia una serie de videos para Instagram, del proceso completo y
+  con personajes, a escala real. Está en diseño en `serie/` (empieza por `serie/README.md`). Para la serie la exactitud
+  histórica sí manda: lo que se enseña lleva fuente.
 - **Estilo de Nico para esta pieza:** colores planos, nada borroso ni sucio; el detalle sale de la
   luz, la sombra y la geometría; un contorno del color de cada cosa, no negro; algo de dibujo
   animado. Le gusta ver el proceso de la obra, no solo el resultado (por eso los detalles).
@@ -13,6 +16,10 @@ cómo comprobar cambios.
 - **Publicar** tiene dos destinos: el Artifact del README (`npm run build` y subir `dist/iglesia.html`;
   abierto a quien tenga el enlace) y el sitio (`npm run sitio` y el `npm run deploy` del sitio). Los
   dos los ve otra gente al tiro; el sitio, solo con el OK de Nico.
+- **El visor público se pone al día al cerrar cada bloque, sin preguntar** (Nico, 23-nov-2026: «Sí, actualízala al
+  cerrar cada bloque»): `npm run publicar-visor`, que sube solo `nicolasrivasabud.com/piezas/iglesia-en-obra/` y se
+  detiene si el sitio trae cualquier otro cambio. Lo demás del sitio sigue necesitando su OK. En el mismo cierre, el
+  Artifact privado del visor (`npm run visor-web` y publicar `dist-visor/visor-serie.html` sobre su URL del README).
 - **Commits:** solo cuando Nico lo pida, con mensajes en español que digan qué cambió.
 - **Los textos se contrastaron con fuentes el 18-nov-2026** (`FUENTES` en `src/textos.ts`, con lo que quedó sin respaldo).
   **Por ahora la exactitud histórica no manda** (Nico, 18-nov): se revisará cuando haya más de una iglesia. Lo nuevo no

@@ -49,12 +49,29 @@ export const SS = DPR < 1.5 ? 2 : 1;               // en pantallas de densidad 1
 export const rtN = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
 export const rtC = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace });   // la escena, con antialias
 export const INK = { k: 0.78, g: 1.68 };           // tinta = color^g · k (en sRGB): más oscuro y más saturado que el original
+// Lo que el panel «Render» del visor ajusta en la composición (src/visor/ajustes.ts). Los valores de partida son los de
+// siempre, y la gradación (exposición, contraste, saturación, calidez) solo corre con grado en 1: la web no la prende.
+// Los contornos (este, el de perspectiva del visor y el del video) comparten estos mismos objetos.
+export const GR = { inkK: { value: INK.k }, inkG: { value: INK.g }, fSil: { value: 1 }, fPlieg: { value: 0.8 }, plieg: { value: 0.6 },
+  grado: { value: 0 }, expo: { value: 1 }, contr: { value: 1 }, satu: { value: 1 }, calid: { value: 0 } };
+export const GR_GLSL = `uniform float fSil; uniform float fPlieg; uniform float plieg;
+uniform float grado; uniform float expo; uniform float contr; uniform float satu; uniform float calid;
+vec3 gradar(vec3 s){
+  if (grado < 0.5) return s;
+  s *= expo;
+  s = (s - 0.5) * contr + 0.5;
+  s = mix(vec3(dot(s, vec3(0.2126, 0.7152, 0.0722))), s, satu);
+  s *= vec3(1.0 + calid * 0.07, 1.0 + calid * 0.01, 1.0 - calid * 0.08);
+  return clamp(s, 0.0, 1.0);
+}
+`;
 export const edgeMat = new THREE.ShaderMaterial({
   uniforms: { tN: { value: rtN.texture }, tC: { value: rtC.texture }, texel: { value: new THREE.Vector2(1, 1) }, pxw: { value: 0.1 }, wid: { value: 2 }, sub: { value: SS },
-    on: { value: 1 }, inkK: { value: INK.k }, inkG: { value: INK.g } },
+    on: { value: 1 }, ...GR },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `uniform sampler2D tN; uniform sampler2D tC; uniform vec2 texel; uniform float pxw; uniform float wid; uniform float sub;
 uniform float on; uniform float inkK; uniform float inkG;
+${GR_GLSL}
 varying vec2 vUv;
 vec4 S(vec2 uv){ vec4 v = texture2D(tN, uv); return v.w <= 0.0 ? vec4(0.0, 0.0, 1.0, 1e5) : v; }
 float edge(vec2 uv){
@@ -66,9 +83,9 @@ float edge(vec2 uv){
     vec2 o = dir * wid;
     vec4 q = S(uv + o * texel);
     float pred = c.w + (c.x * o.x + c.y * o.y) * pxw / nz;
-    if (q.w - pred > pxw * wid * 1.5 + 0.06) e = 1.0;
+    if (q.w - pred > pxw * wid * 1.5 + 0.06) e = fSil;
     vec4 h = S(uv + o * 0.5 * texel);
-    if (h.w < 1e4 && dot(c.xyz, h.xyz) < 0.6 && abs(h.w - c.w) < 3.0) e = max(e, 0.8);
+    if (h.w < 1e4 && dot(c.xyz, h.xyz) < plieg && abs(h.w - c.w) < 3.0) e = max(e, fPlieg);
   }
   return e;
 }
@@ -79,7 +96,7 @@ void main(){
     if (sub > 1.5) { vec2 t = texel * 0.5; e = 0.25 * (edge(vUv + vec2(-t.x, -t.y)) + edge(vUv + vec2(t.x, -t.y)) + edge(vUv + vec2(-t.x, t.y)) + edge(vUv + t)); }
     else e = edge(vUv);
   }
-  vec3 s = toS(texture2D(tC, vUv).rgb);
+  vec3 s = gradar(toS(texture2D(tC, vUv).rgb));
   gl_FragColor = vec4(mix(s, pow(s, vec3(inkG)) * inkK, e), 1.0);
 }`,
   depthTest: false, depthWrite: false,

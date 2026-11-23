@@ -7,13 +7,19 @@
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && node scripts/fragmento.mjs",
     "preview": "vite preview --port 5291 --strictPort",
-    "sitio": "npm run build && node scripts/sitio.mjs"
+    "sitio": "npm run build && node scripts/sitio.mjs",
+    "video": "node scripts/video.mjs",
+    "pisadas": "node scripts/pisadas.mjs",
+    "visor-web": "tsc --noEmit && node scripts/visor-web.mjs",
+    "sitio-visor": "npm run visor-web && node scripts/sitio-visor.mjs",
+    "publicar-visor": "node scripts/publicar-visor.mjs"
   },
   "dependencies": {
     "three": "0.160.0"
   },
   "devDependencies": {
     "@types/three": "^0.160.0",
+    "playwright-core": "1.64.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plugin-singlefile": "^2.3.4"

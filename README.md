@@ -43,11 +43,67 @@ Artifact, para probarlo antes de publicar.
 
 **Para republicar el Artifact**: `npm run build` y publicar `dist/iglesia.html` sobre la URL de arriba.
 
+**El visor en el sitio** (pieza sola, sin artículo): `npm run sitio-visor` lo deja en
+`nico/obra/piezas/iglesia-en-obra/index.html`, con noindex, junto a su `.md`. Se publica en
+`nicolasrivasabud.com/piezas/iglesia-en-obra/` cuando el `.md` tiene `publico: true` y se corre el `npm run deploy`
+del sitio. Su botón «Enlace» copia la dirección de la vista exacta (`?taller=dovela&t=19.6&cam=…`; las claves, en
+`src/visor/enlace.ts`); desde el Artifact, el enlace apunta a esa página.
+
+**Ponerla al día: `npm run publicar-visor`**, al cerrar cada bloque de trabajo (Nico lo dejó autorizado el 23-nov-2026).
+Arma el visor, arma el sitio y sube solo `piezas/iglesia-en-obra/`; si el sitio tenía o trae cualquier otro cambio
+(otro artículo con `publico: true`, un cambio del sitio), se detiene sin subir nada, porque eso lo publica Nico con su
+`npm run deploy`. Al final espera a que la página publicada sea la nueva (`scripts/publicar-visor.mjs`).
+
 **Para publicar en el sitio**: `npm run sitio` construye y deja la página en Life, en
 `nico/obra/piezas/iglesia/index.html`, junto a `iglesia.md` (la presentación, con la llave
 `publico: true` y `pieza: "index.html"`). Después, `cd ../../obra/website && npm run deploy`, que es
 la reja humana del sitio: lo que sube lo ve cualquiera. Cómo funciona el sitio, en
 `nico/obra/README.md`.
+
+**Para sacar video de la serie** (`serie/`): `npm run video -- e17` arma `serie.html`, lo dibuja cuadro a cuadro
+en un Chromium sin pantalla con la GPU del Mac y deja en `serie/salida/` (fuera de git) un `.mkv` sin pérdida por plano
+y el `.mp4` final para Instagram. `npm run video -- foto e17 acercamiento 90` deja un PNG de un cuadro, y
+`npm run video -- prueba` comprueba que el mismo cuadro sale con los mismos bytes. La iglesia de la serie terminada se mira con `npm run video -- foto maqueta plaza 0` (planos en `src/serie/episodios.ts`) y `npm run video -- vuelta`. Se detiene si la presión de memoria del sistema llega a crítica. Cómo funciona, en `serie/version-final.md` §8.
+
+**El visor de la serie** (`visor.html`): con `npm run dev`, en http://localhost:5290/visor.html. Muestra la iglesia
+de la serie de 1190 (la románica que se levanta) a 1500 (abre en 1500, terminada), con la línea de tiempo en años y los episodios de la biblia marcados (los lee de
+`serie/biblia.md` al abrir). Se reproduce y se salta de episodio en episodio. «Ver adentro» (C) pasa por la planta (un
+corte a 9 m) y la sección (un plano vertical del lado de la cámara: a lo largo de la nave si se mira desde el norte o el
+sur, de través si se mira desde el este o el oeste); lo cortado se rellena de un color plano. «Conversación» (V) abre una
+conversación de muestra en primer plano, Maestre Lope y Pero en 1446, con la cámara en perspectiva y subtítulos.
+«Render» (R) abre un panel para elegir cómo se ve: el sol (fuerza, color, rumbo y altura), el cielo y el relleno, las
+sombras, el contorno (ancho, tinta, siluetas y pliegues) y el color (exposición, contraste, saturación, calidez, fondo),
+con estilos de partida. Parte del aspecto que Nico eligió (`src/serie/apariencia.ts`, que también usa el video);
+«Original» vuelve a los valores de la web, que no cambia (la gradación de color solo corre si se prende). Lo movido queda
+en ese navegador, «Copiar» lo da como texto, y en el Artifact «Guardar» lo deja en su base de datos, colección `aspectos`
+(cada documento: `nombre`, `valores` con lo que difiere de la web, y `cuando`), que Claude lee con ArtifactData para
+fijarlo en `apariencia.ts`.
+
+**El taller** (T, o `?taller=<id>` en la dirección): un objeto solo, sin la iglesia alrededor, con su propio reloj y su
+pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cosas:
+
+- **Las partes de la maqueta.** Todo lo que arma `src/serie/iglesia.ts` y `villa.ts` está partido en elementos con
+  nombre (`S.elemento('nave/muro-sur', 'El muro sur de la nave')`): la cabecera, cada muro, la torre, cada capilla,
+  cada casa. Cada elemento es su propia malla (`S.malla()` devuelve un grupo) y el taller muestra uno solo, con sus
+  años. Para partir algo más fino, se abre otro elemento antes de construirlo y se vuelve al anterior después
+  (`const antes = S.elemento(id, nombre); …; S.elemento(antes)`). La vista normal queda igual (comparada píxel a píxel).
+- **Los objetos de detalle** (`src/objetos/`): una parte hecha de verdad, pieza por pieza, con su propio reloj en horas
+  de trabajo y sus pasos, cada uno con lo que enseña y su fuente o ⟨por verificar⟩. `muro.ts`: un muro de sillería con
+  su esquina, desde el replanteo y la zanja hasta el desmonte del andamio (fuentes en `serie/investigacion/el-muro.md`).
+  `ventana.ts`: un muro con su ventana, desde el alféizar: jambas con el derrame hacia adentro, dos cimbras, el arco de
+  siete dovelas con la clave al final y el abocinado de adentro, las esperas (abreviadas: el contador suma sus días),
+  la tracería en siete piezas, los hierros, el vidrio blanco y la red (fuentes en `serie/investigacion/la-ventana.md`). `dovela.ts`:
+  labrar una dovela de ese arco, de la montea a la pieza terminada (fuentes en `la-labra.md`). Para agregar uno: un archivo que
+  exporte un `Objeto` (`tipos.ts`) y sumarlo a `OBJETOS` en `src/objetos/index.ts`. Para iterarlo, abrir
+  http://localhost:5290/visor.html?taller=<id>: cada cambio recarga ahí mismo y el objeto se reproduce desde el comienzo.
+
+En el taller, «Ver adentro» corta los objetos de detalle por piezas enteras (quita las que quedan del otro lado del
+plano, como una maqueta desarmada) y las partes de la maqueta como en la vista normal, con lo cortado del color de cada
+pieza.
+
+**El visor en la web**, para mirarlo fuera del laptop: un Artifact privado de Nico (solo lo abre él o a quien él se lo
+comparta), https://claude.ai/artifact/ERedgwNDqAoR4kmvhdq3vZ. Para ponerlo al día: `npm run visor-web` y publicar
+`dist-visor/visor-serie.html` sobre esa URL (`dist-visor/prueba.html` es el mismo visor para abrir en local antes).
 
 **Para comprobar que un cambio no altera lo que no debía**: con la página servida, sacar las
 capturas de antes y de después y compararlas píxel a píxel.
@@ -65,6 +121,23 @@ abrirse con la GPU (el script ya lo hace). La página expone `window.__iglesia` 
 afuera: `set(t)`, `play(bool)`, `a(t)`, `snap()`, `view(x, y, z, zoom)`, `auto()`, `cut(bool)`,
 `edges(bool)`, `det(tau, play, 'sillar' | 'boveda')`, `ink(k, g)` y `state()`.
 
+**Para buscar caras que se pisan en el visor de la serie** (z-fighting: dos caras en el mismo plano que se alternan y
+tiritan al mover la cámara): `npm run pisadas`, con el visor servido. Dibuja cada toma dos veces cambiando solo cómo se
+reparte la profundidad; lo que cambia, tirita. Cuenta los píxeles por toma y deja las imágenes con lo que tirita en rojo
+en `serie/salida/pisadas/`. Unos pocos píxeles son ruido; cientos en un lugar, una pisada. Cómo se evitan:
+
+- **El orden por pieza.** Cada pieza trae su número (`aPieza`, del `Builder`), y en la serie dos caras de piezas
+  distintas que caen en el mismo plano quedan siempre en el mismo orden (`uSesgo` y `sesgo()` en
+  `src/motor/material.ts`): gana siempre la misma y no tirita. La web no lo usa.
+- **Al construir:** lo que va sobre una superficie, al menos un centímetro afuera; piezas apiladas o seguidas, un
+  milímetro montadas, nunca con una rendija (una rendija de milímetros deja ver el fondo a destellos al mover la cámara;
+  `muro`, `bloque`); una figura con agujeros, solo si los agujeros no tocan el borde (si no, un solo
+  contorno: con el agujero tocando el borde la triangulación sale con triángulos que se pisan, como pasaba en los
+  formeros); nada recto metido en la ondulación de la teja (5 cm), que asoma a trozos entre las canales; el alero, por encima de la coronación del
+  muro (si no, el muro atraviesa la teja); los tejados de casas vecinas no se montan; nada de triángulos enormes casi pegados a otra superficie (pierden precisión de profundidad).
+- **En perspectiva** (la conversación), el plano cercano sigue a la distancia de lo mirado, y los cortes del visor, al
+  llegar a su lugar, se quedan quietos.
+
 ## Archivos
 
 ```
@@ -78,7 +151,7 @@ src/
   motor/
     render.ts         renderer, luces y sombras, y el contorno de tinta (pasada de normales y composición)
     material.ts       el sombreador común: tiempos por vértice, tipos de superficie, cortes; Kind, Mode y Cut
-    geometria.ts      Builder (la malla con sus atributos), cajas, vigas, arcos y mallas sueltas
+    geometria.ts      Builder (la malla con sus atributos, partida en elementos si se pide), cajas, vigas, arcos y mallas sueltas
     util.ts           vectores, interpolación y el azar con semilla
   obra/               la iglesia y su entorno, una parte por archivo; index.ts las arma en orden
     calendario.ts     las horas de la obra: muros, torre, bóvedas, etapas y vista en corte
@@ -86,7 +159,9 @@ src/
     escena.ts         lo que comparten las partes mientras se construye (la malla, el humo, los cimientos)
     armadura.ts       la armadura de par y nudillo de un tramo de la nave y la teja canal y cobija (la usan la obra y el detalle)
     terreno, pueblo, obrador, muros, contrafuertes, tejado, bovedas, torre, andamios, cimientos, final, pasto
-  gente/persona.ts    la gente: malla con esqueleto, herramientas y pose()
+  gente/persona.ts    la gente de la web: malla con esqueleto, herramientas y pose()
+  gente/personaje.ts  los personajes de la serie: altura real, cabeza de 1/5,5, cara de dibujo con gestos, posar() y gesto()
+  gente/personajes.ts el aspecto de cada personaje de la biblia (color, sombrero, ropa, edad)
   gente/acciones.ts   lo que la gente de los detalles repite: aparecer, martillar, recibir, esperar, caminar
   vida/               lo que se mueve en la obra: trabajadores de cada etapa, grúa, carretas, humo y gallinas
   cerca/
@@ -97,7 +172,38 @@ src/
     boveda.ts         el detalle de la bóveda
     tejado.ts         el detalle del tejado
     utileria.ts       lo que comparten (espuerta, cascote)
-scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación
+  serie/              el video de la serie (entra por serie.html; no se publica)
+    main.ts           arma la misma escena que la web y dibuja el cuadro que se le pide
+    tinta.ts          las pasadas al doble, el contorno medido en perspectiva y la reducción a 1080×1920
+    apariencia.ts     el aspecto que Nico eligió en el visor (luz, sombra, contorno), para el visor y el video
+    camara.ts         la cámara en perspectiva, la lente que sigue al ancho de cuadro y el acercamiento
+    episodios.ts      cada episodio como lista de planos, en función del segundo del plano; también las fotos de la maqueta
+    iglesia.ts        la iglesia de la serie con su plan de obra en años: la vieja, la traza, los cimientos, la cabecera,
+                      la nave y la parada, los arbotantes, el tejado, las bóvedas, la torre, las portadas y lo de adentro
+                      (presbiterio, retablo mayor, rejas, sepulcro de doña Inés, sepulturas, pila y púlpito)
+    adorno.ts         las piezas de detalle: tracería, rosetón, pináculos con ganchos, gárgolas, bolas, canecillos,
+                      el tejado de teja curva con canal y cobija en la geometría, y el nido de cigüeñas
+    villa.ts          la villa: la plaza con soportales, las casas, el rollo, la fuente, el mercado, el atrio con su
+                      cementerio, el olmo, el crucero y el campo
+    gente.ts          los personajes de la biblia en sus años y los vecinos, en la maqueta
+  visor/              el visor de la serie (entra por visor.html): la línea de tiempo y los episodios leídos de la biblia
+    conversacion.ts   la conversación de muestra: la boca por letras, parpadeos, ademanes, los planos y el paisaje de lejos
+    perspectiva.ts    dibujar con cámara en perspectiva en el visor, con el contorno medido como el del video
+    ajustes.ts        el panel «Render»: la luz, la sombra, el contorno y el color, con estilos y lo guardado
+    taller.ts         el taller: un objeto o una parte de la maqueta, solo, con su propio reloj, sus pasos y su sección
+    enlace.ts         el enlace a una vista: qué se mira, en qué momento, con qué cámara y corte; y abrirlo
+  objetos/            los objetos de detalle del taller: tipos.ts (Objeto y Paso), index.ts (la lista) y uno por archivo
+    muro.ts           un muro de sillería de cerca: replanteo, zanja, cimiento con relejes, zócalo, hiladas de tres hojas
+                      con tizones, esquina trabada, andamio en mechinales y desmonte
+    ventana.ts        un muro con su ventana: alféizar en tres piezas, jambas con derrame, cimbras, arco de siete dovelas y
+                      arco abocinado, esperas, tracería en siete piezas, hierros, vidrio blanco y red
+    dovela.ts         labrar una dovela: la montea, la plantilla, el cajeado, el marcado y el corte, con regla, cercha y baivel
+serie.html            la página del video
+visor.html            el visor de la serie
+scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación, video.mjs (el video),
+                      pisadas.mjs (las caras que se pisan en el visor), visor-web.mjs (el visor en un solo HTML) y
+                      sitio-visor.mjs (el visor como pieza del sitio) y publicar-visor.mjs (sube solo esa pieza)
+serie/                la serie de videos para Instagram (en diseño): biblia, investigación y la versión final; su README
 ```
 
 ## Cómo funciona

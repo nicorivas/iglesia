@@ -42,7 +42,7 @@ export interface TiemposArmadura {
   hilera(): number; par(x: number, s: number): number; nudillo(x: number): number; tabla(f: number, s: number): number;
   teja(f: number, s: number, col: number, cobija: boolean): number; alero(s: number): number; cumbrera(): number;
 }
-export interface OpcionesArmadura { cut: number; mode?: number; seed: number; tejas: 'dibujo' | 'piezas' }
+export interface OpcionesArmadura { cut: number; mode?: number; seed: number; tejas: 'dibujo' | 'piezas' | 'ninguna' }   // 'ninguna': la serie pone su propia teja (src/serie/adorno.ts)
 
 export function armaduraTramo(B: Builder, xa: number, xb: number, T: TiemposArmadura, X: OpcionesArmadura) {
   const R = rngOf(X.seed), mode = X.mode ?? 0, xc = (xa + xb) / 2;
@@ -72,9 +72,9 @@ export function armaduraTramo(B: Builder, xa: number, xb: number, T: TiemposArma
   const tejas = X.tejas === 'piezas';
   for (const s of [1, -1]) {
     const e = roofP(s, 0);
-    beam(B, new V3(xb, e.y - 0.07, s * (ALERO_Z + 0.04)), new V3(xa, e.y - 0.07, s * (ALERO_Z + 0.04)), 0.16, 0.2, { _c: jitR(R, TILE_D, 0.03), t0: T.alero(s), cut: X.cut, mode });
+    if (X.tejas !== 'ninguna') beam(B, new V3(xb, e.y - 0.07, s * (ALERO_Z + 0.04)), new V3(xa, e.y - 0.07, s * (ALERO_Z + 0.04)), 0.16, 0.2, { _c: jitR(R, TILE_D, 0.03), t0: T.alero(s), cut: X.cut, mode });
     if (tejas) tejasFaldon(B, s, xa, xb, R, (f, col, cobija) => T.teja(f, s, col, cobija), { cut: X.cut, mode });
-    else for (let r = 0; r < 9; r++) {
+    else if (X.tejas === 'dibujo') for (let r = 0; r < 9; r++) {
       const a = roofP(s, r / 9), b = roofP(s, (r + 1) / 9), up = 0.07;            // el dibujo, a media altura de las tejas
       S_quad(B, new V3(xa, a.y + up, a.z), new V3(xb, a.y + up, a.z), new V3(xb, b.y + up, b.z), new V3(xa, b.y + up, b.z),
         { _c: jitR(R, TILE, 0.03), kind: Kind.Teja, t0: T.teja((r + 0.5) / 9, s, 0, false), cut: X.cut, mode, pivot: new V3(xc, a.y, a.z) });

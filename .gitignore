@@ -1,2 +1,5 @@
 node_modules/
 dist/
+dist-serie/
+serie/salida/
+dist-visor/

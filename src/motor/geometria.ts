@@ -22,11 +22,33 @@ export function col(hex, jitter) {
 }
 export class Builder {
   P: number[]; N: number[]; C: number[]; K: number[]; T: number[]; V: number[]; X: number[]; M: number[]; L: number[]; Z: number[]; B: number[] = [];
+  // el número de cada pieza (cambia cuando cambia el punto de apoyo o el año): la serie lo usa para ordenar en
+  // profundidad, de forma fija, dos caras de piezas distintas que caen en el mismo plano (ver material.ts, uSesgo)
+  Q: number[] = []; private pieza = 0; private ultima = '';
+  // Los elementos (solo la serie): partes con nombre de lo que se construye —la cabecera, la torre, una casa—, cada una
+  // con su propia malla, para mirarla sola. Lo que se agrega va al elemento abierto; sin abrir ninguno, todo queda en una
+  // sola malla, como en la web. Cambiar de elemento solo cambia los arreglos donde se escribe.
+  private partes = new Map<string, Arreglos>(); private abierto = ''; private nombres = new Map<string, string>();
   constructor() { this.P = []; this.N = []; this.C = []; this.K = []; this.T = []; this.V = []; this.X = []; this.M = []; this.L = []; this.Z = []; }
+  private arreglos(): Arreglos { const { P, N, C, K, T, V, X, M, L, Z, B, Q } = this; return { P, N, C, K, T, V, X, M, L, Z, B, Q }; }
+  private cargar(a: Arreglos) { Object.assign(this, a); }
+  // abre el elemento id (lo crea si no existe) y devuelve el que estaba abierto, para volver a él; '' es el resto
+  elemento(id = '', nombre?: string): string {
+    if (nombre) this.nombres.set(id, nombre);
+    const antes = this.abierto;
+    if (id === antes) return antes;
+    this.partes.set(antes, this.arreglos());
+    this.cargar(this.partes.get(id) ?? { P: [], N: [], C: [], K: [], T: [], V: [], X: [], M: [], L: [], Z: [], B: [], Q: [] });
+    this.abierto = id;
+    return antes;
+  }
   push(p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, o: Pieza, pv: THREE.Vector3, lc = ZERO3, sz = ZERO3) {
     this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.C.push(c.r, c.g, c.b);
     this.K.push(o.kind ?? 0); this.T.push(o.t0 ?? -1e4, o.t1 ?? 1e4); this.V.push(pv.x, pv.y, pv.z); this.X.push(o.cut ?? 0);
     this.M.push(o.mode ?? 0); this.L.push(lc.x, lc.y, lc.z); this.Z.push(sz.x, sz.y, sz.z); this.B.push(o.bone ?? -1);
+    const k = pv.x + ',' + pv.y + ',' + pv.z + ',' + (o.t0 ?? 0);
+    if (k !== this.ultima) { this.ultima = k; this.pieza++; }
+    this.Q.push(this.pieza);
   }
   add(geom: THREE.BufferGeometry, m: THREE.Matrix4, o: Pieza = {}) {
     const g = geom.index ? geom.toNonIndexed() : geom;
@@ -58,7 +80,7 @@ export class Builder {
     const g = new THREE.BufferGeometry(); const f = (a, n) => new THREE.Float32BufferAttribute(a, n);
     g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('color', f(this.C, 3));
     g.setAttribute('aKind', f(this.K, 1)); g.setAttribute('aT', f(this.T, 2)); g.setAttribute('aPivot', f(this.V, 3)); g.setAttribute('aCut', f(this.X, 1));
-    g.setAttribute('aMode', f(this.M, 1)); g.setAttribute('aLocal', f(this.L, 3)); g.setAttribute('aSize', f(this.Z, 3));
+    g.setAttribute('aMode', f(this.M, 1)); g.setAttribute('aLocal', f(this.L, 3)); g.setAttribute('aSize', f(this.Z, 3)); g.setAttribute('aPieza', f(this.Q, 1));
     if (this.B.some((v) => v >= 0)) {           // gente: cada vértice entero a un solo hueso
       const n = this.B.length, si = new Float32Array(n * 4), sw = new Float32Array(n * 4);
       this.B.forEach((v, i) => { si[i * 4] = Math.max(0, v); sw[i * 4] = 1; });
@@ -71,7 +93,28 @@ export class Builder {
     m.customDepthMaterial = depthMat; m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false;
     return m;
   }
+  // Con elementos, un grupo con una malla por elemento: cada una lleva en userData su id, su nombre, entre qué tiempos
+  // aparecen sus piezas (desde la primera hasta la última) y su caja. Sin elementos, la malla única de siempre.
+  malla(shadow = true): THREE.Object3D {
+    if (!this.partes.size) return this.mesh(shadow);
+    this.partes.set(this.abierto, this.arreglos());
+    const g = new THREE.Group();
+    for (const [id, a] of this.partes) {
+      if (!a.P.length) continue;
+      this.cargar(a);
+      const m = this.mesh(shadow);
+      let desde = Infinity, hasta = -Infinity;
+      for (let i = 0; i < a.T.length; i += 2) if (a.T[i] > -1e3) { desde = Math.min(desde, a.T[i]); hasta = Math.max(hasta, a.T[i]); }
+      m.geometry.computeBoundingBox();
+      m.name = id || 'resto';
+      m.userData = { elemento: id, nombre: this.nombres.get(id) ?? id, desde: isFinite(desde) ? desde : null, hasta: isFinite(hasta) ? hasta : null, caja: m.geometry.boundingBox!.clone() };
+      g.add(m);
+    }
+    this.cargar(this.partes.get(this.abierto)!);
+    return g;
+  }
 }
+type Arreglos = { P: number[]; N: number[]; C: number[]; K: number[]; T: number[]; V: number[]; X: number[]; M: number[]; L: number[]; Z: number[]; B: number[]; Q: number[] };
 
 // ---------- ayudas ----------
 export const Mx = (x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) =>
