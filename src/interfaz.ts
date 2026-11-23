@@ -18,14 +18,14 @@ export const $ = (id: string) => document.getElementById(id) as HTMLElement;
 // Cada rótulo se abre cuando su pieza empieza y a los pocos segundos se recoge en un punto, para no tapar la obra;
 // al pasar el puntero (o tocar) por el punto se vuelve a abrir. En un detalle van con su tiempo y no se recogen.
 interface Lab { el: HTMLElement; chip: HTMLElement; stem: HTMLElement; p: InstanceType<typeof V3> | null; get: (() => InstanceType<typeof V3>) | null;
-  t0: number; t1: number; on: boolean; min: boolean; peek: boolean; extra: number; x?: number; y?: number; d?: Detalle }
+  t0: number; t1: number; on: boolean; min: boolean; peek: boolean; extra: number; dx: number; x?: number; y?: number; d?: Detalle }
 let labWrap: HTMLElement, LAB: Lab[] = [], DLAB: Lab[] = [];
 function makeLab(txt: string, p: number[] | (() => InstanceType<typeof V3>), t0: number, t1: number): Lab {
   const el = document.createElement('div'); el.className = 'lab';
   el.innerHTML = '<span class="chip"></span><i class="stem"></i><b class="dot" tabindex="-1"></b>';
   el.firstChild.textContent = txt; labWrap.appendChild(el);
   const L: Lab = { el, chip: el.querySelector('.chip'), stem: el.querySelector('.stem'), p: typeof p === 'function' ? null : new V3(p[0], p[1], p[2]),
-    get: typeof p === 'function' ? p : null, t0, t1, on: false, min: false, peek: false, extra: 0 };
+    get: typeof p === 'function' ? p : null, t0, t1, on: false, min: false, peek: false, extra: 0, dx: 0 };
   const dot = el.querySelector('.dot');
   dot.addEventListener('pointerenter', () => { L.peek = true; });
   dot.addEventListener('pointerleave', () => { L.peek = false; });
@@ -46,20 +46,45 @@ export function updLabels(t: number) {
     L.el.style.left = L.x.toFixed(1) + 'px'; L.el.style.top = L.y.toFixed(1) + 'px';
     if (!min) vis.push(L);
   }
-  // si dos rótulos abiertos se tapan, el de más arriba alarga su palito
-  vis.sort((p, q) => q.y - p.y);
-  const placed = [];
-  for (const L of vis) {
-    const cw = L.chip.offsetWidth, chh = L.chip.offsetHeight;
-    let extra = 0;
-    for (let k = 0; k < 8; k++) {
-      const r = { l: L.x - cw / 2, r: L.x + cw / 2, b: L.y - 29 - extra, t: L.y - 29 - extra - chh };
-      const hit = placed.find(P => r.l < P.r + 4 && r.r > P.l - 4 && r.t < P.b + 4 && r.b > P.t - 4);
-      if (!hit) { placed.push(r); break; }
-      extra += r.b - hit.t + 6;
-    }
-    if (extra !== L.extra) { L.extra = extra; L.stem.style.height = (22 + extra) + 'px'; }
+  colocar(vis, w, h);
+}
+
+// Dónde va la ficha de cada rótulo abierto: encima de su punto, corrida a un lado o más arriba (el palito se alarga).
+// Busca el lugar que no tape otra ficha, ni el palito o el punto de otro rótulo, ni la ficha de la etapa o el título,
+// y que no se salga de la pantalla. Se colocan de abajo hacia arriba, y cada uno se queda donde estaba si sigue libre,
+// para que no salten mientras gira la cámara.
+type Caja = { l: number; r: number; t: number; b: number };
+const tapa = (A: Caja, B: Caja, m = 0) => A.l < B.r + m && A.r > B.l - m && A.t < B.b + m && A.b > B.t - m;
+const PASOS_X = [0, -0.5, 0.5, -1, 1];
+function colocar(vis: Lab[], w: number, h: number) {
+  const base = labWrap.getBoundingClientRect(), fijas: Caja[] = [];
+  for (const id of ['card', 'top', 'cutnote']) {
+    const el = $(id); if (!el || el.hidden) continue;
+    const kids = id === 'top' ? Array.from(el.children) as HTMLElement[] : [el];
+    for (const k of kids) { const r = k.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(k).display !== 'none') fijas.push({ l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top }); }
   }
+  vis.sort((p, q) => q.y - p.y);
+  const puntos: Caja[] = vis.map((L) => ({ l: L.x - 7, r: L.x + 7, t: L.y - 12, b: L.y + 2 }));
+  const fichas: Caja[] = [], palos: Caja[] = [];
+  vis.forEach((L, i) => {
+    const cw = L.chip.offsetWidth, chh = L.chip.offsetHeight, lim = Math.max(0, cw / 2 - 16);
+    let best = { dx: 0, extra: 0, r: null as Caja, palo: null as Caja }, bestS = Infinity;
+    for (const f of PASOS_X) for (let extra = 0; extra <= 168; extra += 8) {
+      const dx = Math.round(f * lim), r = { l: L.x + dx - cw / 2, r: L.x + dx + cw / 2, b: L.y - 29 - extra, t: L.y - 29 - extra - chh };
+      const palo = { l: L.x - 1, r: L.x + 1, t: r.b, b: L.y - 10 };
+      let s = extra + Math.abs(f) * 14;
+      for (const P of fichas) { if (tapa(r, P, 4)) s += 1000; if (tapa(palo, P, 2)) s += 600; }
+      for (const P of palos) if (tapa(r, P, 3)) s += 400;
+      for (const P of fijas) { if (tapa(r, P, 4)) s += 500; if (tapa(palo, P)) s += 200; }
+      puntos.forEach((P, k) => { if (k !== i && tapa(r, P, 2)) s += 300; });
+      s += 8 * (Math.max(0, 6 - r.l) + Math.max(0, r.r - (w - 6)) + Math.max(0, 6 - r.t));
+      if (dx === L.dx && extra === L.extra) s -= 12;
+      if (s < bestS) { bestS = s; best = { dx, extra, r, palo }; }
+    }
+    fichas.push(best.r); palos.push(best.palo);
+    if (best.extra !== L.extra) { L.extra = best.extra; L.stem.style.height = (22 + best.extra) + 'px'; }
+    if (best.dx !== L.dx) { L.dx = best.dx; L.chip.style.transform = best.dx ? `translateX(${best.dx}px)` : ''; }
+  });
 }
 
 // ---------- controles ----------

@@ -120,7 +120,7 @@ export const PASOS_BOVEDA: TextoPaso[] = [
 export const PASOS_TEJADO: TextoPaso[] = [
   { id: 'solera', n: 'La solera', txt: 'Arriba de los muros, en la coronación, se empotran tacos de madera cada vara, unos 84 cm, enrasados con la piedra. Encima se clava la solera, una viga de un pie de ancho.' },
   { id: 'tirantes', n: 'Tirantes y estribos', txt: 'Los tirantes cruzan la nave de muro a muro, de a dos y cada pocos metros. Atan los muros para que el peso del tejado no los abra, y pasan por encima de donde después irán las bóvedas. A lo largo de cada muro corre el estribo, encajado en los tirantes: ahí apoyarán los pares.' },
-  { id: 'subir', n: 'Subir la madera', txt: 'Abajo, los pares se cortan todos iguales, trazados con el cartabón. Suben con un cabrestante, un tambor que los hombres hacen girar y que enrolla la soga, y una polea. Aquí la polea cuelga de una cabria sobre los tirantes.' },
+  { id: 'subir', n: 'Subir la madera', txt: 'Abajo, los pares se cortan todos iguales, trazados con el cartabón. Suben con un cabrestante, un tambor que los hombres hacen girar y que enrolla la soga, y una polea. Aquí el cabrestante va arriba, en un tablado sobre los tirantes, y la polea cuelga de una cabria.' },
   { id: 'pares', n: 'Los pares', txt: 'Primero la hilera, en la cumbrera. Después, uno tras otro, los pares: parejas de maderos enfrentados, separados por el doble de su grueso, más o menos un palmo y medio. Cada par se clava abajo al estribo y arriba a la hilera.' },
   { id: 'nudillos', n: 'El nudillo', txt: 'A dos tercios de su largo, un madero horizontal traba cada pareja: el nudillo. Mide más o menos un tercio del ancho de la nave. Es la armadura de par y nudillo, la más común en Castilla. Para mirarla por dentro, la cortamos por la mitad.' },
   { id: 'tablas', n: 'Las tablas', txt: 'Sobre los pares se clavan tablas en horizontal. Reciben la teja, y con ellas la armadura ya no se descuadra de lado.' },
@@ -136,8 +136,8 @@ export const PASOS_TEJADO: TextoPaso[] = [
 // del XV abovedada en piedra, así que la de la maqueta junta la carpintería castellana documentada (par y nudillo,
 // tirantes, estribos, clavos) con el problema de las bóvedas, documentado en Francia y Valencia (los tirantes pasan
 // por encima). Sin fuente y dichos con cuidado: cada cuánto iban los tirantes (3 m es un caso valenciano), los 45° (lo
-// normal según López de Arenas; los casos medidos tienen 30° y 45°), la cabria con la polea sobre los tirantes (la
-// polea y el cabrestante sí están, en un capitel de Santa María la Real de Nieva), cómo subían las tejas y el barro,
+// normal según López de Arenas; los casos medidos tienen 30° y 45°), la cabria con la polea sobre los tirantes y el
+// cabrestante arriba, en un tablado (la polea y el cabrestante sí están, en un capitel de Santa María la Real de Nieva), cómo subían las tejas y el barro,
 // y si se tejaba del alero a la cumbrera (el dibujo lo hace así; ningún texto lo afirma). Ojo: la grúa de rueda del
 // detalle del sillar está documentada en Europa y en Aragón (Tardienta, hacia 1449), no en Castilla.
 export const FUENTES: Record<string, { ref: string; url?: string }> = {

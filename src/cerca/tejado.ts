@@ -3,7 +3,7 @@ import { Detalle, Rotulo } from './detalle';
 import { guion } from './guion';
 import { basketGeo } from './utileria';
 import { aparece, espera, martilla, recibe } from '../gente/acciones';
-import { makePerson, pose, torsoDe } from '../gente/persona';
+import { makePerson, mano, pose, torsoDe } from '../gente/persona';
 import { Builder, beam, box, cached, meshOf, segMesh, segTo } from '../motor/geometria';
 import { Cut, Kind, Mode, U, depthMat, mat } from '../motor/material';
 import { dynamic } from '../motor/render';
@@ -20,11 +20,11 @@ export function construirTejadoDetalle(): Detalle {
 // El tercer tramo de la nave, desde los tacos de la coronación hasta la cumbrera. Mientras dura, el tramo de la obra
 // se esconde (uHide = 2) y lo reemplaza esta copia, armada con el mismo generador y la misma semilla pero con el
 // reloj del detalle; la obra sigue avanzando despacio por detrás. Al volver, el tramo ya está tejado en la obra.
-const { xa: XA, xb: XB, j: J } = TRAMO_DET, DUR = 48;
+const { xa: XA, xb: XB, j: J } = TRAMO_DET, DUR = 50;
 const OB = tiemposTramo(J);
 const D_T0 = OB.taco(XB, 1) - 0.1, D_T1 = OB.cumbrera() + 0.2;
 // las fases, una por paso de la ficha (los textos, en PASOS_TEJADO)
-const G = guion({ solera: 0, tirantes: 5.5, subir: 10.5, pares: 15, nudillos: 24.5, tablas: 29, tejas: 33.5, tramo: 43.5 }, DUR), { T } = G;
+const G = guion({ solera: 0, tirantes: 5.5, subir: 10.5, pares: 17, nudillos: 26.5, tablas: 31, tejas: 35.5, tramo: 45.5 }, DUR), { T } = G;
 const desde = (x: number) => (XB - x) / (XB - XA);          // 0 en el extremo de la cabecera, 1 en el de los pies
 
 // --- la copia del tramo: mismas piezas y colores que la obra, con las horas del detalle ---
@@ -58,7 +58,30 @@ const cabria = meshOf(cached('cabria', (b) => {
   b.add(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, CAB.y - 0.2, 0), { color: 0x6c7076 });
 }));
 tdG.add(cabria);
-const sogaA = segMesh(false, 0.04), sogaB = segMesh(false, 0.04); tdG.add(sogaA, sogaB);
+// --- el cabrestante: arriba, en un tablado tendido entre dos pares de tirantes, al poniente de la cabria; dos hombres lo hacen girar empujando
+// las barras, y la soga va del tambor a una polea de reenvío al pie de la cabria y de ahí sube a la polea ---
+const CAP = W(-1.75, TOP + 0.05, 2.4), GUIA = W(-0.3, TOP + 0.22, 0.3), BARRA_Y = 1.2, R_HOMBRE = 0.92;
+const tablado = meshOf(cached('tablado-cabrestante', (b) => {
+  for (let k = 0; k < 9; k++) { const z = CAP.z - 1.1 + 0.245 * k; box(b, -3.45, TOP, z, -0.15, TOP + 0.05, z + 0.235, { color: k % 3 ? WOOD : WOOD2, kind: Kind.Madera }); }
+  const o = { color: WOOD2, kind: Kind.Madera };                                   // el marco que sujeta el pie del tambor
+  box(b, CAP.x - 0.45, TOP + 0.05, CAP.z - 0.45, CAP.x + 0.45, TOP + 0.2, CAP.z - 0.33, o);
+  box(b, CAP.x - 0.45, TOP + 0.05, CAP.z + 0.33, CAP.x + 0.45, TOP + 0.2, CAP.z + 0.45, o);
+  box(b, CAP.x - 0.45, TOP + 0.05, CAP.z - 0.33, CAP.x - 0.33, TOP + 0.2, CAP.z + 0.33, o);
+  box(b, CAP.x + 0.33, TOP + 0.05, CAP.z - 0.33, CAP.x + 0.45, TOP + 0.2, CAP.z + 0.33, o);
+  b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 10), new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(GUIA.x, GUIA.y, GUIA.z), { color: 0x6c7076 });
+  box(b, GUIA.x - 0.06, TOP, GUIA.z - 0.14, GUIA.x + 0.06, GUIA.y - 0.06, GUIA.z + 0.14, o);
+}));
+tdG.add(tablado);
+const cabrestante = meshOf(cached('cabrestante', (b) => {                           // lo que gira: tambor, soga enrollada y barras
+  const o = { color: WOOD2, kind: Kind.Madera };
+  b.add(new THREE.CylinderGeometry(0.22, 0.24, 1.25, 12), new THREE.Matrix4().setPosition(0, 0.62, 0), o);
+  b.add(new THREE.CylinderGeometry(0.255, 0.255, 0.34, 12), new THREE.Matrix4().setPosition(0, 0.42, 0), { color: 0xb89a66 });
+  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12), new THREE.Matrix4().setPosition(0, 1.28, 0), o);
+  box(b, -1.08, BARRA_Y - 0.05, -0.05, 1.08, BARRA_Y + 0.05, 0.05, { color: WOOD, kind: Kind.Madera });
+  box(b, -0.05, BARRA_Y + 0.06, -1.08, 0.05, BARRA_Y + 0.16, 1.08, { color: WOOD, kind: Kind.Madera });
+}));
+cabrestante.position.copy(CAP); tdG.add(cabrestante);
+const sogaA = segMesh(false, 0.04), sogaB = segMesh(false, 0.04), sogaC = segMesh(false, 0.04); tdG.add(sogaA, sogaB, sogaC);
 // los pares que ya subieron, todos iguales, y el que va subiendo
 const PAR_G = cached('par-suelto', (b) => box(b, -4, -0.1, -0.055, 4, 0.1, 0.055, { color: WOOD, kind: Kind.Madera }));
 const PILA = Array.from({ length: 6 }, (_, i) => {
@@ -66,6 +89,11 @@ const PILA = Array.from({ length: 6 }, (_, i) => {
   return { m, t0: T('subir', 0.2 + 0.12 * i), usa: T('pares', 0.8 + 1.1 * i) };
 });
 const izado = meshOf(PAR_G); tdG.add(izado);
+const Q_DERECHO = new THREE.Quaternion().setFromAxisAngle(W(0, 0, 1), Math.PI / 2);   // colgado de una punta
+const Q_LARGO = new THREE.Quaternion().setFromAxisAngle(W(0, 1, 0), Math.PI / 2);     // tendido a lo largo de los tirantes
+const Q_PILA = new THREE.Quaternion();                                                // atravesado, como los de la pila
+// mientras empujan el cabrestante, el martillo va al cinto
+const herramienta = (g: THREE.Object3D, v: boolean) => { const h = mano(g).children[0]; if (h) h.visible = v; };
 const ENCIMA = W(1.4, TOP + 0.1 + 0.6, -0.93);             // donde queda, arriba de la pila
 
 // --- la gente: cuatro carpinteros (también tejan: el contrato los obliga a dejarlo «tejado con su barro») y un peón ---
@@ -87,23 +115,36 @@ function updTejado(tau: number, a: number) {
   // la cabria y la soga: desde que suben los pares hasta que empiezan las tablas
   const cs = aparece(tau, T('subir'), T('tablas'));
   cabria.visible = cs > 0.002; cabria.scale.set(1, cs, 1); cabria.position.y = TOP * (1 - cs);
+  tablado.visible = cabria.visible; tablado.scale.set(1, cs, 1); tablado.position.y = TOP * (1 - cs);
+  cabrestante.visible = cabria.visible; cabrestante.scale.set(1, cs, 1); cabrestante.position.y = CAP.y * cs + TOP * (1 - cs);
   // el par que sube entre los tirantes, gira sobre la pila y baja a su lugar
-  const u = sm(seg(tau, T('subir', 0.6), T('subir', 3.0))), gira = sm(seg(tau, T('subir', 3.1), T('subir', 3.9))), baja = sm(seg(tau, T('subir', 3.9), T('subir', 4.4)));
-  const alto = W(0, CAB.y - 1.3, 0), pos = W(0, 10.5, 0).lerp(alto, u).lerp(ENCIMA, baja);
+  // el par que sube colgado de una punta, derecho, por entre los dos tirantes; arriba lo tumban a lo largo de los
+  // tirantes, lo giran sobre la pila y lo bajan a su lugar
+  const iz = seg(tau, T('subir', 0.6), T('subir', 4.4)), u = sm(iz), tumba = sm(seg(tau, T('subir', 4.4), T('subir', 5.0)));
+  const gira = sm(seg(tau, T('subir', 5.0), T('subir', 5.6))), baja = sm(seg(tau, T('subir', 5.6), T('subir', 6.1)));
+  const alto = W(0, CAB.y - 1.3, 0), pos = W(0, 3.3, 0).lerp(W(0, CAB.y - 1.1 - 4, 0), u).lerp(alto, tumba).lerp(ENCIMA, baja);
+  // el cabrestante da vuelta y cuarto mientras sube el par (arranca y para de a poco)
+  const giro = 2.5 * Math.PI * u;
+  cabrestante.rotation.y = giro;
   izado.visible = tau >= T('subir', 0.6) && tau < PILA[5].usa + 1.1;
-  izado.position.copy(pos); izado.rotation.set(0, Math.PI / 2 * (1 - gira), 0);
-  const colgado = tau >= T('subir', 0.6) && tau < T('subir', 4.0);
-  sogaA.visible = sogaB.visible = cabria.visible;
+  izado.position.copy(pos);
+  izado.quaternion.copy(Q_DERECHO).slerp(Q_LARGO, tumba).slerp(Q_PILA, gira);
+  const colgado = tau >= T('subir', 0.6) && tau < T('subir', 5.6);
+  const amarre = colgado ? izado.localToWorld(W(4 * (1 - tumba), 0.1, 0)) : null;     // la soga va a la punta y, al tumbarlo, al medio
+  sogaA.visible = sogaB.visible = sogaC.visible = cabria.visible;
   if (cabria.visible) {
-    const polea = W(0, (CAB.y - 0.2) * cs + TOP * (1 - cs), 0);
-    segTo(sogaA, W(0.08, 8, 0), polea.clone().add(W(0.08, 0, 0)));                  // baja al cabrestante
-    if (colgado) segTo(sogaB, pos.clone().add(W(-0.08, 0.1, 0)), polea.clone().add(W(-0.08, 0, 0)));
-    else segTo(sogaB, W(-0.08, polea.y - 1.2, 0), polea.clone().add(W(-0.08, 0, 0)));
+    const polea = W(0, (CAB.y - 0.2) * cs + TOP * (1 - cs), 0), guia = GUIA.clone().setY(GUIA.y * cs + TOP * (1 - cs));
+    const tambor = cabrestante.position.clone().add(W(0, 0.42 * cs, 0)), haciaGuia = guia.clone().sub(tambor).setY(0).normalize();
+    segTo(sogaA, tambor.addScaledVector(haciaGuia, 0.26), guia.clone().add(W(0, 0.1, 0)));         // del tambor a la de reenvío
+    segTo(sogaC, guia.clone().add(W(0, 0.1, 0)), polea.clone().add(W(0, 0, 0.16)));                 // de ahí sube a la polea
+    if (colgado) segTo(sogaB, amarre, polea.clone().add(W(0, 0, -0.16)));                          // y baja al par
+    else segTo(sogaB, W(0, polea.y - 1.2, -0.16), polea.clone().add(W(0, 0, -0.16)));
   }
   for (const p of PILA) { const s = aparece(tau, p.t0, p.usa); p.m.visible = s > 0.002; p.m.scale.set(1, s, s); }
 
   // --- los carpinteros, fase por fase ---
   const [c0, c1, c2, c3] = CARP;
+  for (const g of CARP) herramienta(g, true);
   const ff = frente(tau, T('pares', 0.6), 7.2), xf = XB - 6 * ff;             // por dónde van los pares
   const fn = frente(tau, T('nudillos', 0.3), 3.4), xn = XB - 6 * fn;          // y los nudillos
   const ft = frente(tau, T('tablas', 0.3), 3.6), fj = frente(tau, T('tejas', 0.6), 8.0);
@@ -122,9 +163,16 @@ function updTejado(tau: number, a: number) {
       else if (i < 2) pose(g, { lean: 0.35, ar: -1.4, al: -1.4 });   // empujan
       else recibe(g, 0.1, -1.6);                                      // reciben del otro lado
     });
-  } else if (tau < T('pares')) {                                      // sobre los tirantes, reciben el par que sube
-    const P = [W(0.3, TOP, 0.75), W(-0.3, TOP, -0.75), W(2.2, S_TOP, -4.2), W(-2.0, S_TOP, -4.2)];
-    CARP.forEach((g, i) => { pon(g, i < 2 ? sArriba : sMuro, P[i], i < 2 ? W(0, CAB.y - 1.3, 0) : W(0, S_TOP, 0)); if (i < 2 && tau > T('subir', 2.4) && tau < T('subir', 4.2)) recibe(g, -0.05, -2.2); else espera(g); });
+  } else if (tau < T('pares')) {                                      // dos empujan el cabrestante; dos, sobre los tirantes, reciben el par
+    const P = [W(0.3, TOP, -1.35), W(-0.3, TOP, -1.35)];
+    [c0, c1].forEach((g, i) => { pon(g, sArriba, P[i], W(0, CAB.y - 1.3, 0)); if (tau > T('subir', 3.6) && tau < T('subir', 5.7)) recibe(g, -0.05, -2.2); else espera(g); });
+    // cada uno detrás de su barra, de cara a donde camina; el paso sale del camino recorrido, para que no patinen
+    [c2, c3].forEach((g, i) => {
+      herramienta(g, false);
+      const ang = giro + i * Math.PI - 0.38, p = W(CAP.x + R_HOMBRE * Math.cos(ang), CAP.y, CAP.z - R_HOMBRE * Math.sin(ang));
+      pon(g, sArriba, p, p.clone().add(W(-Math.sin(ang), 0, -Math.cos(ang))));
+      pose(g, { lean: 0.3, ar: -1.3, al: -1.3, er: -0.35, el: -0.35, walk: giro * R_HOMBRE * 4.2 + i * 1.6, stride: 0.4 * clamp(iz * (1 - iz) * 12) });
+    });
   } else if (tau < T('nudillos')) {                                   // clavan cada par al estribo y a la hilera
     pon(c0, sMuro, W(xf - 0.5, TIR_Y + 0.13, 4.5), W(xf, TIR_Y, 4.85)); martilla(c0, a, 0, 0.5);
     pon(c2, sMuro, W(xf - 0.5, TIR_Y + 0.13, -4.5), W(xf, TIR_Y, -4.85)); martilla(c2, a, 1.7, 0.5);
@@ -158,8 +206,9 @@ const RT: Rotulo[] = [
   ['Solera, clavada a los tacos', () => W(-1.0, MURO_Y + 0.12, 4.85), T('solera', 3.0), T('tirantes')],
   ['Tirantes de a dos: atan un muro con el otro', () => W(0, TIR_Y + 0.15, 2.2), T('tirantes', 2.2), T('tirantes', 4.4)],
   ['Estribo', () => W(-1.8, TIR_Y + 0.15, 4.85), T('tirantes', 3.6), T('subir')],
-  ['Polea: la madera sube desde abajo', () => W(0, CAB.y - 0.2, 0), T('subir', 0.6), T('subir', 3.6)],
-  ['Todos los pares, cortados iguales', () => W(2.8, TOP + 0.6, -0.9), T('subir', 3.4), T('pares', 0.8)],
+  ['Cabrestante: lo hacen girar y enrolla la soga', () => W(CAP.x, CAP.y + 1.4, CAP.z), T('subir', 0.5), T('subir', 2.9)],
+  ['Polea: la madera sube desde abajo', () => W(0, CAB.y - 0.2, 0), T('subir', 3.0), T('subir', 5.4)],
+  ['Todos los pares, cortados iguales', () => W(2.8, TOP + 0.6, -0.9), T('subir', 5.5), T('pares', 0.8)],
   ['Hilera', () => W(2.3, tablaY(0) - 0.15, 0), T('pares', 1.0), T('pares', 3.6)],
   ['Par: clavado al estribo y a la hilera', () => W(2.5, parBajo(2.4) + 0.15, 2.4), T('pares', 3.8), T('pares', 8.4)],
   ['Para mirar adentro, la cortamos por la mitad', () => W(-2.4, tablaY(0.6) + 0.2, 0.6), T('nudillos', 0.6), T('nudillos', 2.4)],
@@ -175,7 +224,7 @@ const RT: Rotulo[] = [
 const DIR = new V3(1, 1.6, 1.1).normalize();
 const FR = [
   { c: W(0.2, MURO_Y + 0.4, 0.8), w: 14, h: 10 },
-  { c: W(0.4, 19.6, 0.2), w: 13.5, h: 10.5 },
+  { c: W(-0.6, 19.4, 1.0), w: 13.5, h: 10.5 },
   { c: W(0, 20.6, 0.2), w: 14, h: 11 },
   { c: W(0, 20.4, 2.4), w: 12, h: 9.5 },
 ];
