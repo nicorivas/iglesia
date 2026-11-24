@@ -72,8 +72,16 @@ triángulos en metros, Y arriba, con el pie en el origen; la copa trae por cara 
 los mete en un Builder cara por cara, así tienen lo de cualquier pieza (año, contorno, sombra, corte), y
 `armarModelo` (en `src/serie/arboles.ts`) los pinta con la paleta de la especie y la estación. El olmo
 (`scripts/blender/olmo.py`): tronco y ramas de un esqueleto con el modificador Skin; la copa, metabolas fundidas en una
-masa con lóbulos, movidas con ruido y rebajadas a caras planas. Hay tres (`olmo-1`, `olmo-2`, `olmo-joven`); se ven en el
-taller, «Los árboles», a la izquierda, y `olmo-2` es el olmo del atrio de la maqueta.
+masa con lóbulos, movidas con ruido y rebajadas a caras planas. Hay tres (`olmo-1`, `olmo-2`, `olmo-joven`), y `olmo-2` es
+el olmo del atrio de la maqueta. Las otras seis especies (24-nov) siguen el mismo estilo con un guion cada una
+(`encina.py`, `chopo.py`, `almendro.py`, `olivo.py`, `pino.py`, `sauce.py`) sobre `scripts/blender/comun.py`: el esqueleto
+crece con `ramificar` dentro de la forma de la copa de cada especie, las metabolas van en las puntas, el tono de cada cara
+sale de manchas de ruido (racimos de un mismo verde) y el árbol se escala al final para que mida su alto de verdad. De
+encina, chopo, olivo y pino hay dos hechas y una joven (`encina-1`, `encina-2`, `encina-joven`…), y de almendro y sauce,
+una hecha y una joven; cada hecha pesa unos 70 a 85 KB (las seis especies, unos 1.000 KB). `npm run modelos -- encina`
+arma las de una especie. `modelos.ts` lee todo lo que hay en `src/modelos/`, y el nombre empieza por la especie. En el
+taller, «Los árboles», cada especie muestra primero las de Blender y al lado las del motor, con las cuatro estaciones y
+el viento.
 
 **Para sacar video de la serie** (`serie/`): `npm run video -- e0` arma `serie.html`, lo dibuja cuadro a cuadro
 en un Chromium sin pantalla con la GPU del Mac y deja en `serie/salida/` (fuera de git) un `.mkv` sin pérdida por plano,
