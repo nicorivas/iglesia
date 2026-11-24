@@ -2,6 +2,8 @@
 import { MURO } from './muro';
 import { VENTANA } from './ventana';
 import { DOVELA } from './dovela';
+import { GRIETA_OBJ } from './grieta';
+import { ARBOLES } from './arboles';
 import type { Objeto } from './tipos';
 
-export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA];
+export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA, GRIETA_OBJ, ARBOLES];

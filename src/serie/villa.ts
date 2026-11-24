@@ -10,23 +10,33 @@ import { BOXN, Mx, MxE, Pieza, beam, box } from '../motor/geometria';
 import { Kind } from '../motor/material';
 import { V3, rngOf } from '../motor/util';
 import { S } from '../obra/escena';
-import { BARK, DARKWIN, GOLD, TILE, TILE_D, TIMBER, WOOD, WOOD2 } from '../obra/paleta';
+import { DARKWIN, GOLD, TILE, TILE_D, TIMBER, WOOD, WOOD2 } from '../obra/paleta';
 import { arista, faldon } from './adorno';
+import { humo, vivo } from './vida';
+import { arbolVivo } from './viento';
+import { sepultura } from './cementerio';
+import { arbolEntero, armarCopa, armarModelo, armarTronco, plan } from './arboles';
+import { MODELOS } from './modelos';
 
-const R = rngOf(1390);
+let R = rngOf(1390);                    // let: las casas de la aldea se arman con otro azar (al final de construirVilla)
+const RA = rngOf(1194);
 const ICO = new THREE.IcosahedronGeometry(1, 0);
 const MUROS = [0xf4ead6, 0xefe0c4, 0xf2e6d0, 0xe9d6b4, 0xf6efe0, 0xe8cfa8];      // cal, cal vieja y adobe revocado
 const POSTIGOS = [0x5d87ad, 0x6b9a57, 0xb2594a, 0x8a6a9c, 0x7d4f2d];
-const ZOCALO = 0xc9b99a, LOSA = 0xd6c6a4, SUELO_PLAZA = 0xd9c39a;
+const ZOCALO = 0xc9b99a, LOSA = 0xd6c6a4, SUELO_PLAZA = 0xd9c39a, GRASS_LEJOS = 0x9ec46a;
 const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
 
 // ---------- una casa ----------
 // El frente mira hacia ang (0: +z; π/2: +x). x, z es el medio del frente. w de frente, d de fondo.
 // vuela: cuánto sale el tejado por cada costado [-u, +u]; entre dos casas de una fila, nada, para que los tejados no se pisen
-export interface Casa { x: number; z: number; ang: number; w: number; d: number; pisos: 1 | 2; soportal?: boolean; entramado?: boolean; balcon?: boolean; escudo?: boolean; t0: number; vuela?: [number, number] }
+// t1: el año en que se derriba (las casas bajas de la aldea, cuando en su lugar se levanta una de la villa); id y nombre:
+// los del elemento, si no es una casa de la villa
+export interface Casa { x: number; z: number; ang: number; w: number; d: number; pisos: 1 | 2; soportal?: boolean; entramado?: boolean; balcon?: boolean; escudo?: boolean; t0: number; t1?: number; vuela?: [number, number]; id?: string; nombre?: string }
 let nCasa = 0;
+const FRENTES: { c: Casa; f: THREE.Vector3; l: THREE.Vector3; vf: number; vt: number }[] = [];   // para los enseres de la puerta (enseres())
 export function casa(c: Casa) {
-  const antes = S.elemento('villa/casa-' + (++nCasa), c.escudo ? 'La casa del concejo' : `Casa ${nCasa}`);
+  const id = c.id ?? 'villa/casa-' + (++nCasa);
+  const antes = S.elemento(id, c.nombre ?? (c.escudo ? 'La casa del concejo' : `Casa ${nCasa}`));
   const f = new V3(Math.sin(c.ang), 0, Math.cos(c.ang)), l = new V3(Math.cos(c.ang), 0, -Math.sin(c.ang));
   const P = (u: number, y: number, v: number) => new V3(c.x + l.x * u + f.x * v, y, c.z + l.z * u + f.z * v);
   const caja = (u0: number, u1: number, y0: number, y1: number, v0: number, v1: number, o: Pieza) => {
@@ -112,28 +122,23 @@ export function casa(c: Casa) {
     const u = (R() - 0.5) * c.w * 0.6, v = vr - 1.2, p = P(u, 0, v), y0 = ye + (v - vb) * tg - 0.3, y1 = ye + rise + 0.9;
     box(S, p.x - 0.3, y0, p.z - 0.3, p.x + 0.3, y1, p.z + 0.3, { color: muro, t0: c.t0 });
     box(S, p.x - 0.38, y1, p.z - 0.38, p.x + 0.38, y1 + 0.14, p.z + 0.38, { color: 0x8f8270, t0: c.t0 });
+    humo(new V3(p.x, y1 + 0.2, p.z), c.t0, c.t1 ?? 1e4);         // el humo del hogar, en los episodios (vida.ts)
   }
+  if (c.t1 !== undefined) for (let i = 1; i < S.T.length; i += 2) S.T[i] = Math.min(S.T[i], c.t1);   // el elemento es solo esta casa
+  FRENTES.push({ c, f, l, vf, vt });
   S.elemento(antes);
 }
 
 // ---------- árboles ----------
-// olmo (copa ancha), encina (copa oscura y baja), chopo (alto y angosto) y almendro (chico y claro)
-export function arbol(x: number, z: number, tipo: 'olmo' | 'encina' | 'chopo' | 'almendro', s = 1, t0 = -1e4) {
-  const o = (color: number, j = 0.05): Pieza => ({ color, jitter: j, t0 });
-  if (tipo === 'chopo') {
-    beam(S, new V3(x, 0, z), new V3(x, 1.6 * s, z), 0.3 * s, 0.3 * s, { ...o(0xcfc6b2, 0), kind: Kind.Madera });
-    S.add(ICO, Mx(x, 4.6 * s, z, 1.15 * s, 3.6 * s, 1.15 * s, R() * 3), o(0x86ad52));
-    S.add(ICO, Mx(x + 0.3 * s, 6.6 * s, z - 0.2 * s, 0.8 * s, 2.0 * s, 0.8 * s, R() * 3), o(0x9cbf5f));
-    return;
-  }
-  const tronco = tipo === 'almendro' ? 1.3 : tipo === 'encina' ? 1.2 : 2.6, copa = tipo === 'olmo' ? 2.6 : tipo === 'encina' ? 2.1 : 1.5;
-  const verdes = tipo === 'encina' ? [0x4f7a45, 0x5d8a4c, 0x456c3d] : tipo === 'almendro' ? [0xa8c477, 0xb9cf86, 0x9bbb6a] : [0x6f9f4c, 0x7fae55, 0x5f9446];
-  beam(S, new V3(x, 0, z), new V3(x, tronco * s, z), 0.42 * s, 0.42 * s, { ...o(BARK, 0.04), kind: Kind.Madera });
-  beam(S, new V3(x, tronco * 0.7 * s, z), new V3(x + 0.8 * s, tronco * 1.1 * s, z + 0.3 * s), 0.22 * s, 0.22 * s, { ...o(BARK, 0.04), kind: Kind.Madera });
-  const y = (tronco + copa * 0.55) * s;
-  S.add(ICO, Mx(x, y, z, copa * s, copa * 0.8 * s, copa * s, R() * 3), o(verdes[0]));
-  S.add(ICO, Mx(x + 0.7 * s * copa / 2.6, y + 0.8 * s, z + 0.4 * s, copa * 0.7 * s, copa * 0.6 * s, copa * 0.7 * s, R() * 3), o(verdes[1]));
-  S.add(ICO, Mx(x - 0.8 * s * copa / 2.6, y + 0.3 * s, z - 0.6 * s, copa * 0.6 * s, copa * 0.55 * s, copa * 0.6 * s, R() * 3), o(verdes[2]));
+// Un árbol de la villa (src/serie/arboles.ts), vivo: su propia malla, que el viento dobla en los episodios (vida.ts,
+// viento.ts). `s` es la escala de antes: el alto sale de ahí (un olmo de s = 2,2 mide 15 m), y la forma, de la especie;
+// modelo: si es uno hecho en Blender (modelos.ts), ése.
+const ALTO_POR_S = { olmo: 7, encina: 3.9, chopo: 8.5, almendro: 3.2 } as const;
+export function arbol(x: number, z: number, tipo: 'olmo' | 'encina' | 'chopo' | 'almendro', s = 1, t0 = -1e4, modelo?: string) {
+  const flex = tipo === 'encina' ? 0.6 : tipo === 'chopo' ? 1.3 : 1;
+  if (modelo) { vivo(arbolVivo((b) => armarModelo(b, modelo, tipo, 0, 0, 'verano', { t0 }, 0.6), x, 0, z, MODELOS[modelo].alto, flex)); return; }
+  const P = plan(tipo, ALTO_POR_S[tipo] * s, Math.round(x * 97 + z * 31));
+  vivo(arbolVivo((b) => { armarTronco(b, P, 0, 0, { t0 }); armarCopa(b, P, new V3(0, 0, 0), 'verano', { t0 }); }, x, 0, z, P.alto, flex));
 }
 
 // ---------- la plaza: el rollo, la fuente y el mercado ----------
@@ -170,14 +175,13 @@ function puesto(x: number, z: number, ang: number, toldo: number, t0: number) {
 
 // ---------- el cementerio del atrio ----------
 function tumbas(x0: number, x1: number, z0: number, z1: number, t0: number, t1: number) {
+  // (las mismas llamadas al azar de la villa que antes, para que lo que viene después salga igual; el detalle de cada
+  // sepultura sale de su propio azar)
   for (let x = x0; x < x1; x += 1.6 + R() * 0.5) for (let z = z0; z < z1; z += 2.6 + R() * 0.4) {
     if (R() < 0.25) continue;
-    const t = t0 + R() * (t1 - t0);
-    S.add(BOXN, Mx(x, 0.1, z, 0.75, 0.22, 1.9, (R() - 0.5) * 0.1), { color: 0xa98a64, t0: t });
-    if (R() < 0.6) {                                              // una cruz de madera a la cabecera
-      beam(S, new V3(x, 0, z - 1.05), new V3(x, 1.05, z - 1.05), 0.08, 0.08, { color: WOOD2, kind: Kind.Madera, t0: t });
-      beam(S, new V3(x - 0.3, 0.78, z - 1.05), new V3(x + 0.3, 0.78, z - 1.05), 0.07, 0.07, { color: WOOD2, kind: Kind.Madera, t0: t });
-    } else S.add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 10), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, 0.6, z - 1.05), { color: 0xcdbb97, t0: t });
+    const t = t0 + R() * (t1 - t0), giro = (R() - 0.5) * 0.1;
+    R();
+    sepultura(x, z, Math.PI / 2 + giro, rngOf(Math.round(x * 131 + z * 17)), t);
   }
 }
 function crucero(x: number, z: number, t0: number) {
@@ -208,6 +212,7 @@ function tapia(pts: [number, number][], alto: number, t0: number, color = 0xd2bd
   }
 }
 
+const ALDEA: Casa[] = [];
 export function construirVilla(trazaAtrio: number) {
   // ---------- el suelo ----------
   S.elemento('villa/suelo', 'El suelo de la plaza, el atrio y las calles');
@@ -225,13 +230,18 @@ export function construirVilla(trazaAtrio: number) {
     for (let u = x0; u < x1 - 3;) {
       const w = Math.min(x1 - u, 5.5 + R() * 2.5), m = u + w / 2, dos = R() < 0.8, primera = u === x0, ultima = u + w >= x1 - 3;
       const antes = primera && libre[0] ? 0.3 : 0, despues = ultima && libre[1] ? 0.3 : 0;
-      casa({ x: eje === 'x' ? m : fijo, z: eje === 'x' ? fijo : m, ang, w, d: 8, pisos: dos ? 2 : 1, soportal: dos && sop(m), entramado: dos && R() < 0.4, balcon: dos && R() < 0.5, t0: dos ? 1300 + R() * 130 : 1185 + R() * 60, vuela: crece ? [antes, despues] : [despues, antes], ...o });
+      const entramado = dos && R() < 0.4, balcon = dos && R() < 0.5, t0 = dos ? 1300 + R() * 130 : 1185 + R() * 60;   // en este orden: el azar
+      casa({ x: eje === 'x' ? m : fijo, z: eje === 'x' ? fijo : m, ang, w, d: 8, pisos: dos ? 2 : 1, soportal: dos && sop(m), entramado, balcon, t0, vuela: crece ? [antes, despues] : [despues, antes], ...o });
+      // donde va una casa de la villa, antes hubo una casa baja de la aldea, más angosta y suelta, que se derriba para hacerla
+      if (dos) ALDEA.push({ x: eje === 'x' ? m : fijo, z: eje === 'x' ? fijo : m, ang, w: w - 1.2, d: 6, pisos: 1, t0: RA() < 0.6 ? 1170 : 1196 + RA() * 110, t1: t0 - 0.5,
+        id: 'villa/aldea-' + (ALDEA.length + 1), nombre: 'Una casa de la aldea' });
       u += w;
     }
   };
   fila(-41, -18, -24, 0, 'x', {}, (m) => m < -21);                      // al norte, mirando al sur
   fila(-19, -4.5, -41.5, Math.PI / 2, 'z', {}, () => true, [true, false]);   // al oeste, mirando al este; al medio, el concejo
   fila(4.5, 19, -41.5, Math.PI / 2, 'z', {}, () => true, [false, true]);
+  // la casa del concejo, con su escudo (ficción verosímil: no hay una documentada antes de 1438, la-aldea.md)
   casa({ x: -41.5, z: 0, ang: Math.PI / 2, w: 9, d: 8, pisos: 2, soportal: true, escudo: true, balcon: true, t0: 1395, vuela: [0, 0] });
   fila(-40, -18, 22, Math.PI, 'x', {}, () => false);                    // al sur, sin soportal
   // las calles de alrededor de la iglesia
@@ -244,15 +254,17 @@ export function construirVilla(trazaAtrio: number) {
   // ---------- el atrio: el pretil, el olmo del concejo, el crucero y el cementerio ----------
   S.elemento('villa/atrio', 'El atrio: el pretil, el olmo, el crucero y el cementerio');
   tapia([[-14, -16.5], [-14, -24], [22, -24], [22, -16.5]], 1.0, 1210);
-  arbol(-11, 18.6, 'olmo', 1.25, 1250);
+  arbol(-11, 18.6, 'olmo', 2.2, 1250, 'olmo-2');                     // el de Blender (la prueba del 23-nov): 16 m de alto
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; S.add(BOXN, Mx(-11 + 1.4 * Math.cos(a), 0.22, 18.6 + 1.4 * Math.sin(a), 0.9, 0.44, 0.45, -a + Math.PI / 2), { color: 0xd2bd94, t0: 1260 }); }
   crucero(-20, 9, 1420);
   tumbas(-12.5, 20, -23, -17, 1205, 1497);
   // ---------- árboles y campo ----------
   S.elemento('villa/campo', 'Los árboles y el campo');
-  for (const [x, z, t, s] of [[-25, -19.5, 'olmo', 1], [-44, -30, 'almendro', 1], [-14.5, -31, 'encina', 1.1], [21, -31, 'encina', 1], [28, -12, 'chopo', 1],
-    [28, -6, 'chopo', 0.9], [28, 0, 'chopo', 1.05], [28, 6, 'chopo', 0.95], [37, 26, 'encina', 1.2], [-6, 33, 'almendro', 0.9], [14, 33, 'almendro', 1],
-    [26, 31, 'olmo', 1]] as const) arbol(x, z, t, s);
+  // a escala real (Nico, 23-nov: «es importante que todo tenga escalas correctas»): olmo de 15 m, encina de 8 a 10,
+  // chopo de 20, almendro de 5. Los chopos, al noreste, junto a la viña: más al sur taparían la cabecera
+  for (const [x, z, t, s] of [[-25, -19.5, 'olmo', 2.1], [-44, -30, 'almendro', 1.7], [-14.5, -31, 'encina', 2.4], [21, -31, 'encina', 2.3], [28.4, -17, 'chopo', 2.4],
+    [28.4, -23.5, 'chopo', 2.2], [28.4, -30, 'chopo', 2.5], [28.4, -10.5, 'chopo', 2.3], [-46, 28, 'encina', 2.5], [-6, 33, 'almendro', 1.6], [14, 33, 'almendro', 1.7],
+    [31, 34, 'almendro', 1.6]] as const) arbol(x, z, t, s);
   vina(30, 39.5, -34, -14, 1200);
   surcos(30, 39.5, -12, 8, 0xd9b55a, 0xe8c76c, 0.9, 1180);                 // trigo
   surcos(30, 39.5, 10, 17, 0x9a6b45, 0x86593a, 1.0, 1180, 0.04);           // barbecho arado
@@ -272,4 +284,135 @@ export function construirVilla(trazaAtrio: number) {
     else if (r < 0.88) { const c = FLOR[Math.floor(R() * 4)]; for (let k = 0; k < 3; k++) { const fx = x + (R() - 0.5) * 0.7, fz = z + (R() - 0.5) * 0.7; box(S, fx - 0.1, 0, fz - 0.1, fx + 0.1, 0.18, fz + 0.1, { color: c }); } }
     else S.add(PIEDRA, Mx(x, 0.06, z, 1.2, 0.6, 1.2, R() * 3), { color: 0xd3cbbd, jitter: 0.04 });
   }
+  // ---------- la aldea: las casas bajas que había antes que las de la villa (el prólogo, episodio 0) ----------
+  // Van al final y con su propio azar, para que la villa de 1500 salga igual que sin ellas.
+  const r0 = R; R = rngOf(1195);
+  for (const c of ALDEA) casa(c);
+  R = r0;
+  enseres();
+}
+
+// ---------- los enseres de las puertas y los carros (Nico, 23-nov: «agrega un poco más de detalle a todo») ----------
+// A la puerta de algunas casas, un poyo de piedra, un montón de leña o una tinaja; y algunos carros. Con su propio azar.
+const TINAJA = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.18, 0), new THREE.Vector2(0.32, 0.25), new THREE.Vector2(0.36, 0.5), new THREE.Vector2(0.28, 0.78), new THREE.Vector2(0.17, 0.86), new THREE.Vector2(0.19, 0.92), new THREE.Vector2(0, 0.92)], 9);
+const TRONCO = new THREE.CylinderGeometry(0.11, 0.11, 1, 6).toNonIndexed();
+function enseres() {
+  crucero(3.5, -20.3, 1215);                                       // la cruz del cementerio, en medio de las sepulturas
+  const E = rngOf(1437);
+  for (const { c, f, l, vf, vt } of FRENTES) {
+    const t0 = c.t0 + 0.3, t1 = c.t1 ?? 1e4, o = (extra: Pieza): Pieza => ({ t0, t1, ...extra });
+    const lado = (E() < 0.5 ? -1 : 1) * (c.w / 2 - 0.9), base = new V3(c.x, 0, c.z).addScaledVector(l, lado).addScaledVector(f, (c.soportal ? vf : vt) + 0.35);
+    const r = E();
+    if (r < 0.35) box(S, base.x - 0.6 * Math.abs(l.x) - 0.2 * Math.abs(f.x), 0, base.z - 0.6 * Math.abs(l.z) - 0.2 * Math.abs(f.z), base.x + 0.6 * Math.abs(l.x) + 0.2 * Math.abs(f.x), 0.42, base.z + 0.6 * Math.abs(l.z) + 0.2 * Math.abs(f.z), o({ color: 0xcdbb97, kind: Kind.Silleria }));
+    else if (r < 0.6) {                                            // la leña, apilada contra la pared
+      for (let k = 0; k < 7; k++) {
+        const fila = k < 3 ? 0 : k < 5 ? 1 : 2, i = k < 3 ? k : k < 5 ? k - 3 : 0, y = 0.11 + fila * 0.19, u = (i - (fila === 0 ? 1 : fila === 1 ? 0.5 : 0)) * 0.22;
+        const p = base.clone().addScaledVector(f, -0.1 + u);
+        S.add(TRONCO, new THREE.Matrix4().makeTranslation(p.x, y, p.z).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(l.x, l.z))).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), o({ color: E() < 0.5 ? 0x8a6040 : 0x9a7050, kind: Kind.Madera }));
+      }
+    } else if (r < 0.8) S.add(TINAJA, Mx(base.x, 0, base.z, 1, 1, 1), o({ color: 0xb8704a, jitter: 0.05 }));
+  }
+  // los carros: dos ruedas, la caja y las varas
+  for (const [x, z, ang, t0] of [[-22, 19.5, 0.3, 1300], [-44, -10, 1.6, 1350], [24, 21, -0.1, 1200], [-30.5, 9, 2.2, 1420]] as const) {
+    const ca = Math.cos(ang), sa = Math.sin(ang), P = (u: number, y: number, v: number) => new V3(x + ca * u + sa * v, y, z - sa * u + ca * v);
+    const o: Pieza = { color: WOOD, kind: Kind.Madera, t0, jitter: 0.05 };
+    for (const v of [-0.75, 0.75]) S.add(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 10), new THREE.Matrix4().makeTranslation(P(0, 0.55, v).x, 0.55, P(0, 0.55, v).z).multiply(new THREE.Matrix4().makeRotationY(ang)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), { ...o, color: WOOD2 });
+    const m = P(0, 0.78, 0);
+    S.add(BOXN, Mx(m.x, 0.78, m.z, 1.9, 0.16, 1.3, ang), o);
+    for (const v of [-0.62, 0.62]) S.add(BOXN, Mx(P(0, 1, v).x, 1.0, P(0, 1, v).z, 1.9, 0.32, 0.06, ang), o);
+    for (const v of [-0.35, 0.35]) beam(S, P(0.9, 0.78, v), P(2.6, 0.2, v), 0.08, 0.08, { ...o, color: WOOD2 });
+  }
+}
+
+// ---------- la tierra de alrededor ----------
+// Lo que hay más allá de la maqueta, hasta 330 m: campos de trigo, de cebada, barbechos, viñas y prados en parcelas, con
+// encinas sueltas y en manchas, y los caminos que siguen. Solo para los episodios (la maqueta del visor sigue siendo una
+// maqueta): sin esto, los planos de lejos muestran el negro de afuera. Lo que se siembra es lo de la tierra de
+// Torrelaguna (cereal y viña, la-tierra-de-toledo.md); el reparto de las parcelas es de trabajo.
+export function construirTierra() {
+  const T = rngOf(330), L = 330;
+  box(S, -L, -0.6, -L, L, -0.012, L, { color: GRASS_LEJOS, kind: Kind.Pasto });
+  const dentro = (x0: number, z0: number, x1: number, z1: number) => x1 > -52 && x0 < 42 && z1 > -38 && z0 < 38;
+  // la sierra al norte y al oeste (la villa está «al pie de la sierra»), que sube desde los 100 m; cerca, todo llano
+  const sm = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+  const alto = (x: number, z: number) => {
+    // a escala: las primeras lomas de la sierra, de 20 a 35 m sobre la villa a 200-330 m (la sierra de verdad, con sus
+    // 1.500 m, queda a kilómetros y no entra en el cuadro)
+    const norte = sm((-z - 120) / 170), oeste = 0.7 * sm((-x - 160) / 150), k = Math.max(norte, oeste);
+    if (k <= 0) return 0;
+    const borde = sm((L - Math.abs(x)) / 25) * sm((L - Math.abs(z)) / 25);
+    return k * borde * (22 + 8 * Math.sin(x * 0.017 + z * 0.011 + 1) + 5 * Math.sin(x * 0.049 - z * 0.031) + 2 * Math.sin(x * 0.13 + z * 0.09));
+  };
+  // el arroyo, al este, de norte a sur, con chopos en las orillas
+  const arroyo = (z: number) => 78 + 16 * Math.sin(z * 0.019) + 6 * Math.sin(z * 0.07);
+  const ocupado = (x: number, z: number, m = 0) => alto(x, z) > 0.3 || Math.abs(x - arroyo(z)) < 7 + m;
+  const CAMPOS = [0xd9b55a, 0xcfa94e, 0xe2c46e, 0x9a6b45, 0x8c5e3c, 0x8fb35a, 0x9cbf5f, 0xc8a473];
+  // las hazas, a escala: de 50 a 90 m por 35 a 60 (media hectárea a hectárea y media); los surcos, a un metro
+  for (let x = -L; x < L; x += 72) for (let z = -L; z < L; z += 48) {
+    const x0 = x + T() * 6, z0 = z + T() * 5, x1 = x + 72 - 1.5 - T() * 14, z1 = z + 48 - 1.5 - T() * 10;
+    if (dentro(x0 - 2, z0 - 2, x1 + 2, z1 + 2)) continue;
+    const r = T(), c = CAMPOS[Math.floor(T() * CAMPOS.length)], tapia = T() < 0.3;
+    if (r < 0.12 || ocupado(x0, z0) || ocupado(x1, z1) || ocupado(x0, z1) || ocupado(x1, z0)) continue;   // prado, sierra o arroyo
+    box(S, x0, -0.012, z0, x1, 0.02, z1, { color: c, jitter: 0.04 });
+    if (c === 0xc8a473) for (let zz = z0 + 1; zz < z1 - 0.5; zz += 2) box(S, x0 + 0.5, 0.02, zz - 0.3, x1 - 0.5, 0.55, zz + 0.3, { color: 0x6f9a3c, jitter: 0.04 });   // las hileras de la viña, a 2 m
+    else if (c !== 0x9a6b45 && c !== 0x8c5e3c) for (let zz = z0 + 0.55; zz < z1 - 0.3; zz += 1.1) box(S, x0 + 0.3, 0.02, zz - 0.05, x1 - 0.3, 0.05, zz + 0.05, { color: new THREE.Color(c).multiplyScalar(0.9).getHex() });   // los surcos
+    if (tapia) {                                                               // una pared de piedra seca, al sur y al este
+      box(S, x0 - 0.6, 0, z1 + 0.25, x1 + 0.6, 0.65, z1 + 0.7, { color: 0xc9bc9e, kind: Kind.Silleria, jitter: 0.05 });
+      box(S, x1 + 0.25, 0, z0 - 0.6, x1 + 0.7, 0.65, z1 + 0.7, { color: 0xc9bc9e, kind: Kind.Silleria, jitter: 0.05 });
+    }
+  }
+  // la sierra: una malla de caras planas, verde abajo (encinar y monte), parda arriba y con la roca clara en lo alto
+  const PASO = 15;
+  for (let x = -L; x < L; x += PASO) for (let z = -L; z < L; z += PASO) {
+    const h = [alto(x, z), alto(x + PASO, z), alto(x + PASO, z + PASO), alto(x, z + PASO)];
+    if (Math.max(...h) < 0.2) continue;
+    const p = [new V3(x, h[0] - 0.02, z), new V3(x + PASO, h[1] - 0.02, z), new V3(x + PASO, h[2] - 0.02, z + PASO), new V3(x, h[3] - 0.02, z + PASO)];
+    for (const [a, b, c] of [[0, 2, 1], [0, 3, 2]]) {
+      const y = (p[a].y + p[b].y + p[c].y) / 3, j = T();
+      const col = y < 18 ? (j < 0.5 ? 0x6f8f4a : 0x7d9a52) : y < 45 ? (j < 0.5 ? 0x8a8a5a : 0x7a7f52) : y < 70 ? 0x9c9384 : 0xb8ae9c;
+      S.tri(p[a], p[b], p[c], { color: col, jitter: 0.04 });
+    }
+    if (h[0] > 1 && T() < 0.5) {                                              // encinas en la falda
+      const xx = x + T() * PASO, zz = z + T() * PASO, yy = alto(xx, zz);
+      arbolEntero(S, plan('encina', 6.5 + T() * 3, Math.round(xx * 3 + zz * 17), true), xx, zz, 'verano', {}, yy - 0.2);
+    }
+  }
+  // el arroyo y sus chopos
+  for (let z = -L; z < L; z += 6) {
+    const xa = arroyo(z), xb = arroyo(z + 6);
+    beam(S, new V3(xa, 0.01, z), new V3(xb, 0.01, z + 6), 3.2, 0.03, { color: 0x86aecb, side: new V3(1, 0, 0) });
+    if (alto(xa, z) > 0.3) continue;
+    for (const s of [-1, 1]) if (T() < 0.45) {                                // chopos de 18 a 24 m
+      const x = xa + s * (4 + T() * 2);
+      arbolEntero(S, plan('chopo', 18 + T() * 6, Math.round(x * 11 + z * 5), true), x, z);
+    }
+  }
+  // las eras, con sus almiares, y dos palomares
+  for (const [ex, ez] of [[54, -6], [60, 10], [-64, -14]] as const) {
+    S.add(new THREE.CylinderGeometry(7, 7, 0.05, 16), Mx(ex, 0.02, ez), { color: 0xe0cd96 });
+    for (let k = 0; k < 2; k++) { const a = T() * 6.3, r = 4.5; S.add(new THREE.ConeGeometry(2.4, 4.8, 9), Mx(ex + r * Math.cos(a), 2.4, ez + r * Math.sin(a)), { color: 0xd9b866, jitter: 0.05 }); }   // almiares de unos 5 m
+  }
+  for (const [px, pz] of [[66, -24], [-72, 34]] as const) {
+    // un palomar redondo de unos 8 m de ancho y 6 de alto, con su alero y los agujeros de las palomas
+    S.add(new THREE.CylinderGeometry(3.8, 4.0, 5.2, 14), Mx(px, 2.6, pz), { color: 0xe8dcc0, kind: Kind.Liso });
+    S.add(new THREE.CylinderGeometry(3.95, 3.95, 0.25, 14), Mx(px, 4.0, pz), { color: 0xcdbb97 });
+    S.add(new THREE.ConeGeometry(4.4, 2.0, 14), Mx(px, 6.2, pz), { color: TILE, kind: Kind.Teja });
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; S.add(BOXN, Mx(px + 3.85 * Math.cos(a), 4.5, pz + 3.85 * Math.sin(a), 0.2, 0.2, 0.2, -a), { color: DARKWIN }); }
+  }
+  // los caminos: el de la cantera sigue al este, otro sale al oeste desde la plaza y otro al norte
+  box(S, 40, -0.012, 18, L, 0.03, 22, { color: 0xd3bd92 });
+  box(S, -L, -0.012, -1.6, -50, 0.03, 1.6, { color: 0xd3bd92 });
+  box(S, -30, -0.012, -L, -26.5, 0.03, -36, { color: 0xd3bd92 });
+  // encinas: sueltas en los campos y en manchas
+  // encinas a escala: de 7 a 10 m de alto (arboles.ts, de lejos: menos racimos)
+  const encina = (x: number, z: number, s: number) => {
+    if (ocupado(x, z, -3)) return;
+    arbolEntero(S, plan('encina', 7.8 * s, Math.round(x * 13 + z * 7), true), x, z);
+  };
+  for (let k = 0; k < 150; k++) {
+    const x = (T() * 2 - 1) * L, z = (T() * 2 - 1) * L;
+    if (dentro(x - 3, z - 3, x + 3, z + 3) || Math.abs(z - 20) < 4 || Math.abs(x + 28) < 4) continue;
+    encina(x, z, 0.8 + T() * 0.5);
+  }
+  for (const [cx, cz] of [[-150, -120], [120, -170], [180, 120], [-200, 160], [60, 230]]) for (let k = 0; k < 40; k++) encina(cx + (T() - 0.5) * 60, cz + (T() - 0.5) * 50, 0.9 + T() * 0.4);
 }

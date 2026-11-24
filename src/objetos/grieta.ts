@@ -1,0 +1,250 @@
+// La grieta, de cerca: por qué se raja el muro sur de la iglesia vieja (el final del episodio 0). Un trozo de ese muro,
+// de 10,5 m, con la puerta, el alero y el suelo de delante, de 1390 a 1438. Junto a la puerta se entierra a los muertos
+// y la tierra queda removida; el agua del alero cae justo ahí y moja el pie del muro. En el otoño de 1437, con las
+// lluvias, el cimiento del tramo al oeste de la puerta asienta: ese tramo baja unos centímetros y la grieta se abre en
+// arco por las juntas, desde la esquina del arco de la puerta. Al final viene un maestro a verla.
+//
+// Todo sale de serie/investigacion/la-grieta.md (§4): la causa que recomienda, cómo se ve y cómo crece. Lo que es
+// criterio lo dice cada paso. El asiento está exagerado al doble (6 cm), para que se lea en un teléfono.
+import * as THREE from 'three';
+import { Builder, beam, box, cached, meshOf } from '../motor/geometria';
+import { Kind, Mode } from '../motor/material';
+import { V3, rngOf } from '../motor/util';
+import { crearPersonaje, posar } from '../gente/personaje';
+import { MORTAR, TILE, WOOD2 } from '../obra/paleta';
+import { fosa, sepultura } from '../serie/cementerio';
+import { Lluvia } from '../serie/lluvia';
+import type { Objeto, Paso } from './tipos';
+
+// ---------- medidas ----------
+// x a lo largo del muro (x = 0 es x = -6,2 en la maqueta), z hacia afuera (la cara del sur en z = 0,5)
+const X0 = -6, X1 = 4.5, T = 1.0, H = 6.8, HIL = 0.4, N = Math.round(H / HIL);
+const PX = 2.2, PR = 0.8, PS = 1.9, AR = 0.42;           // la puerta: centro, radio del medio punto, arranque y canto del arco
+const CIM = 1.3, CIM_SALE = 0.25;
+const BAJA = 0.12;                                        // lo que baja el tramo, al final: exagerado cuatro veces (lo real, de 1 a 3 cm)
+
+// el arco de la grieta: nace en el arranque oeste del arco de la puerta, sube hasta 1,8 m sobre la puerta y baja al zócalo
+// unos 3 m al oeste (la-grieta.md §4). Lo de adentro es el tramo que baja.
+const NACE = PX - PR - AR - 0.05, CLAVE = [-0.2, 4.5] as const, PIE = -1.5;
+function techo(x: number) {                               // la altura de la grieta sobre cada x
+  if (x < PIE || x > PX - PR) return -1;
+  if (x <= CLAVE[0]) return 0.4 + (CLAVE[1] - 0.4) * Math.sin((x - PIE) / (CLAVE[0] - PIE) * Math.PI / 2);
+  if (x <= NACE) return PS + (CLAVE[1] - PS) * Math.cos((x - CLAVE[0]) / (NACE - CLAVE[0]) * Math.PI / 2);
+  return PS;                                              // la jamba oeste, bajo el arranque, baja con el tramo
+}
+const adentro = (x: number, y: number) => y < techo(x);
+
+// ---------- el reloj: estaciones (cuatro por año); de 1390 a 1420 va abreviado ----------
+const u = (a: number) => a < 1420 ? (a - 1390) * 8 / 30 : 8 + (a - 1420) * 4;
+const D = { muro: [0, 8], sepulturas: [8, u(1430)], agua: [u(1430), u(1437.7)], grieta: [u(1437.7), u(1438.3)], maestro: [u(1438.3), u(1438.55)] } as const;
+const DURACION = u(1438.6);
+const asiento = (t: number) => BAJA * Math.min(1, Math.max(0, (t - D.grieta[0]) / (D.grieta[1] - D.grieta[0]))) ** 1.5;
+const LLUVIAS = Array.from({ length: 8 }, (_, k) => u(1430.75 + k)).concat([u(1437.95)]);   // los otoños
+const llueve = (t: number) => LLUVIAS.some((a) => t >= a && t < a + 0.9);
+
+const PASOS: Paso[] = [
+  { nombre: 'El muro', desde: D.muro[0], hasta: D.muro[1],
+    texto: 'El muro sur de la iglesia vieja, de un metro de grueso, con su puerta de medio punto. Lleva dos siglos en pie: los asientos que no hizo en sus primeros años ya no le hacen daño.',
+    fuente: 'Heyman 1995, en la-grieta.md; la iglesia vieja es de trabajo ⟨por verificar⟩' },
+  { nombre: 'Las sepulturas', desde: D.sepulturas[0], hasta: D.sepulturas[1],
+    texto: 'Alrededor de la iglesia está el cementerio, y junto a la puerta se entierra donde se ve al entrar. La villa crece y hay más muertos: se cava cada vez más pegado al muro, y la tierra queda removida.',
+    fuente: 'el cementerio alrededor y las tumbas a la vista de quien entra (Cayetano 1994); más pegado al muro: criterio' },
+  { nombre: 'El agua', desde: D.agua[0], hasta: D.agua[1],
+    texto: 'El tejado viejo no tiene canalón: el agua del alero cae en cortina justo sobre esas tumbas, se encharca al pie del muro y la humedad sube por el zócalo. El agua es lo que más se repite en las iglesias que se arruinan.',
+    fuente: 'la visita de Segovia de 1446-1447 (Bartolomé 1995); la tierra contra el muro que lo humedecía, Mérida 1498 (Méndez 1991)' },
+  { nombre: 'La grieta', desde: D.grieta[0], hasta: D.grieta[1],
+    texto: 'En el otoño de 1437, con las lluvias, la tierra blanda cede bajo el cimiento, al oeste de la puerta. Ese tramo baja unos centímetros, y el muro no se dobla: se parte por las juntas, en arco, desde la esquina de la puerta. Las hiladas de adentro quedan más bajas y la puerta roza. Aquí, el asiento está exagerado cuatro veces.',
+    fuente: 'cómo se ve un asiento (Cazzani 2017; Burland), en la-grieta.md §4; que las sepulturas lo causaran es criterio ⟨por verificar⟩' },
+  { nombre: 'El maestro', desde: D.maestro[0], hasta: D.maestro[1],
+    texto: 'Se manda traer un maestro que la vea: si se puede reparar, cómo y cuánto cuesta.',
+    fuente: '«que traxiessen maestros que la veyessen commo mejor e más sin costa se podiesse adobar» (Bartolomé 1995)' },
+];
+
+// ---------- el muro, partido: lo de afuera del arco, fijo; lo de adentro, el tramo que baja ----------
+const R = rngOf(1437);
+const PIEDRA = 0xc9b48e;
+const tono = (j = 0.05) => { const c = new THREE.Color(PIEDRA); c.offsetHSL((R() - 0.5) * j * 0.15, 0, (R() - 0.5) * j); return c; };
+// lado: si la pieza toca el hueco de la puerta, de qué lado (su borde sigue la jamba y el trasdós del arco)
+interface Trozo { x0: number; x1: number; y0: number; y1: number; c: THREE.Color; lado?: -1 | 1 }
+const FIJO: Trozo[] = [], BAJO: Trozo[] = [];
+const RE = PR + AR;                                          // el trasdós del arco
+// el borde del hueco a la altura y, del lado s: la jamba bajo el arranque; arriba, el trasdós; sobre la clave, nada
+const borde = (y: number, s: -1 | 1) => y < PS ? PX + s * PR : y < PS + RE ? PX + s * Math.sqrt(Math.max(0, RE * RE - (y - PS) ** 2)) : PX;
+for (let i = 0; i < N; i++) {
+  const y0 = i * HIL, y1 = y0 + HIL, enHueco = y0 < PS + RE;
+  const juntas: number[] = [X0];
+  for (let x = X0 + (i % 2 ? 0.35 : 0.7); x < X1 - 0.3; x += 0.6 + R() * 0.35) juntas.push(x);
+  juntas.push(X1);
+  const izq = enHueco ? Math.max(borde(y0, -1), borde(y1, -1), y0 < PS && y1 > PS ? PX - PR : -1e9) : PX, der = enHueco ? Math.min(borde(y0, 1), borde(y1, 1), y0 < PS && y1 > PS ? PX + PR : 1e9) : PX;
+  for (let k = 0; k < juntas.length - 1; k++) {
+    const a = juntas[k], b = juntas[k + 1];
+    const partes: [number, number, (-1 | 1)?][] = !enHueco || b <= Math.min(borde(y0, -1), borde(y1, -1)) - 0.01 || a >= Math.max(borde(y0, 1), borde(y1, 1)) + 0.01 ? [[a, b]]
+      : ([[a, Math.min(b, izq), -1], [Math.max(a, der), b, 1]] as [number, number, -1 | 1][]).filter(([p, q]) => q - p > 0.12);
+    for (const [p, q, lado] of partes) (adentro((p + q) / 2, (y0 + y1) / 2) ? BAJO : FIJO).push({ x0: p, x1: q, y0, y1, c: tono(), lado });
+  }
+}
+const JUNTA = 0.018;
+// el contorno de una pieza: un rectángulo, o, si toca el hueco, con el borde de ese lado siguiendo la jamba y el arco
+function contorno(s: Trozo, j: number) {
+  const y0 = s.y0 + j, y1 = s.y1 - j, sh = new THREE.Shape();
+  if (!s.lado) { sh.moveTo(s.x0 + j, y0); sh.lineTo(s.x1 - j, y0); sh.lineTo(s.x1 - j, y1); sh.lineTo(s.x0 + j, y1); sh.closePath(); return sh; }
+  const pts: [number, number][] = [];
+  const ys = [y0]; for (let k = 1; k < 8; k++) ys.push(y0 + (y1 - y0) * k / 8); ys.push(y1);
+  if (s.y0 < PS && s.y1 > PS) { ys.push(PS - 1e-4, PS + 1e-4); ys.sort((a, b) => a - b); }
+  for (const y of ys) pts.push([borde(y, s.lado) - s.lado * j, y]);
+  const lejos = s.lado < 0 ? s.x0 + j : s.x1 - j;
+  sh.moveTo(lejos, y0);
+  for (const [x, y] of pts) sh.lineTo(s.lado < 0 ? Math.min(x, s.x1 + 0.6) : Math.max(x, s.x0 - 0.6), y);
+  sh.lineTo(lejos, y1); sh.closePath();
+  return sh;
+}
+function sillar(b: Builder, s: Trozo) {
+  if (!s.lado) {
+    box(b, s.x0 + JUNTA / 2, s.y0 + JUNTA / 2, -T / 2, s.x1 - JUNTA / 2, s.y1 - JUNTA / 2, T / 2, { _c: s.c, kind: Kind.Sillar });
+    box(b, s.x0, s.y0, -T / 2 + 0.03, s.x1, s.y1, T / 2 - 0.03, { color: MORTAR });
+    return;
+  }
+  b.add(new THREE.ExtrudeGeometry(contorno(s, JUNTA / 2), { depth: T, bevelEnabled: false, curveSegments: 4 }), new THREE.Matrix4().makeTranslation(0, 0, -T / 2), { _c: s.c, kind: Kind.Sillar });
+  b.add(new THREE.ExtrudeGeometry(contorno(s, -0.004), { depth: T - 0.06, bevelEnabled: false, curveSegments: 4 }), new THREE.Matrix4().makeTranslation(0, 0, -T / 2 + 0.03), { color: MORTAR });
+}
+// las dovelas del arco de la puerta, once, algo más claras que el muro, con la clave al medio: las del lado oeste bajan
+// con el tramo (una junta se abre en la clave); y la chambrana, una moldura que sale sobre el trasdós, y las impostas
+function dovelas(b: Builder, oeste: boolean) {
+  const n = 11, clara = () => { const c = tono(0.04); c.offsetHSL(0, 0, 0.05); return c; };
+  for (let k = 0; k < n; k++) {
+    const a0 = Math.PI * k / n, a1 = Math.PI * (k + 1) / n, med = (a0 + a1) / 2;
+    if (k !== (n - 1) / 2 && med > Math.PI / 2 !== oeste) continue;
+    if (k === (n - 1) / 2 && oeste) continue;                         // la clave queda del lado fijo
+    const r0 = PR, r1 = RE, sh = new THREE.Shape(), j = 0.008;
+    const P = (r: number, a: number) => [PX + r * Math.cos(a), PS + r * Math.sin(a)] as const;
+    sh.moveTo(...P(r0, a0 + j)); sh.lineTo(...P(r1 - 0.005, a0 + j * 0.6)); sh.lineTo(...P(r1 - 0.005, a1 - j * 0.6)); sh.lineTo(...P(r0, a1 - j)); sh.closePath();
+    b.add(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, -T / 2), { _c: clara(), kind: Kind.Dovela });
+  }
+  const molde = { color: 0xd8c7a2, kind: Kind.Liso };
+  const media = (r0: number, r1: number, desde: number, hasta: number) => {
+    const sh = new THREE.Shape(), m = 18;
+    for (let i = 0; i <= m; i++) { const a = desde + (hasta - desde) * i / m; i ? sh.lineTo(PX + r1 * Math.cos(a), PS + r1 * Math.sin(a)) : sh.moveTo(PX + r1 * Math.cos(a), PS + r1 * Math.sin(a)); }
+    for (let i = m; i >= 0; i--) { const a = desde + (hasta - desde) * i / m; sh.lineTo(PX + r0 * Math.cos(a), PS + r0 * Math.sin(a)); }
+    sh.closePath(); return sh;
+  };
+  // la chambrana, que sale 5 cm del muro; la mitad oeste baja con el tramo
+  b.add(new THREE.ExtrudeGeometry(media(RE - 0.01, RE + 0.13, oeste ? Math.PI / 2 : 0, oeste ? Math.PI : Math.PI / 2), { depth: 0.05, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, T / 2), molde);
+  // la imposta, en el arranque, de cada lado
+  const s = oeste ? -1 : 1;
+  box(b, s < 0 ? PX - RE - 0.18 : PX + PR, PS - 0.14, T / 2 - 0.02, s < 0 ? PX - PR : PX + RE + 0.18, PS, T / 2 + 0.05, molde);
+}
+function cimiento(b: Builder, x0: number, x1: number) {
+  box(b, x0, -CIM, -T / 2 - CIM_SALE, x1, -0.02, T / 2 + CIM_SALE, { color: 0xa8957a, jitter: 0.05 });
+}
+
+// ---------- la grieta dibujada: oscura, con borde claro, a lo largo del borde del tramo, desde la puerta ----------
+// En cada hilada, el borde entre lo de adentro y lo de afuera; se arma en orden desde la puerta, así crece desde ahí.
+function lineaGrieta(b: Builder) {
+  const seg: [number, number, number, number][] = [];       // x0, y0, x1, y1
+  const lados = (i: number) => {
+    const fila = BAJO.filter((s) => Math.abs(s.y0 - i * HIL) < 1e-6);
+    return fila.length ? [Math.min(...fila.map((s) => s.x0)), Math.max(...fila.map((s) => s.x1))] : null;
+  };
+  const filas = Array.from({ length: N }, (_, i) => lados(i)), iPS = Math.floor(PS / HIL);
+  let top = 0; for (let i = 0; i < N; i++) if (filas[i]) top = i;
+  for (let i = iPS; i <= top; i++) {                          // el lado de la puerta, subiendo
+    const f = filas[i]; if (!f) continue;
+    seg.push([f[1], i * HIL, f[1], (i + 1) * HIL]);
+    const g = filas[i + 1]; if (g && i < top) seg.push([f[1], (i + 1) * HIL, g[1], (i + 1) * HIL]);
+  }
+  { const f = filas[top]!; seg.push([f[1], (top + 1) * HIL, f[0], (top + 1) * HIL]); }   // arriba
+  for (let i = top; i >= 1; i--) {                            // el lado oeste, bajando hasta el zócalo
+    const f = filas[i]; if (!f) continue;
+    seg.push([f[0], (i + 1) * HIL, f[0], i * HIL]);
+    const g = filas[i - 1]; if (g) seg.push([f[0], i * HIL, g[0], i * HIL]);
+  }
+  seg.forEach(([x0, y0, x1, y1], k) => {
+    const t0 = D.grieta[0] + (D.grieta[1] - D.grieta[0]) * 0.9 * k / seg.length, lado = new V3(0, 0, 1);
+    // (en beam, el primer grueso va hacia afuera del muro y el segundo es el ancho que se ve)
+    const a = new V3(x0, y0, T / 2 + 0.012), c = new V3(x1, y1, T / 2 + 0.012);
+    beam(b, a, c, 0.016, 0.035, { color: 0x2e2622, t0, side: lado, mode: Mode.DeGolpe });
+    beam(b, a.clone().setZ(T / 2 + 0.003), c.clone().setZ(T / 2 + 0.003), 0.008, 0.075, { color: 0xeadcbd, t0, side: lado, mode: Mode.DeGolpe });
+  });
+}
+
+// ---------- el suelo de delante: las sepulturas, y su fosa en el corte ----------
+// Las más nuevas, pegadas al muro delante del tramo que va a bajar; las viejas, más afuera. En el corte del suelo (de
+// frente) se ve cada fosa como tierra removida que baja hasta más hondo que el cimiento.
+const FOSAS = [-1.25, -0.25, 0.75];
+const tFosa = (k: number) => D.sepulturas[1] - 1 + (D.agua[1] - 2 - D.sepulturas[1]) * k / 3;
+// sobre el suelo de delante (en su malla, que se quita para ver el corte)
+function sepulturas(b: Builder) {
+  const RT = rngOf(1300);
+  for (let k = 0; k < 5; k++) {
+    const x = -4.6 + k * 1.15 + (RT() - 0.5) * 0.2, t0 = D.sepulturas[0] + (D.sepulturas[1] - D.sepulturas[0]) * k / 6;
+    sepultura(x, 3.2, Math.PI / 2, rngOf(1390 + k), t0, 1e4, b);
+  }
+  FOSAS.forEach((x, k) => k < 2 ? sepultura(x, 1.85, Math.PI / 2, rngOf(1430 + k), tFosa(k), 1e4, b) : fosa(x, 1.75, Math.PI / 2, tFosa(k), 1e4, b));
+}
+// en el corte: cada fosa, tierra removida que baja más hondo que el cimiento
+function fosasEnElCorte(b: Builder) {
+  FOSAS.forEach((x, k) => box(b, x - 0.38, -1.95, 0.7, x + 0.38, -0.07, 0.716, { color: 0x6a4e38, kind: Kind.Tierra, t0: tFosa(k) }));
+}
+// el alero: la última hilada de tejas que sale sobre el muro
+function alero(b: Builder) {
+  box(b, X0, H, -T / 2 - 0.1, X1, H + 0.12, T / 2 + 0.45, { color: 0xb8a37c });
+  for (let x = X0; x < X1; x += 0.3) box(b, x + 0.02, H + 0.12, T / 2 - 0.2, x + 0.27, H + 0.24, T / 2 + 0.5, { color: TILE, kind: Kind.Teja });
+}
+
+// ---------- lo que se mueve: el tramo que baja, la mancha de humedad, la cortina de agua y el maestro ----------
+const tramo = meshOf(cached('grieta-tramo', (b) => { for (const s of BAJO) sillar(b, s); dovelas(b, true); cimiento(b, PIE, PX - PR); }));
+const mancha = meshOf(cached('grieta-mancha', (b) => box(b, X0 + 0.1, 0, T / 2 + 0.003, PX - PR - 0.05, 1, T / 2 + 0.008, { color: 0x8f7a58 })));
+const agua = new THREE.Group();
+// la lluvia (lluvia.ts): la de todo el cuadro y la cortina que chorrea del alero, sobre las sepulturas
+const LLUVIA = new Lluvia({ n: 260, x0: X0, x1: X1, z0: -1.5, z1: 0.65, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 11 });
+const DELANTE = new Lluvia({ n: 380, x0: X0, x1: X1, z0: 0.75, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 13 });
+const CORTINA = new Lluvia({ n: 220, x0: X0, x1: X1, z0: T / 2 + 0.4, z1: T / 2 + 0.48, alto: H + 0.1, vel: 6.5, viento: 0, largo: 0.5, ancho: 0.012, color: 0xd4e0ee, semilla: 12 });
+agua.add(LLUVIA.grupo, DELANTE.grupo, CORTINA.grupo);
+// el suelo de delante, con las sepulturas: se quita para mirar el corte (el agua que se mete y la tierra que cede)
+const frente = meshOf(cached('grieta-frente', (b) => { box(b, X0 - 0.5, -0.06, 0.7, X1 + 0.5, 0, 4.2, { color: 0x9cc062, kind: Kind.Pasto }); sepulturas(b); }));
+const CORTE = [u(1436.6), D.maestro[0]] as const;
+// el agua que se mete en la tierra removida de las fosas, en el corte: gotas que bajan
+const FILTRA = cached('grieta-filtra', (b) => box(b, -0.03, -0.06, -0.01, 0.03, 0.06, 0.01, { color: 0x7fb2d8 }));
+const FILTRAS = Array.from({ length: 36 }, (_, k) => { const m = meshOf(FILTRA); m.castShadow = false; agua.add(m); return { m, x: FOSAS[k % 3] + ((k * 0.37) % 0.6) - 0.3, f: (k * 0.618) % 1 }; });
+// la tierra blanda bajo el tramo: empapada, se oscurece y se ensancha con los años de agua
+const blanda = meshOf(cached('grieta-blanda', (b) => box(b, PIE - 0.4, -1, 0.716, PX - PR + 0.3, 0, 0.722, { color: 0x4c3a2e, kind: Kind.Tierra })));
+blanda.position.y = -CIM;
+const maestro = crearPersonaje({ altura: 1.66, tunica: 0x5b6e8c, larga: true, calzas: 0x3e3a36, pelo: { color: 0x6a5a4a, forma: 'corto' }, barba: 'corta', sombrero: 'bonete', colorSombrero: 0x2e2a30, manto: 0x46506a });
+maestro.position.set(0.2, 0, 2.6); maestro.rotation.y = Math.PI * 0.95;
+
+export const GRIETA_OBJ: Objeto = {
+  id: 'grieta', nombre: 'Por qué se raja la iglesia vieja', unidad: 'año', porUnidad: 4, duracion: DURACION, velocidad: 5, pasos: PASOS,
+  centro: new V3(-0.3, 1.6, 0.8), radio: 6.5, vista: { az: 90, el: 24 },   // en modo explicativo: de frente, mirando un poco hacia abajo
+  saltos: [{ desde: 0, hasta: 8, dias: 30 }],
+  construir(b: Builder) {
+    // el suelo, cortado al frente
+    // la tierra, cortada justo delante del cimiento: de frente se ve el corte, con el cimiento, las fosas y lo blando;
+    // el suelo de delante es una capa fina, con las sepulturas encima
+    box(b, X0 - 0.5, -CIM - 1.2, -T / 2 - CIM_SALE - 1.4, X1 + 0.5, -0.06, 0.7, { color: 0x9a7350, kind: Kind.Tierra });
+    box(b, X0 - 0.5, -0.06, -3.0, X1 + 0.5, 0, 0.7, { color: 0x9cc062, kind: Kind.Pasto });
+    for (const s of FIJO) sillar(b, s);
+    dovelas(b, false);
+    cimiento(b, X0, PIE); cimiento(b, PX - PR, X1);
+    // la hoja de la puerta, de madera, metida en el vano
+    const hoja = new THREE.Shape(); hoja.moveTo(PX - PR + 0.04, 0.02); hoja.lineTo(PX + PR - 0.04, 0.02); hoja.lineTo(PX + PR - 0.04, PS);
+    for (let i = 1; i < 16; i++) { const a = Math.PI * i / 16; hoja.lineTo(PX + (PR - 0.04) * Math.cos(a), PS + (PR - 0.04) * Math.sin(a)); }
+    hoja.lineTo(PX - PR + 0.04, PS); hoja.closePath();
+    b.add(new THREE.ExtrudeGeometry(hoja, { depth: 0.08, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, -0.1), { color: WOOD2, kind: Kind.Madera });
+    alero(b); fosasEnElCorte(b); lineaGrieta(b);
+  },
+  partes: () => [tramo, mancha, agua, blanda, frente, maestro],
+  animar(t: number, seg = t) {
+    tramo.position.y = -asiento(t);
+    const h = Math.min(1, Math.max(0, (t - D.agua[0]) / (D.agua[1] - D.agua[0])));
+    mancha.visible = h > 0.01; mancha.scale.y = Math.max(0.001, 0.15 + 0.75 * h);
+    blanda.visible = h > 0.01; blanda.scale.y = Math.max(0.001, 0.25 + 0.85 * h + 0.3 * asiento(t) / BAJA);   // crece hacia abajo
+    agua.visible = llueve(t);
+    const corte = t >= CORTE[0] && t < CORTE[1];                       // sin el suelo de delante: lo de delante no salpica
+    LLUVIA.cuadro(seg, 1); DELANTE.cuadro(seg, corte ? 0 : 1); CORTINA.cuadro(seg, 1, !corte);
+    for (const g of FILTRAS) { const v = ((seg * 0.45 + g.f) % 1 + 1) % 1; g.m.position.set(g.x, -0.1 - 2.1 * v, 0.73); }
+    frente.visible = t < CORTE[0] || t >= CORTE[1];
+    maestro.visible = t >= D.maestro[0];
+    const m = Math.min(1, Math.max(0, (t - D.maestro[0]) / (D.maestro[1] - D.maestro[0])));
+    posar(maestro, { cabeza: [-0.45, 0.1, 0], brazoD: m > 0.3 ? [-1.45, 0.12, -0.1] : [0.05, 0.06, -0.15] });
+  },
+};

@@ -35,6 +35,13 @@ const circulo = (cx: number, cy: number, r: number, n = 14) => Array.from({ leng
 export function sobre(sh: THREE.Shape, c: THREE.Vector3, afuera: THREE.Vector3, sale: number, grueso: number, o: Pieza) {
   placeShape(S, sh, c.clone().addScaledVector(afuera, sale), new V3(afuera.z, 0, -afuera.x), grueso, o);
 }
+// una puerta o ventana de medio punto: w de ancho y h hasta la clave
+export function medioPunto(w: number, h: number) {
+  const r = w / 2, hs = h - r, s = new THREE.Shape();
+  s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, hs);
+  for (let i = 1; i < 16; i++) { const a = Math.PI * i / 16; s.lineTo(r * Math.cos(a), hs + r * Math.sin(a)); }
+  s.lineTo(-r, hs); s.closePath(); return s;
+}
 // un marco: la figura de afuera con la de adentro como hueco
 export function marco(afuera: THREE.Shape, adentro: THREE.Shape) {
   afuera.holes.push(new THREE.Path(adentro.getPoints())); return afuera;

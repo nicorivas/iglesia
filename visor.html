@@ -79,11 +79,27 @@ body.taller .obra, body:not(.taller) #taller, body:not(.taller) #ayuda .taller {
 #t-ficha .t { color: var(--accent); }
 #t-ficha p { margin: 2px 0 0; max-width: 90ch; }
 body.conv #ayuda .obra { display: none; } body:not(.conv) #ayuda .conv { display: none; }
+/* el video: el cuadro de 9:16 con los textos y la guía encima; lo de la obra y el taller se esconden */
+body.video .obra, body.video #taller, body.video #corte, body.video #ayuda .obra { display: none !important; }
+body:not(.video) #video, body:not(.video) #cuadro, body:not(.video) #ayuda .video { display: none !important; }
+#cuadro { position: fixed; pointer-events: none; outline: 1px solid var(--line); }
+#cuadro canvas.textos, #cuadro img.guia { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cuadro img.guia[hidden] { display: none; }
+#video { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+#video .fila-v { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#v-sel { font: inherit; color: var(--fg); background: var(--seg); border: 1px solid var(--line); border-radius: 0; padding: 3px 6px; min-width: 0; max-width: 100%; }
+#v-hora { color: var(--accent); }
+#v-pista { position: relative; height: 40px; cursor: pointer; touch-action: none; user-select: none; }
+#v-pista .base { position: absolute; left: 0; right: 0; top: 17px; height: 4px; background: var(--seg); }
+#v-pista .tramo { position: absolute; top: 13px; height: 12px; border-right: 2px solid var(--panel); box-sizing: border-box; }
+#v-pista .cabeza { position: absolute; top: 0; width: 2px; height: 40px; margin-left: -1px; background: var(--fg); pointer-events: none; }
+@media (max-width: 600px) { body.video #ayuda { display: none; } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="ayuda"><span class="taller">Taller · Espacio reproduce · ← → paso · C ver adentro · arrastra para girar, rueda para acercar · T o Esc vuelve</span><span class="obra">Espacio reproduce · ← → episodio · ⇧← ⇧→ un año · C ver adentro (planta, sección) · V conversación · T taller · R render · arrastra para girar, rueda para acercar</span><span class="conv">Conversación de muestra (1446) · Espacio pausa · ← → línea · arrastra para mirar libre · V o Esc vuelve</span></div>
+<div id="cuadro"></div>
+<div id="ayuda"><span class="taller">Taller · Espacio reproduce · ← → paso · C ver adentro · arrastra para girar, rueda para acercar · T o Esc vuelve</span><span class="obra">Espacio reproduce · ← → episodio · ⇧← ⇧→ un año · C ver adentro (planta, sección) · V conversación · T taller · E video · R render · arrastra para girar, rueda para acercar</span><span class="video">Video · Espacio reproduce · ← → un segundo · ⇧← ⇧→ un cuadro · G la interfaz de Instagram · E o Esc vuelve</span><span class="conv">Conversación de muestra (1446) · Espacio pausa · ← → línea · arrastra para mirar libre · V o Esc vuelve</span></div>
 <aside id="render" hidden></aside>
 <div id="barra">
   <div id="subtitulo"></div>
@@ -99,6 +115,7 @@ body.conv #ayuda .obra { display: none; } body:not(.conv) #ayuda .conv { display
     <button id="corte" title="Ver adentro: planta o sección (C)">Ver adentro</button>
     <button id="conv" class="obra" title="Una conversación en primer plano (V)">Conversación</button>
     <button id="taller-b" title="Un objeto solo, para ver cómo se construye (T)">Taller</button>
+    <button id="video-b" title="Un episodio en el cuadro de Instagram, con sus textos (E)">Video</button>
     <button id="render-b" title="Ajustar la luz, la sombra, el contorno y el color (R)">Render</button>
     <button id="enlace" title="Copiar un enlace a esta vista, tal como se ve">Enlace</button>
     <input id="enlace-txt" readonly hidden>
@@ -107,6 +124,10 @@ body.conv #ayuda .obra { display: none; } body:not(.conv) #ayuda .conv { display
     <div class="fila-t"><select id="t-sel" title="Qué mirar"></select><button id="t-play" title="Reproducir (espacio)">▶</button><span id="t-hora"></span></div>
     <div id="t-pista"></div>
     <div id="t-ficha"></div>
+  </div>
+  <div id="video">
+    <div class="fila-v"><select id="v-sel" title="Qué episodio"></select><button id="v-play" title="Reproducir (espacio)">▶</button><span id="v-hora"></span><button id="v-guia" title="La interfaz de Instagram encima, para ver qué tapa (G)">Guía</button></div>
+    <div id="v-pista"></div>
   </div>
   <div id="pista" class="obra"><div class="base"></div></div>
   <div id="decadas" class="obra"></div>

@@ -52,19 +52,28 @@ void main(){
   depthTest: false, depthWrite: false,
 });
 // de a cuatro: con filtro lineal, muestrear justo en la esquina entre cuatro píxeles es su promedio; y da vuelta la
-// imagen para que la primera fila que se lee sea la de arriba
+// imagen para que la primera fila que se lee sea la de arriba. Encima van los textos (cuadro.ts), ya a 1080×1920.
+const vacia = new THREE.DataTexture(new Uint8Array(4), 1, 1); vacia.needsUpdate = true;
 const reducir = new THREE.ShaderMaterial({
-  uniforms: { tO: { value: rtO.texture } },
+  uniforms: { tO: { value: rtO.texture }, tT: { value: vacia }, uT: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  fragmentShader: 'uniform sampler2D tO; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tO, vec2(vUv.x, 1.0 - vUv.y)).rgb, 1.0); }',
+  fragmentShader: `uniform sampler2D tO; uniform sampler2D tT; uniform float uT; varying vec2 vUv;
+void main(){
+  vec2 q = vec2(vUv.x, 1.0 - vUv.y);
+  vec3 c = texture2D(tO, q).rgb;
+  if (uT > 0.5) { vec4 t = texture2D(tT, q); c = mix(c, t.rgb, t.a); }
+  gl_FragColor = vec4(c, 1.0);
+}`,
   depthTest: false, depthWrite: false,
 });
 const plano = (m: THREE.Material) => { const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); return s; };
 const pTinta = plano(tinta), pReducir = plano(reducir), camPost = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 export const pixeles = new Uint8Array(ANCHO * ALTO * 4);
-// dibuja la escena con esta cámara y deja el cuadro en `pixeles`, fila de arriba primero, en RGBA
-export function dibujarCuadro(cam: THREE.PerspectiveCamera) {
+// dibuja la escena con esta cámara, pone encima los textos si los hay, y deja el cuadro en `pixeles`, fila de arriba
+// primero, en RGBA
+export function dibujarCuadro(cam: THREE.PerspectiveCamera, textos: THREE.Texture | null = null) {
+  reducir.uniforms.tT.value = textos ?? vacia; reducir.uniforms.uT.value = textos ? 1 : 0;
   renderer.shadowMap.autoUpdate = false;
   scene.overrideMaterial = nmat;
   renderer.setRenderTarget(rtN); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);

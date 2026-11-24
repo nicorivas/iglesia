@@ -36,10 +36,11 @@ export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
   const mallas = new Map<string, THREE.Mesh>();      // las de los objetos de detalle, armadas la primera vez que se miran
   const mallaDe = (o: Objeto) => {
     let m = mallas.get(o.id);
-    if (!m) { const b = new Builder(); o.construir(b); m = b.mesh(); m.visible = false; scene.add(m); mallas.set(o.id, m); }
+    if (!m) { const b = new Builder(); o.construir(b); m = b.mesh(); m.visible = false; scene.add(m); mallas.set(o.id, m); if (o.partes) m.add(...o.partes()); }
     return m;
   };
 
+  let segundos = 0;                                  // el tiempo de verdad, para lo que se mueve siempre (la lluvia)
   // ---------- el estado ----------
   const T = { activo: false, sel: E[0], t: E[0].hasta, corre: false, antes: null as null | { target: THREE.Vector3; pos: THREE.Vector3; zoom: number } };
   const vel = () => T.sel.objeto ? T.sel.objeto.velocidad : Math.max(0.5, (T.sel.hasta - T.sel.desde) / 14);   // una parte de la iglesia, en unos 14 s
@@ -168,6 +169,7 @@ export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
     // avanza el reloj y devuelve el tiempo que va al sombreador
     cuadro(dt: number) {
       if (T.corre) { T.t = Math.min(T.sel.hasta, T.t + dt * vel()); if (T.t >= T.sel.hasta) jugar(false); }
+      segundos += dt; T.sel.objeto?.animar?.(T.t, segundos);
       ficha();
       return T.t;
     },

@@ -17,7 +17,7 @@ function año(fecha: string): number | null {
 }
 // el texto sin las marcas de fuente: ✓, claves entre corchetes y referencias a las investigaciones
 const limpio = (s: string) => s
-  .replace(/\s*✓\s*(pieza)?/g, ' ').replace(/\s*\[[^\]]*\]/g, '').replace(/,?\s*\*(modelo|gente|toledo|labra)\*\s*(§\s*[\d.]+)?/g, '')
+  .replace(/\s*✓\s*(pieza)?/g, ' ').replace(/\s*\[[^\]]*\]/g, '').replace(/,?\s*\*(modelo|gente|toledo|labra|aldea|grieta)\*\s*(§\s*[\d.]+)?/g, '')
   .replace(/,\s*\(/g, ' (')
   .replace(/\*\*/g, '').replace(/\s+/g, ' ').replace(/\s+([.,;:)])/g, '$1').replace(/\(\s*\)/g, '').trim();
 

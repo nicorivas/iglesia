@@ -12,7 +12,9 @@
     "pisadas": "node scripts/pisadas.mjs",
     "visor-web": "tsc --noEmit && node scripts/visor-web.mjs",
     "sitio-visor": "npm run visor-web && node scripts/sitio-visor.mjs",
-    "publicar-visor": "node scripts/publicar-visor.mjs"
+    "publicar-visor": "node scripts/publicar-visor.mjs",
+    "mirar": "node scripts/mirar.mjs",
+    "modelos": "node scripts/modelos.mjs"
   },
   "dependencies": {
     "three": "0.160.0"

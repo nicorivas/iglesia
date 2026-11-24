@@ -15,18 +15,20 @@
 //
 // Ejes: +x es el este (la cabecera), +z el sur. La gente, a escala real (1,65 m).
 import * as THREE from 'three';
-import { Mx, Pieza, archPts, beam, box, placeShape } from '../motor/geometria';
-import { Kind } from '../motor/material';
+import { BOXN, Mx, Pieza, archPts, beam, box, placeShape } from '../motor/geometria';
+import { Kind, Mode } from '../motor/material';
 import { scene } from '../motor/render';
-import { V2, V3, clamp, rngOf } from '../motor/util';
+import { V2, V3, azar, clamp, rngOf } from '../motor/util';
 import { poblar } from './gente';
 import { S } from '../obra/escena';
 import { TiemposBoveda, ribLine, vaultGen, jitR } from '../obra/bovedas';
 import { cimbra } from '../obra/cimbra';
 import { ALERO_Z, CUMBRE_Y, MURO_Y, TiemposArmadura, armaduraTramo, tejaY } from '../obra/armadura';
 import { scaffold } from '../obra/andamios';
-import { construirVilla } from './villa';
-import { apuntado, arista, bolas, canecillos, carpanel, faldon, gargola, marco, nido, pinaculo as pinaculoRico, roseton, sobre, traceria } from './adorno';
+import { construirTierra, construirVilla } from './villa';
+import { armarVida, campana } from './vida';
+import { fosa, sepultura } from './cementerio';
+import { apuntado, arista, bolas, canecillos, carpanel, faldon, gargola, marco, medioPunto, nido, pinaculo as pinaculoRico, roseton, sobre, traceria } from './adorno';
 import { BELL } from '../obra/torre';
 import { DARKWIN, DUG, EARTH, FOUND, GOLD, GRASS, PLEM, TILE_D, WOOD, WOOD2 } from '../obra/paleta';
 
@@ -53,7 +55,7 @@ export const PLAN = {
   vidrieras: [1494.0, 1494.9] as Fase, sinAndamios: 1495.3, derriboVieja: 1496.2, consagracion: 1497.3,
 };
 // la románica: cimientos, muros y ábside, tejado y espadaña (fechas de trabajo ⟨por verificar⟩)
-export const VIEJA_PLAN = { zanjas: [1194.5, 1195.3] as Fase, muros: [1195.4, 1203.5] as Fase, tejado: [1203.6, 1205.8] as Fase, espadana: [1205.0, 1208.5] as Fase, grieta: 1433.0 };
+export const VIEJA_PLAN = { zanjas: [1194.5, 1195.3] as Fase, muros: [1195.4, 1203.5] as Fase, tejado: [1203.6, 1205.8] as Fase, espadana: [1205.0, 1208.5] as Fase, grieta: 1437.7 };
 const en = (f: Fase, x: number) => f[0] + (f[1] - f[0]) * clamp(x);
 const este = (x: number) => clamp((24 - x) / 40);     // 0 en la cabecera, 1 a los pies: la obra va de este a oeste
 
@@ -373,17 +375,21 @@ export function construirIglesia() {
     // la espadaña: el muro de los pies sube con dos vanos y sus campanas
     const cE: Cuando = (_x, _z, y) => en(V.espadana, (y - 7) / 6.4);
     nido(-13, 13.25, 0, 1230, PLAN.derriboVieja, 0.3);             // en la espadaña de la vieja
-    muro([-13, -2.0], [-13, 2.0], 7, 12.4, 1.0, cE, vieja(dv + 0.1));
+    // los dos vanos atraviesan el muro, de 9,6 a 11 m, con su medio punto: por ahí se ven las campanas
+    muro([-13, -2.0], [-13, 2.0], 7, 9.6, 1.0, cE, vieja(dv + 0.1));
+    muro([-13, -2.0], [-13, 2.0], 9.6, 11.0, 1.0, cE, vieja(dv + 0.1), [[0.55, 1.55, 11.0], [2.45, 3.45, 11.0]]);
+    muro([-13, -2.0], [-13, 2.0], 11.0, 12.4, 1.0, cE, vieja(dv + 0.1));
     tri([-13.5, 12.4, -2.0], [-13.5, 12.4, 2.0], [-13.5, 13.4, 0], vieja(dv + 0.1, { kind: Kind.Liso, t0: V.espadana[1] }));
     tri([-12.5, 12.4, -2.0], [-12.5, 12.4, 2.0], [-12.5, 13.4, 0], vieja(dv + 0.1, { kind: Kind.Liso, t0: V.espadana[1] }));
     for (const z of [-0.95, 0.95]) {
-      sobre(carpanel(1.0, 1.7), new V3(-13.5, 9.6, z), new V3(-1, 0, 0), 0.02, 0.06, { color: DARKWIN, t0: cE(0, 0, 11.3), t1: dv + 0.1 });
-      S.add(new THREE.LatheGeometry(BELL, 10), Mx(-13.0, 10.0, z, 0.45, 0.45, 0.45), { color: 0xcb8f3f, t0: V.espadana[1] + 0.3, t1: dv + 0.05 });
+      for (const x of [-13.5, -12.5]) sobre(medioPunto(1.0, 0.5), new V3(x, 11.0, z), new V3(x < -13 ? -1 : 1, 0, 0), 0.01, 0.04, { color: DARKWIN, t0: cE(0, 0, 11.3), t1: dv + 0.1 });
+      // la campana cuelga de su yugo, a 10,6 m, y voltea de través al muro cuando tañe (vida.ts)
+      campana(new V3(-13.0, 10.6, z), 'z', (b) => b.add(new THREE.LatheGeometry(BELL, 10), Mx(0, -0.6, 0, 0.45, 0.45, 0.45), { color: 0xcb8f3f, t0: V.espadana[1] + 0.3, t1: dv + 0.05 }));
     }
-    // el tejado: la armadura sencilla aparece primero, la teja después
+    // el tejado: los pares (más abajo), las tablas encima y la teja después
     const tT = V.tejado;
     for (const s of [-1, 1]) {
-      quad([-13.7, 6.75, s * 3.6], [7, 6.75, s * 3.6], [7, 9.3, 0], [-13.7, 9.3, 0], { color: WOOD, kind: Kind.Madera, t0: tT[0], t1: en(tT, 0.6), cut: VIEJA_CORTE });
+      quad([-13.7, 6.75, s * 3.6], [7, 6.75, s * 3.6], [7, 9.3, 0], [-13.7, 9.3, 0], { color: WOOD, kind: Kind.Madera, t0: en(tT, 0.36), t1: en(tT, 0.6), cut: VIEJA_CORTE });
       techo4([-13.7, 6.8, s * 3.7], [7, 6.8, s * 3.7], [-13.7, 9.4, 0], (q) => en(tT, 0.55 + 0.3 * q), TEJA_V, 2, { t1: dv });
     }
     const AT = semicirculo(7, 3.5);
@@ -391,11 +397,148 @@ export function construirIglesia() {
     tri([7, 6.8, -3.5], [7, 9.4, 0], [7, 6.8, 3.5], vieja(dv + 0.2, { kind: Kind.Liso, t0: en(tT, 0.5) }));
     tri([-13, 7.0, -3.3], [-13, 9.4, 0], [-13, 7.0, 3.3], vieja(dv + 0.2, { kind: Kind.Liso, t0: en(tT, 0.3) }));
     // la puerta al sur y ventanas estrechas, de medio punto
-    sobre(carpanel(1.6, 2.6), new V3(-4, 0, 3.3), new V3(0, 0, 1), 0.02, 0.06, { color: WOOD2, kind: Kind.Madera, t0: cV(-4, 0, 3), t1: dv + 0.3 });
-    for (const x of [-9, -1, 5]) for (const z of [-3.3, 3.3]) sobre(carpanel(0.45, 1.4), new V3(x, 4.4, z), new V3(0, 0, Math.sign(z)), 0.02, 0.05, { color: DARKWIN, t0: cV(x, z, 5.8), t1: dv + 0.3 });
-    // la grieta del muro sur (ep. 1, 1438): la iglesia quedó chica y se raja
-    const G = [[-6.2, 6.6], [-6.0, 5.7], [-6.4, 4.9], [-6.1, 4.0], [-6.5, 3.2], [-6.2, 2.3]];
-    for (let i = 0; i < G.length - 1; i++) beam(S, new V3(G[i][0], G[i][1], 3.32), new V3(G[i + 1][0], G[i + 1][1], 3.32), 0.06, 0.04, { color: 0x4a3f36, t0: V.grieta + i * 0.4, t1: dv + 0.3, side: new V3(0, 0, 1) });
+    sobre(medioPunto(1.6, 2.7), new V3(-4, 0, 3.3), new V3(0, 0, 1), 0.02, 0.06, { color: WOOD2, kind: Kind.Madera, t0: cV(-4, 0, 3), t1: dv + 0.3 });
+    for (const x of [-9, -1, 5]) for (const z of [-3.3, 3.3]) sobre(medioPunto(0.45, 1.4), new V3(x, 4.4, z), new V3(0, 0, Math.sign(z)), 0.02, 0.05, { color: DARKWIN, t0: cV(x, z, 5.8), t1: dv + 0.3 });
+    // Lo que se le agregó el 23-nov para que se vea cómo se hizo, como la nueva: el andamio mientras suben los muros, los
+    // pares del tejado antes de las tablas, la portada de medio punto con tres arquivoltas y su cimbra, y los canecillos
+    // bajo el alero. Con el azar guardado, para que lo que viene después salga con los mismos colores.
+    const az = azar.guardar();
+    {
+      const centro = new V3(-3, 0, 0), retiro = () => en(tT, 0.95), cO: Cuando = (x, z, y) => y < 7 ? cV(x, z, y) : cE(x, z, y);
+      const tramos = (L: number) => { const n = Math.round(L / 4); return Array.from({ length: n }, (_, i) => [i * L / n, (i + 1) * L / n] as [number, number]); };
+      scaffold(-13, 2.8, 7, 2.8, centro, tramos(20), 7, cV, retiro);
+      scaffold(-13, -2.8, 7, -2.8, centro, tramos(20), 7, cV, retiro);
+      scaffold(-13, -2.8, -13, 2.8, centro, [[0, 5.6]], 12.4, cO, () => V.espadana[1] + 0.25);
+      const A3 = semicirculo(7, 2.8, 3);
+      for (let i = 0; i < A3.length - 1; i++) scaffold(A3[i][0], A3[i][1], A3[i + 1][0], A3[i + 1][1], new V3(7, 0, 0), [[0, Math.hypot(A3[i + 1][0] - A3[i][0], A3[i + 1][1] - A3[i][1])]], 7, cV, retiro);
+      // los pares, de a dos cada 60 cm, con un tirante cada tres, y la hilera en la cumbre: suben de la cabecera a los pies
+      const madera = (t0: number): Pieza => ({ color: WOOD, kind: Kind.Madera, t0, t1: dv, cut: VIEJA_CORTE, jitter: 0.05 });
+      const tPar = (x: number) => en(tT, 0.04 + 0.3 * clamp((7 - x) / 20.7));
+      beam(S, new V3(-13.5, 9.28, 0), new V3(6.9, 9.28, 0), 0.16, 0.2, madera(tT[0]));
+      for (let x = 6.7, i = 0; x > -13.5; x -= 0.6, i++) {
+        for (const s of [-1, 1]) beam(S, new V3(x, 6.85, s * 3.55), new V3(x, 9.22, s * 0.08), 0.12, 0.15, madera(tPar(x)));
+        if (i % 3 === 0) beam(S, new V3(x, 6.95, -3.25), new V3(x, 6.95, 3.25), 0.16, 0.18, { ...madera(tPar(x) - 0.05), color: WOOD2 });
+      }
+      // la portada: tres arquivoltas de medio punto que salen escalonadas del muro, sobre jambas, y encima un tejaroz con
+      // canecillos (lo común en las portadas románicas de la tierra ⟨por verificar⟩); el arco se hace sobre su cimbra
+      const PX = -4, YS = 1.9, R0 = 0.8, AN = 0.25, Z0 = 3.3, portada = (t0: number): Pieza => vieja(dv + 0.25, { color: 0xd8c7a2, t0 });
+      for (let k = 0; k < 3; k++) {
+        const r = R0 + AN * k, zk = Z0 + 0.14 * (k + 1);
+        for (const sx of [-1, 1]) box(S, PX + sx * r - (sx < 0 ? AN : 0), 0, Z0, PX + sx * r + (sx > 0 ? AN : 0), YS, zk, portada(cV(PX, Z0, 0.5)));
+        // cada arquivolta, de dovelas: sectores de anillo con su junta, que salen del muro hasta zk (antes eran vigas, y
+        // en las juntas quedaban dientes; Nico, 23-nov: «las piedras alrededor de la puerta no se ven bien»)
+        const nd = 9 + 2 * k;
+        for (let i = 0; i < nd; i++) {
+          const a0 = Math.PI * i / nd + 0.006, a1 = Math.PI * (i + 1) / nd - 0.006, sh = new THREE.Shape();
+          sh.moveTo(PX + r * Math.cos(a0), YS + r * Math.sin(a0));
+          for (const a of [a0, (a0 + a1) / 2, a1]) sh.lineTo(PX + (r + AN) * Math.cos(a), YS + (r + AN) * Math.sin(a));
+          sh.lineTo(PX + r * Math.cos(a1), YS + r * Math.sin(a1)); sh.lineTo(PX + r * Math.cos((a0 + a1) / 2), YS + r * Math.sin((a0 + a1) / 2)); sh.closePath();
+          S.add(new THREE.ExtrudeGeometry(sh, { depth: zk - Z0 - 0.002, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, Z0 + 0.001),
+            { ...portada(cV(PX, Z0, YS + (r + AN / 2) * Math.sin((a0 + a1) / 2))), color: i === (nd - 1) / 2 ? 0xe0d0ac : 0xd8c7a2 });
+        }
+      }
+      const arco = Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 12; return new V3(PX + R0 * Math.cos(a), YS + R0 * Math.sin(a), Z0 + 0.25); });
+      cimbra(S, arco, YS - 0.1, 0, 0.5, cV(PX, Z0, YS) - 0.25, cV(PX, Z0, YS + 1.6) + 0.5, new V3(0, 0, 1));
+      box(S, PX - 1.9, 3.72, Z0, PX + 1.9, 3.86, Z0 + 0.62, portada(cV(PX, Z0, 4.2)));
+      canecillos(new V3(PX - 1.7, 3.7, Z0), new V3(PX + 1.7, 3.7, Z0), new V3(0, 0, 1), 0.55, cV(PX, Z0, 4.2), vieja(dv + 0.25, { kind: Kind.Liso }), 0.5, 0.2);
+      // los canecillos bajo el alero, en los dos muros largos
+      for (const s of [-1, 1]) canecillos(new V3(-12.6, 6.72, s * 3.3), new V3(6.6, 6.72, s * 3.3), new V3(0, 0, s), 0.95, en(V.muros, 0.97), vieja(dv + 0.25, { kind: Kind.Liso }), 0.3, 0.24);
+    }
+    // más detalle (Nico, 23-nov: «se ve un poco plano»): el zócalo que sale al pie de los muros, las esquinas de piedra
+    // más clara, la cornisa sobre los canecillos, las semicolumnas y los canecillos del ábside, su ventana, el arco de
+    // dovelas de cada ventana, la imposta de la espadaña y la cruz del hastial del ábside
+    {
+      const clara = (t0: number, extra: Pieza = {}): Pieza => vieja(dv + 0.25, { color: 0xd8c7a2, t0, jitter: 0.04, ...extra });
+      const zocalo = (a: [number, number], b: [number, number]) => {
+        const A = new V3(a[0], 0.28, a[1]), B = new V3(b[0], 0.28, b[1]);
+        beam(S, A, B, 1.16, 0.56, { ...clara(cV(a[0], a[1], 0.3)), color: 0xc6b28a });
+      };
+      zocalo([-13.5, 2.8], [-5.6, 2.8]); zocalo([-2.4, 2.8], [7, 2.8]); zocalo([-13.5, -2.8], [7, -2.8]); zocalo([-13, -3.3], [-13, 3.3]);
+      const A8 = semicirculo(7, 2.8, 8);
+      for (let i = 0; i < A8.length - 1; i++) zocalo(A8[i], A8[i + 1]);
+      // las esquinas de los pies: sillares más claros, uno largo y uno corto por hilada, alternados
+      for (const sz of [-1, 1]) for (let i = 0; i < 15; i++) {
+        const y0 = 0.56 + i * 0.4, largo = i % 2 ? 0.62 : 0.34, t = cV(-13, sz * 2.8, y0);
+        box(S, -13.52, y0, sz > 0 ? 3.3 - 0.02 : -3.3 - 0.02, -13.52 + largo, y0 + 0.39, sz > 0 ? 3.32 : -3.28, clara(t));
+        const z0 = sz * 3.3, z1 = sz * (3.3 - (i % 2 ? 0.34 : 0.62));
+        box(S, -13.52, y0, Math.min(z0, z1), -13.5, y0 + 0.39, Math.max(z0, z1), clara(t));
+      }
+      // la cornisa, sobre los canecillos de los muros largos
+      for (const sz of [-1, 1]) box(S, -13.55, 6.72, sz > 0 ? 3.28 : -3.68, 7.0, 6.82, sz > 0 ? 3.68 : -3.28, clara(en(V.muros, 0.98)));
+      // el ábside: semicolumnas con su capitel, canecillos bajo el alero y una ventana al este, sobre el eje
+      for (const g of [-55, -20, 20, 55]) {
+        const r = g * Math.PI / 180, p = new V3(7 + 3.36 * Math.cos(r), 0, 3.36 * Math.sin(r));
+        S.add(new THREE.CylinderGeometry(0.15, 0.15, 5.5, 8), Mx(p.x, 0.56 + 2.75, p.z), clara(cV(p.x, p.z, 3)));
+        S.add(BOXN, Mx(p.x, 6.16, p.z, 0.42, 0.26, 0.42, -r), clara(cV(p.x, p.z, 6)));
+      }
+      for (let i = 0; i < A8.length - 1; i++) {
+        const a = new V3(A8[i][0], 6.05, A8[i][1]), b = new V3(A8[i + 1][0], 6.05, A8[i + 1][1]), m = a.clone().lerp(b, 0.5);
+        const afuera = new V3(m.x - 7, 0, m.z).normalize(), d = afuera.clone().multiplyScalar(0.5);
+        canecillos(a.clone().add(d), b.clone().add(d), afuera, 0.8, en(V.muros, 0.97), vieja(dv + 0.25, { kind: Kind.Liso }), 0.26, 0.22);
+      }
+      sobre(medioPunto(0.38, 1.3), new V3(10.31, 3.2, 0), new V3(1, 0, 0), 0.01, 0.05, { color: DARKWIN, t0: cV(10, 0, 4.5), t1: dv + 0.3 });
+      // el arco de dovelas de cada ventana y su alféizar
+      const arcoVentana = (c: THREE.Vector3, n: THREE.Vector3, r: number, t: number) => {
+        const lado = new V3(-n.z, 0, n.x);
+        for (let i = 0; i < 7; i++) {
+          const a0 = Math.PI * i / 7, a1 = Math.PI * (i + 1) / 7, rm = r + 0.1;
+          const p0 = c.clone().addScaledVector(lado, rm * Math.cos(a0)).add(new V3(0, rm * Math.sin(a0), 0)).addScaledVector(n, 0.04);
+          const p1 = c.clone().addScaledVector(lado, rm * Math.cos(a1)).add(new V3(0, rm * Math.sin(a1), 0)).addScaledVector(n, 0.04);
+          beam(S, p0, p1, 0.1, 0.2, clara(t, { side: n }));
+        }
+        const s0 = c.clone().addScaledVector(lado, -r - 0.12).setY(c.y - (1.4 - r) - 0.08).addScaledVector(n, 0.05), s1 = c.clone().addScaledVector(lado, r + 0.12).setY(c.y - (1.4 - r) - 0.08).addScaledVector(n, 0.05);
+        beam(S, s0, s1, 0.14, 0.1, clara(t, { side: n }));
+      };
+      for (const x of [-9, -1, 5]) for (const z of [-3.3, 3.3]) arcoVentana(new V3(x, 4.4 + 1.4 - 0.225, z), new V3(0, 0, Math.sign(z)), 0.225, cV(x, z, 5.8));
+      arcoVentana(new V3(10.31, 3.2 + 1.3 - 0.19, 0), new V3(1, 0, 0), 0.19, cV(10, 0, 4.5));
+      // la imposta de la espadaña, a la altura del arranque de los vanos, y la cruz sobre el hastial del ábside
+      box(S, -13.58, 9.5, -2.06, -12.42, 9.62, 2.06, clara(en(V.espadana, 0.5)));
+      box(S, -13.58, 12.32, -2.06, -12.42, 12.44, 2.06, clara(V.espadana[1]));
+      beam(S, new V3(7.05, 9.3, 0), new V3(7.05, 10.35, 0), 0.13, 0.13, clara(tT[1]));
+      beam(S, new V3(7.05, 10.0, -0.3), new V3(7.05, 10.0, 0.3), 0.12, 0.12, clara(tT[1]));
+    }
+    azar.devolver(az);
+    // La grieta del muro sur (ep. 0 y 1), en el otoño de 1437, con las lluvias. Es la de un asiento del cimiento al oeste
+    // de la puerta, en tierra removida por las sepulturas y mojada por el agua del alero (la-grieta.md, §4): un arco (∩)
+    // que nace en el arranque oeste de la portada, sube en escalera por las juntas hasta 1,8 m sobre la puerta y baja al
+    // zócalo unos 3 m al oeste; crece desde la puerta. Se dibuja de 3,5 cm con un borde claro (lo real, de 1 a 3 cm).
+    {
+      const P0: [number, number] = [-5.6, 1.9], CL: [number, number] = [-6.4, 4.5], P1: [number, number] = [-7.7, 0.4];
+      const RG = rngOf(1437), pts: [number, number][] = [];
+      // subida: de la portada a la clave, de hilada en hilada; bajada: de la clave al zócalo
+      const subir = (a: [number, number], b: [number, number]) => {
+        const n = Math.round(Math.abs(b[1] - a[1]) / 0.4);
+        for (let k = 0; k < n; k++) {
+          const y0 = a[1] + (b[1] - a[1]) * k / n, y1 = a[1] + (b[1] - a[1]) * (k + 1) / n;
+          const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n + (RG() - 0.5) * 0.14;
+          pts.push([x, y0], [x, y1]);
+        }
+      };
+      subir(P0, CL); subir(CL, P1);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [xa, ya] = pts[i], [xb, yb] = pts[i + 1];
+        if (Math.hypot(xb - xa, yb - ya) < 0.01) continue;
+        const t0 = V.grieta + 0.5 * i / pts.length, horiz = Math.abs(yb - ya) < 0.01, ext = horiz ? 0.02 * Math.sign(xb - xa) : 0;
+        // (en beam, el primer grueso va según `side`, hacia afuera del muro, y el segundo es el ancho que se ve)
+        const a = new V3(xa - ext, ya, 3.33), b = new V3(xb + ext, yb, 3.33), lado = new V3(0, 0, 1);
+        beam(S, a, b, 0.03, 0.035, { color: 0x3a302a, t0, t1: dv + 0.3, side: lado, mode: Mode.DeGolpe });
+        beam(S, a.clone().setZ(3.31), b.clone().setZ(3.31), 0.02, 0.075, { color: 0xe6d6b4, t0, t1: dv + 0.3, side: lado, mode: Mode.DeGolpe });   // el borde claro
+      }
+    }
+    // las sepulturas junto a la puerta, a la izquierda de quien entra, donde se ven al entrar (la-grieta.md: [cayetano1994]):
+    // montículos con hierba o de tierra, losas, cruces de palo y estelas; la última, en 1437, cavada pegada al zócalo
+    {
+      const RT = rngOf(1300);
+      for (let k = 0; k < 9; k++) {
+        const x = -9.2 + (k % 3) * 1.25 + (RT() - 0.5) * 0.3, z = 4.6 + Math.floor(k / 3) * 2.3 + (RT() - 0.5) * 0.3, t = 1300 + RT() * 136;
+        sepultura(x, z, Math.PI / 2 + (RT() - 0.5) * 0.12, rngOf(1300 + k), t, PLAN.traza);
+      }
+      fosa(-5.78, 3.92, Math.PI, V.grieta - 0.25, PLAN.traza);
+      // después de que el maestro la ve, un puntal contra el muro, al oeste de la grieta, hasta que se derriba
+      beam(S, new V3(-9.6, 0.05, 7.6), new V3(-8.4, 4.4, 3.5), 0.24, 0.24, { color: WOOD, kind: Kind.Madera, t0: V.grieta + 0.85, t1: dv - 0.1 });
+      box(S, -10.0, 0, 7.3, -9.2, 0.18, 7.9, { color: WOOD2, kind: Kind.Madera, t0: V.grieta + 0.85, t1: dv - 0.1 });
+      S.add(BOXN, Mx(-5.8, 0.25, 4.95, 1.3, 0.5, 0.7, 0.1), { color: 0x9a7a58, t0: V.grieta - 0.25, t1: PLAN.traza });  // la tierra sacada
+    }
   }
 
   // ---------- la traza (1440) y los cimientos ----------
@@ -750,11 +893,18 @@ export function construirIglesia() {
   // ---------- la villa: la plaza, las casas, el atrio con su cementerio y el campo (villa.ts) ----------
   S.elemento('villa', 'La villa');
   construirVilla(PLAN.traza - 0.2);
+  // la tierra de alrededor, hasta 330 m: solo para los episodios, que si no ven el negro fuera de la maqueta (al
+  // final, para no mover el azar de lo demás)
+  S.elemento('tierra', 'La tierra de alrededor');
+  construirTierra();
   S.elemento('');
 
   const malla = S.malla(); scene.add(malla);
+  const tierra = malla.children.find((m) => m.userData.elemento === 'tierra');
+  if (tierra) { tierra.visible = false; malla.userData.tierra = tierra; }
 
   // ---------- la gente: los personajes de la biblia en sus años y los vecinos (gente.ts) ----------
   poblar();
+  armarVida(VIEJA_PLAN.grieta);
   return malla;
 }

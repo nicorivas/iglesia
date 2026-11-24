@@ -58,6 +58,7 @@ let total = 0;
 try {
   const p = await navegador.newPage({ viewport: { width: 1600, height: 1000 } });
   await p.goto(URL_VISOR); await p.waitForTimeout(2000); await p.waitForFunction(() => window.__visor, null, { timeout: 120000 });
+  await p.evaluate(() => window.__visor.viento?.(false)); await p.waitForTimeout(200);   // los árboles quietos: el viento no es una pisada
   await p.addStyleTag({ content: '#barra,#ayuda{display:none!important}' }); await p.evaluate(() => window.dispatchEvent(new Event('resize')));
   const { writeFileSync } = await import('node:fs');
   for (const nombre of pedidas) {

@@ -2,7 +2,7 @@
 // Una toma dice qué mira, el ancho de cuadro en ese punto, el azimut y la elevación. Si no pide otro campo, sale de la
 // lente de la serie, que depende del ancho: casi ortográfica en el panorámico, normal en el detalle.
 import * as THREE from 'three';
-import { ASPECTO } from './tinta';
+import { ASPECTO, CENTRO } from './cuadro';
 
 export interface Toma {
   mira: THREE.Vector3;   // el punto al centro del cuadro
@@ -10,6 +10,8 @@ export interface Toma {
   az: number;            // grados, desde el este (+x) hacia el sur (+z)
   el: number;            // grados sobre el horizonte
   fov?: number;          // campo vertical en grados, si no es el de la lente
+  centro?: [number, number];   // dónde cae `mira` en el cuadro, en fracciones desde arriba a la izquierda; por omisión,
+                               // el centro de lo que Instagram deja libre (CENTRO, en cuadro.ts)
 }
 
 // ancho de cuadro (m) → campo vertical (°); entre los puntos se interpola sobre el logaritmo del ancho
@@ -42,8 +44,11 @@ export function poner(cam: THREE.PerspectiveCamera, k: Toma) {
   const fov = k.fov ?? lente(k.ancho), d = k.ancho / ASPECTO / 2 / Math.tan(fov * rad / 2);
   cam.fov = fov; cam.aspect = ASPECTO;
   cam.near = Math.max(d - RADIO, d * 0.04, 0.02); cam.far = d + RADIO;
-  cam.position.copy(k.mira).addScaledVector(haciaCamara(k.az, k.el), d);
-  cam.up.set(0, 1, 0); cam.lookAt(k.mira);
+  // la cámara apunta a un punto corrido, para que lo mirado quede en `centro` y no en el medio del cuadro
+  const [cx, cy] = k.centro ?? [CENTRO.x, CENTRO.y], e = ejes(k.az, k.el);
+  const apunta = k.mira.clone().addScaledVector(e.der, (0.5 - cx) * k.ancho).addScaledVector(e.arriba, (cy - 0.5) * k.ancho / ASPECTO);
+  cam.position.copy(apunta).addScaledVector(e.atras, d);
+  cam.up.set(0, 1, 0); cam.lookAt(apunta);
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 
@@ -61,4 +66,31 @@ export function acercar(a: Toma, b: Toma, e: number): Toma {
   const ox = o0x * (1 - e), oy = o0y * (1 - e), et = ejes(az, el);
   const mira = b.mira.clone().addScaledVector(et.der, ox * ancho).addScaledVector(et.arriba, oy * ancho);
   return { mira, ancho, az, el };
+}
+
+// Una curva que pasa por los puntos (xs, ys) sin pasarse: cúbica por tramos con las pendientes de Fritsch y Butland, que
+// no inventa subidas ni bajadas entre dos puntos, y con pendiente cero en las puntas. Sirve para que el año, el ancho o
+// el rumbo de la cámara corran parejo por una lista de momentos, sin detenerse en cada uno.
+export function curva(xs: number[], ys: number[]) {
+  const n = xs.length, d: number[] = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] <= 0) continue;
+    const h0 = xs[i] - xs[i - 1], h1 = xs[i + 1] - xs[i], w1 = 2 * h1 + h0, w2 = h1 + 2 * h0;
+    m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+  }
+  return (x: number) => {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[n - 1]) return ys[n - 1];
+    let i = 0; while (x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+  };
+}
+// Un recorrido de cámara por varias tomas, cada una en su segundo: el ancho corre sobre su logaritmo y el resto parejo.
+export function recorrido(claves: [number, Toma][]) {
+  const s = claves.map((c) => c[0]), k = claves.map((c) => c[1]);
+  const lw = curva(s, k.map((t) => Math.log(t.ancho))), az = curva(s, k.map((t) => t.az)), el = curva(s, k.map((t) => t.el));
+  const x = curva(s, k.map((t) => t.mira.x)), y = curva(s, k.map((t) => t.mira.y)), z = curva(s, k.map((t) => t.mira.z));
+  return (t: number): Toma => ({ mira: new THREE.Vector3(x(t), y(t), z(t)), ancho: Math.exp(lw(t)), az: az(t), el: el(t) });
 }

@@ -1,0 +1,80 @@
+# Episodio 0: La villa
+
+El prólogo de la biblia y el primer video de la cuenta. Presenta el lugar antes de la obra: un lunes de julio de 1437,
+del alba al anochecer, en viñetas de la vida de todos los días, con la iglesia románica ya vieja. Ese otoño, con las
+lluvias, la iglesia se raja; un inserto del taller muestra por qué, y llaman a un maestro que la vea. Cierra con el
+llamado a seguir la cuenta. Lo decidió Nico el 23-nov: «mejor que el primer capítulo sea una serie de viñetas de la vida
+cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿por qué se quiebra la iglesia?».
+
+- **Para mirarlo:** en el visor, «Video» (E), o directo en `visor.html?video=e0`. Corre en tiempo real en el cuadro de
+  Instagram, con sus textos; «Guía» (G) pone encima la interfaz de la app; «Enlace» copia la dirección del segundo que
+  se está mirando.
+- **Para sacarlo en video**, cuando esté listo: `npm run video -- e0` (unos 8 minutos). Para iterar no hace falta.
+- **El código:** `src/serie/e0.ts` (las viñetas, la luz, la cámara y los textos), `src/serie/vida.ts` (la gente que
+  anda, el viento, el humo, los pájaros, la lluvia, las ovejas) y `src/objetos/grieta.ts` (el inserto, que también se
+  mira solo en el taller, «Por qué se raja la iglesia vieja»).
+- **Las fuentes:** `serie/investigacion/la-aldea.md` (las viñetas, su §5) y `serie/investigacion/la-grieta.md` (la
+  causa y cómo se ve, su §4).
+- **Dura 66 s**, seis más que el tope de la biblia. Si sobra, se puede quitar la fuente o el campo.
+
+## El guion
+
+| Segundo | Viñeta | Qué se ve | Texto | Respaldo |
+|---|---|---|---|---|
+| 0–5 | El alba | La villa entera en su tierra, con luz de amanecer y el humo de los hogares. | Prólogo · La villa; «Castilla, un lunes de julio de 1437.» | |
+| 5–9,5 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
+| 9,5–15,5 | El mercado | Una mujer llega al puesto, señala, paga y espera. | «Los lunes hay mercado.» | mercado franco los lunes, 1407 [jarama2001] |
+| 15,5–20,5 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | | no se lava en la fuente [delval2008] |
+| 20,5–25,5 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | «Alrededor, trigo y viñas.» | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
+| 25,5–31 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | «En la espadaña anidan las cigüeñas.» | [cordoba961], [covarrubias1611] |
+| 31–36 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | «Alrededor de la iglesia, el cementerio.» | treinta pasadas alrededor, por las Partidas [cayetano1994] |
+| 36–41 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «La villa creció. La iglesia, de hace dos siglos, se quedó chica.» | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
+| 41–47 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | «Ese otoño, con las lluvias, el muro del sur se raja.» | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
+| 47–57,5 | Por qué | El inserto, en modo explicativo, de frente y un poco desde arriba: primero las sepulturas junto a la puerta y una fosa abierta; después, sin el suelo de delante, la tierra cortada: el agua del alero cae, se mete por la tierra removida de las fosas, la tierra blanda bajo el cimiento crece y el tramo baja (exagerado cuatro veces); la grieta se abre en arco. | «Junto a la puerta se entierra a los muertos: la tierra queda removida.» «El agua del alero cae ahí y se mete en la tierra.» «La tierra blanda cede bajo el cimiento, y el muro se parte en arco, por las juntas.» | el agua [bartolome1995]; la unión con las sepulturas, criterio |
+| 57,5–61,5 | El maestro | Llueve; un maestro mira la grieta y la señala. | «Llaman a un maestro para que la vea.» | «que traxiessen maestros que la veyessen» [bartolome1995] |
+| 61,5–66 | El llamado | Lo mismo, con la tarjeta. | «Sigue la cuenta. Vas a ver construirse una catedral entera, piedra a piedra.» | |
+
+## El llamado
+
+Al final de todos los episodios va la misma tarjeta (`LLAMADO` en `src/serie/cuadro.ts`, y `conLlamado` en
+`src/serie/plano.ts`): el último instante sigue cuatro segundos y medio, con la gente y la lluvia, y encima la tarjeta.
+
+## La luz
+
+Cada viñeta trae su luz (`luz` del plano, con los nombres del panel «Render»): el alba, baja y fría desde el
+estenordeste; la mañana; el mediodía, la elegida; el ocaso, baja y tibia desde el oesnoroeste; la lluvia, gris y sin
+sol.
+
+## El texto del post (borrador)
+
+> Prólogo: la villa.
+>
+> Castilla, un lunes de julio de 1437. Mercado en la plaza, trigo y viñas alrededor, cigüeñas en la espadaña y una
+> iglesia de hace dos siglos que se le quedó chica a la villa. Ese otoño, con las lluvias, el muro del sur se raja.
+>
+> Esta cuenta va a levantar, video a video, la iglesia nueva, con la gente que la hizo.
+>
+> Lo cierto: la villa sigue a Torrelaguna (Madrid), que se hizo villa en 1390 y tuvo mercado franco los lunes desde
+> 1407. En 1446, el visitador del obispo de Segovia recorrió las iglesias de las aldeas: muchas «se llovían», tenían
+> paredes «abiertas» o «se iban a caer», y mandaba traer maestros que las vieran; algunas se derribaron para hacerlas
+> «más largas» (Bonifacio Bartolomé Herrero, «Una visita pastoral a la diócesis de Segovia durante los años 1446 y
+> 1447», *En la España Medieval*, 1995).
+>
+> Lo inventado: la villa y su gente, la iglesia vieja (su forma y sus fechas son de trabajo) y la grieta.
+
+## Lo que falta
+
+- **Comprobarlo en el teléfono:** que los textos se lean y que la interfaz no tape lo que importa.
+- **El sonido:** el mercado, las cigüeñas, la lluvia. Mientras tanto, música desde la app.
+- **El nombre de la cuenta;** en la guía dice «iglesia.en.obra», de relleno.
+- **La aprobación de Nico** antes de publicar.
+- **Ficción antes que nada** (Nico, 23-nov): lo que solo se ve (las campanas que se balancean, el olmo, la casa del
+  concejo con su escudo, el rollo, la fuente, el puntal después de la visita del maestro) basta con que sea verosímil.
+  La fuente es para lo que se enseña como dato.
+- **De reserva** (*aldea* §5): la siega, la era con el trillo y los bueyes, las mujeres lavando en el arroyo, hilar a la
+  puerta, el alquerque en el atrio. Piden gente con herramientas y animales que todavía no están.
+
+## El modo explicativo
+
+Cuando el episodio explica (un inserto del taller), la cámara mira de frente y un poco desde arriba (24°), con el lente
+casi paralelo (Nico, 23-nov). Para mirar bajo el suelo, el suelo de delante se quita. Sin año en pantalla, la línea sube a su lugar y deja libre el cuadro.

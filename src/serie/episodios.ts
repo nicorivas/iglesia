@@ -6,19 +6,11 @@
 // El formato completo del episodio, sobre el guion por fases, es la etapa 4 de version-final.md.
 import * as THREE from 'three';
 import { ISO, Toma, acercar, suave } from './camara';
+import { E0 } from './e0';
 
-export const FPS = 30;
-export type Escena = 'obra' | 'maqueta';   // la obra de la web, o la iglesia de la serie (iglesia.ts); la maqueta es su año 1500
-
-export interface Plano {
-  nombre: string;
-  escena?: Escena;                // por omisión, la obra
-  dur: number;                    // segundos
-  obra: (s: number) => number;    // segundo de la obra de la web
-  gente: (s: number) => number;   // reloj de la gente
-  camara: (s: number) => Toma;
-}
-export const cuadros = (p: Plano) => Math.round(p.dur * FPS);
+export { FPS, cuadros, conLlamado } from './plano';
+export type { Escena, Plano } from './plano';
+import { FPS, type Escena, type Plano } from './plano';
 
 // «El sillar de Pero» (version-final.md §10.2), el corazón del episodio 17. Va armándose por partes: hoy, la salida
 // de video con la escena de la web. La obra está en 1443, en los cimientos (segundo 18 de la web), y la cámara entra
@@ -40,6 +32,8 @@ const PANO_SO: Toma = { mira: new THREE.Vector3(-1, 7, 2), ancho: 78, az: 135, e
 const PANO_SE: Toma = { mira: new THREE.Vector3(3, 7, 0), ancho: 78, az: ISO.az, el: ISO.el };
 
 export const EPISODIOS: Record<string, Plano[]> = {
+  // el prólogo, «La iglesia de antes»: el primer video (e0.ts)
+  e0: E0,
   maqueta: [
     fija('panoramico-suroeste', 'maqueta', PANO_SO),
     fija('panoramico-sureste', 'maqueta', PANO_SE),

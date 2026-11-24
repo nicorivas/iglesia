@@ -7,6 +7,8 @@ Borrador 2, 20 de noviembre de 2026, con la villa ya en el arzobispado de Toledo
 - `la-obra-y-su-gente.md`, que aquí se cita como **gente**.
 - `la-tierra-de-toledo.md`, que aquí se cita como **toledo**.
 - `la-labra.md`, que aquí se cita como **labra**.
+- `la-aldea.md`, que aquí se cita como **aldea**.
+- `la-grieta.md`, que aquí se cita como **grieta**.
 
 Cómo se marca cada cosa:
 
@@ -32,7 +34,8 @@ personas son inventadas, y se nota que lo son.
 3. **Lo que se enseña es cierto.** Las técnicas, los oficios, los precios y las fechas tienen fuente, y la fuente va
    en el texto del post. Lo que no se sabe se dice que no se sabe.
 4. **La escala es real.** La gente mide lo que medía la gente, entre 1,60 y 1,70 m. La iglesia se ve enorme porque lo
-   era.
+   era. Lo mismo todo lo demás (Nico, 23-nov): un olmo de 15 m, una encina de 8 a 10, un chopo de 20, una oveja de
+   1,2 m de largo, una cigüeña de un metro y dos de alas, hazas de media a hectárea y media, caminos de 3 a 4 m.
 
 ## El mundo
 
@@ -170,12 +173,22 @@ Por ejemplo: «Pero, cantero, vecino de Valdeara» ✓ (*gente*, §8).
 Segundo borrador de la lista. Cada línea es un episodio: su año, lo que enseña y lo que le pasa a quién. El nivel del
 plano principal va al final: **P** panorámico, **Q** cuadrilla, **C** cercano, **D** detalle.
 
-### Prólogo: la iglesia de antes (hacia 1195–1438)
+### Prólogo: la villa (1437)
 
-0. **La iglesia de antes** (hacia 1195–1438). Se levanta la románica de la aldea: las zanjas, los muros y el ábside
-   semicircular hilada a hilada, el tejado de madera y teja, y la espadaña con sus campanas ⟨fecha y forma por
-   verificar⟩. Después, en pocos segundos, dos siglos y medio: la aldea crece alrededor, se hace villa en 1390 ✓
-   [cantera1982] y la iglesia se queda chica, hasta que se raja. Es un prólogo rápido antes del episodio 1. *P*
+0. **La villa** (1437). Presenta el lugar antes de la obra: un lunes de julio, del alba al anochecer, en viñetas de la
+   vida de todos los días, con la iglesia románica ya vieja (*aldea* §5): el humo de los hogares, el viento en el olmo,
+   una mujer que compra en el mercado de los lunes ✓ [jarama2001], el agua de la fuente, el trigo y las viñas ✓
+   [cantera1982], las cigüeñas con sus pollos en la espadaña, el cementerio alrededor de la iglesia ✓ [cayetano1994].
+   Ese otoño, con las lluvias, la iglesia se raja: un asiento del cimiento junto a la puerta, en tierra removida por
+   las sepulturas y mojada por el agua del alero (*grieta* §4; la unión de las dos cosas es criterio ⟨por verificar⟩),
+   y llaman a un maestro que la vea ✓ [bartolome1995]. *P → Q → C*
+
+**Decidido por Nico el 23-nov**, en lugar de la románica que se levanta: «mejor que el primer capítulo sea una serie de
+viñetas de la vida cotidiana de la aldea, con la iglesia antigua ya construida». La construcción de la románica (hacia
+1195–1208) sigue en el visor. Guion, textos y post en `episodios/e00-la-villa.md`.
+
+**A lo largo de la serie** (Nico, 23-nov): escenas chicas de la naturaleza (un árbol con el viento, el vuelo de un
+pájaro) y de la gente (una mujer que compra en el mercado), entre lo que se enseña. Viven en `src/serie/vida.ts`.
 
 ### Prólogo: la decisión (1438–1440)
 
@@ -379,8 +392,11 @@ Cómo se construyen la iglesia, la gente y las cámaras de cada nivel está en `
 1. **La iglesia de cada episodio es el modelo a esa fecha.** Hay un solo catálogo de piezas, y de ahí salen todos los
    planos. Si en el episodio 17 Pero labra una piedra, en el 30 esa piedra está puesta en su lugar.
 2. **La gente mide lo real y envejece.** Su color no cambia.
-3. **Lo que se enseña tiene fuente.** Lo que no la tiene no se enseña como hecho. Lo inventado de la historia se marca
-   (historia) y se apoya en un caso documentado cuando lo hay.
+3. **Lo que se enseña tiene fuente; lo que se ve basta con que sea verosímil.** Es ficción realista e histórica, pero
+   ficción antes que nada (Nico, 23-nov): el objetivo es llevar a la gente a un mundo chico y pasado, y sus tiempos. Lo
+   que el texto o el post dan como dato lleva fuente; lo que solo se ve (unas campanas que se balancean, un olmo, una
+   casa del concejo) no pide documento. Lo inventado de la historia se marca (historia) y se apoya en un caso
+   documentado cuando lo hay.
 4. **Ningún personaje inventado lleva el nombre de un maestro documentado.** Antes de fijar un nombre se lo busca en
    los catálogos de maestros (Alonso Ruiz; Ibáñez y Payo, *Artistas burgaleses*).
 5. **Las personas reales solo hacen lo que dicen las fuentes.** Los reyes y los arzobispos aparecen en lo que hicieron.
@@ -389,9 +405,9 @@ Cómo se construyen la iglesia, la gente y las cámaras de cada nivel está en `
 6. **Una idea por video.** El detalle fino va en los episodios de detalle, no en todos.
 7. **El estilo de la pieza:** colores planos, nada borroso, el detalle sale de la luz, la sombra y la geometría, y
    el contorno es del color de cada cosa.
-8. **Lo que hoy está en la pieza sin respaldo no entra a la serie** hasta verificarlo. Por ejemplo, la grúa de rueda,
-   que no está documentada en Castilla, el cabrestante arriba, en un tablado, o las monedas en la primera piedra.
-   Tampoco la gradina ni la bujarda, que no son del XV castellano, ni la palabra «logia» (*labra*).
+8. **Lo que se sabe falso no entra; lo que no está documentado, sí, si es verosímil.** No entran la gradina ni la
+   bujarda, que no son del XV castellano, ni la palabra «logia» (*labra*). Lo que la pieza tiene sin respaldo (la grúa
+   de rueda, el cabrestante arriba, las monedas en la primera piedra) puede verse, pero no se enseña como dato.
 
 ## La cuenta
 
@@ -439,6 +455,7 @@ Cómo se construyen la iglesia, la gente y las cámaras de cada nivel está en `
 | Ritmo | Después de medir el piloto. |
 | La cuenta, ¿tuya o nueva? | Nueva: se sigue a la iglesia, no a ti. Tu sitio puede enlazarla. |
 | Don Samuel, maestre Farax y 1492 | Incluirlos, con cuidado y solo con lo documentado. Es de lo más fuerte que tiene la historia. |
+| ¿Cuánta documentación? | **Decidido el 23-nov: ficción antes que nada.** «No seas tan estricto en pedir documentación de todo. Las campanas pueden balancearse: esto es ficción realista e histórica, pero ficción antes que nada. Queremos transportar a la gente a un pequeño mundo pasado y sus tiempos.» Lo que se enseña como dato lleva fuente; lo que se ve, basta que sea verosímil (reglas 3 y 8). |
 | ¿La iglesia de antes entra a la lista? | **Decidido el 21-nov: sí**, como prólogo antes del episodio 1 (el episodio 0). |
 | ¿El herrero, judío o moro? | **Decidido el 20-nov: moro**, lo fiel para la tierra de Madrid. Se llama maestre Farax, y su episodio es el apartamiento de 1481 (el 45). 1492 queda para Don Samuel. |
 | ¿El nombre del físico? | **Decidido el 20-nov: cambiarlo.** Se llama Don Samuel, porque en Torrelaguna hubo dos médicos reales llamados Rabí Yuçe. Ni Samuel ni Farax aparecen entre los judíos y moros de Torrelaguna que se conocen [cantera1982]. |

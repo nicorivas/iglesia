@@ -20,4 +20,9 @@ export interface Objeto {
   // esperas abreviadas: el tramo [desde, hasta] del reloj vale `dias` jornadas de verdad (el contador las suma)
   saltos?: { desde: number; hasta: number; dias: number }[];
   construir(b: Builder): void;
+  // lo que se mueve entero (un trozo de muro que se asienta): mallas propias, que el taller cuelga de la del objeto, y
+  // `animar`, que las pone en su lugar para la hora t del reloj; seg son segundos de verdad, para lo que se mueve
+  // siempre al mismo paso aunque el reloj corra más o menos (la lluvia)
+  partes?(): THREE.Object3D[];
+  animar?(t: number, seg?: number): void;
 }

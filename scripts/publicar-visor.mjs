@@ -17,24 +17,26 @@ import { resolve } from 'node:path';
 const SITIO = resolve('../../obra/website');
 const PIEZA = 'piezas/iglesia-en-obra/';
 const URL = 'https://nicolasrivasabud.com/piezas/iglesia-en-obra/';
-const sh = (cmd, cwd = '.') => execSync(cmd, { cwd, stdio: 'pipe' }).toString().trim();
+const sh = (cmd, cwd = '.') => execSync(cmd, { cwd, stdio: 'pipe' }).toString().trimEnd();   // sin trim(): git status empieza con espacio
+// las líneas de git status que tocan algo fuera de la pieza del visor
+const ajenas = (status) => status.split('\n').filter(Boolean).filter((l) => !l.slice(3).replace(/^"|"$/g, '').startsWith(PIEZA));
 const fuerte = (cmd, cwd = '.') => execSync(cmd, { cwd, stdio: 'inherit' });
 const alto = (msg) => { console.error('\n[publicar-visor] ' + msg); process.exit(1); };
 
 const md = readFileSync(resolve('../../obra/piezas/iglesia-en-obra/iglesia-en-obra.md'), 'utf8');
 if (!/^publico:\s*true\s*$/m.test(md)) alto('el .md de la pieza no tiene publico: true; no se publica.');
 
-const antes = sh('git status --porcelain', SITIO);
-if (antes) alto('el sitio ya tenía cambios sin subir antes de empezar:\n' + antes + '\nNo subo nada: que lo vea Nico.');
+const antes = ajenas(sh('git status --porcelain --untracked-files=all', SITIO));   // lo de la pieza puede ser de una vuelta anterior
+if (antes.length) alto('el sitio ya tenía cambios sin subir antes de empezar:\n' + antes.join('\n') + '\nNo subo nada: que lo vea Nico.');
 
 console.log('[publicar-visor] 1/4 armar el visor…');
 fuerte('npm run sitio-visor');
 console.log('[publicar-visor] 2/4 armar el sitio…');
 try { fuerte('npm run build', SITIO); } catch { alto('el build del sitio falló (¿el scan vio algo?). No subo nada.'); }
 
-const cambios = sh('git status --porcelain --untracked-files=all', SITIO).split('\n').filter(Boolean);
+const status = sh('git status --porcelain --untracked-files=all', SITIO), cambios = status.split('\n').filter(Boolean);
 if (!cambios.length) { console.log('[publicar-visor] la página ya estaba al día.'); process.exit(0); }
-const ajenos = cambios.filter((l) => !l.slice(3).replace(/^"|"$/g, '').startsWith(PIEZA));
+const ajenos = ajenas(status);
 if (ajenos.length) alto('el sitio cambió fuera de la pieza del visor:\n' + ajenos.join('\n') +
   '\nNo subo nada. Esos cambios los publica Nico con `npm run deploy` del sitio (que también sube el visor).\n' +
   'Para dejar el sitio como estaba: git -C ' + SITIO + ' checkout -- . && git -C ' + SITIO + ' clean -fd');

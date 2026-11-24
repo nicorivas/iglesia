@@ -6,8 +6,15 @@ Lee el `README.md` antes de tocar nada: ahí están la estructura, cómo correrl
 cómo comprobar cambios.
 
 - **La serie (20-nov):** Nico quiere hacer con la iglesia una serie de videos para Instagram, del proceso completo y
-  con personajes, a escala real. Está en diseño en `serie/` (empieza por `serie/README.md`). Para la serie la exactitud
-  histórica sí manda: lo que se enseña lleva fuente.
+  con personajes, a escala real. Está en diseño en `serie/` (empieza por `serie/README.md`). Lo que se enseña como dato
+  (en pantalla o en el post) lleva fuente; lo que solo se ve basta con que sea verosímil. **Es ficción antes que nada**
+  (Nico, 23-nov: «No seas tan estricto en pedir documentación de todo. Las campanas pueden balancearse… Queremos
+  transportar a la gente a un pequeño mundo pasado y sus tiempos»): no quitar ni frenar algo porque falta un documento.
+  **Todo a escala real** (Nico, 23-nov): la gente, los árboles, los animales, los campos y los caminos (biblia, regla 4).
+  **Blender** está instalado (23-nov, `/Applications/Blender.app`) para modelos que el código hace mal (árboles, animales):
+  `npm run modelos`, guiones en `scripts/blender/`; cómo entran al motor, en el README.
+  **En modo explicativo** (los insertos del taller en un episodio), la cámara mira de frente y un poco desde arriba
+  (unos 24°), con el lente casi paralelo (Nico, 23-nov; antes había pedido isométrica a 45° o de frente recta).
 - **Estilo de Nico para esta pieza:** colores planos, nada borroso ni sucio; el detalle sale de la
   luz, la sombra y la geometría; un contorno del color de cada cosa, no negro; algo de dibujo
   animado. Le gusta ver el proceso de la obra, no solo el resultado (por eso los detalles).

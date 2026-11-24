@@ -50,3 +50,15 @@ export function aplicarAspecto(id: string, v: any): boolean {
   }
   return true;
 }
+
+// La luz de un plano (episodios: el alba, el mediodía, el anochecer, la lluvia): lo que se puede cambiar de un plano a
+// otro, y cómo leer lo que está puesto, para volver a ello. `fondo` es el color del cielo de fondo; lo pone quien dibuja.
+export const LUZ = ['solFuerza', 'solColor', 'solRumbo', 'solAltura', 'cieloFuerza', 'cieloArriba', 'cieloSuelo', 'relleno', 'expo', 'contr', 'satu', 'calid'] as const;
+export function leerLuz(): Record<string, Valor> {
+  const c = cielo(), g = (x: number) => Math.round(x * 1000) / 1000;
+  return {
+    solFuerza: sun.intensity, solColor: '#' + sun.color.getHexString(), solRumbo: g(sol.az * 180 / Math.PI), solAltura: g(sol.el * 180 / Math.PI),
+    cieloFuerza: c.intensity, cieloArriba: '#' + c.color.getHexString(), cieloSuelo: '#' + c.groundColor.getHexString(), relleno: fill.intensity,
+    expo: GR.expo.value, contr: GR.contr.value, satu: GR.satu.value, calid: GR.calid.value,
+  };
+}

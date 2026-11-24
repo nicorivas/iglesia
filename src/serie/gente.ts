@@ -39,7 +39,7 @@ export function poblar() {
   for (const [x, z, mx, mz, i] of [[-30, -2, -20, 6, 12], [-19, 3.5, -30, -12, 13], [-38, -15, -30, 0, 14], [-10, 20.5, 5, 22, 15]] as const)
     poner('coro', vecino(i), x, z, [mx, mz], 1190, 1501, { paso: R() * 6, zancada: 0.35 });           // de paso
   for (const [x, z] of [[-12.6, 20.6], [-9.6, 20.9]] as const)                                     // niños junto al olmo
-    poner('coro', { altura: 1.1, tunica: CORO[(x * 7) & 3], calzas: 0x6a5a40, pelo: { color: 0x6a4a2a, forma: 'corto' } }, x, z, [-11, 18.6], 1190, 1501, { brazoD: [-0.8, 0.2, -0.3] });
+    poner('niños', { altura: 1.1, tunica: CORO[(x * 7) & 3], calzas: 0x6a5a40, pelo: { color: 0x6a4a2a, forma: 'corto' } }, x, z, [-11, 18.6], 1190, 1501, { brazoD: [-0.8, 0.2, -0.3] });
 
   // ---------- los personajes de la biblia, cada uno en sus años ----------
   poner('pero', aspecto('pero', 1460), 12.5, 17.2, [13.6, 16.4], 1440, 1485, { brazoD: [0.1, 0.05, -0.9] });

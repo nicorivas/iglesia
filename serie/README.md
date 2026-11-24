@@ -17,12 +17,19 @@ Madrid y se empezó el primer entregable, «El sillar de Pero» (`version-final.
   moros, la moneda y la catedral de Toledo entre 1438 y 1497. `la-labra.md` cubre las herramientas, las
   pasadas, las medidas, el taller, la cantera y las marcas de la labra de un sillar. `el-muro.md` cubre cómo se levantaba
   un muro: la sección de tres hojas, el cimiento, el asiento, la grúa, los andamios y el orden. `la-ventana.md` cubre
-  cómo se abría una ventana con vidriera: jambas, cimbra, arco, tracería, hierros y vidrio.
+  cómo se abría una ventana con vidriera: jambas, cimbra, arco, tracería, hierros y vidrio. `la-aldea.md` cubre la
+  vida de todos los días en la villa (el campo, las campanas, el mercado, el agua, las cigüeñas) y propone las viñetas
+  del episodio 0. `la-grieta.md` cubre por qué se rajaba una iglesia vieja, cómo se ve la grieta y qué hacían los
+  vecinos, con la visita de Segovia de 1446-1447 como fuente principal.
 - `version-final.md` — el diseño técnico de la iglesia final, pieza a pieza. Cubre el detalle por nivel de zoom, la gente, las
   cámaras y la salida a video. Su §10.2 dice en qué va el primer entregable.
 - **El visor** de la serie está en `../visor.html` (con `npm run dev`, en http://localhost:5290/visor.html): la iglesia de 1190 (la
   románica que se levanta) a 1500 con los episodios de la biblia en la línea de tiempo, la villa y su gente, la planta y la
   sección para ver adentro, y una conversación de muestra en primer plano (tecla V). Qué tiene, en `version-final.md`
   §10.2, «La iglesia terminada y los personajes de cerca».
+- `episodios/` — el guion de cada episodio que ya se puede sacar en video: los segundos, el año, la cámara, los textos
+  en pantalla y el borrador del texto del post (qué es cierto, de dónde sale y qué es inventado). El primero es
+  `e00-la-villa.md`, el prólogo: viñetas de la villa en 1437 y la grieta. Los episodios se miran en el visor, «Video»
+  (E), en el cuadro de Instagram y en tiempo real.
 - `salida/` — lo que saca `npm run video` (planos sin pérdida, el `.mp4`, fotos). Está fuera de git.  El código del video
   está en `../src/serie/` y `../scripts/video.mjs` (el README del repositorio).

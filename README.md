@@ -60,9 +60,28 @@ Arma el visor, arma el sitio y sube solo `piezas/iglesia-en-obra/`; si el sitio 
 la reja humana del sitio: lo que sube lo ve cualquiera. Cómo funciona el sitio, en
 `nico/obra/README.md`.
 
-**Para sacar video de la serie** (`serie/`): `npm run video -- e17` arma `serie.html`, lo dibuja cuadro a cuadro
-en un Chromium sin pantalla con la GPU del Mac y deja en `serie/salida/` (fuera de git) un `.mkv` sin pérdida por plano
-y el `.mp4` final para Instagram. `npm run video -- foto e17 acercamiento 90` deja un PNG de un cuadro, y
+**Para mirar un episodio**: en el visor, «Video» (E) lo muestra en el cuadro de Instagram (9:16), en tiempo real, con sus
+textos, la gente que anda, el viento y los pájaros; «Guía» (G) pone encima la interfaz de la app. La pista tiene un
+tramo por plano, y «Enlace» copia la dirección de ese segundo (`?video=e0&t=31.5`). Es para escribir y ajustar un
+episodio sin sacar el video. `npm run mirar -- "video=e0&t=12" "t=1205&cam=60,30,3,-3,4,0"` saca fotos del visor (con
+`npm run dev` corriendo) en `serie/salida/mirar/`, para revisarlo sin abrir el navegador.
+
+**Modelos hechos en Blender** (la prueba del 23-nov, con el olmo): `npm run modelos` corre Blender sin pantalla
+(`brew install --cask blender`) con los guiones de `scripts/blender/` y deja cada modelo en `src/modelos/<nombre>.json`:
+triángulos en metros, Y arriba, con el pie en el origen; la copa trae por cara un tono y una luz. `src/serie/modelos.ts`
+los mete en un Builder cara por cara, así tienen lo de cualquier pieza (año, contorno, sombra, corte), y
+`armarModelo` (en `src/serie/arboles.ts`) los pinta con la paleta de la especie y la estación. El olmo
+(`scripts/blender/olmo.py`): tronco y ramas de un esqueleto con el modificador Skin; la copa, metabolas fundidas en una
+masa con lóbulos, movidas con ruido y rebajadas a caras planas. Hay tres (`olmo-1`, `olmo-2`, `olmo-joven`); se ven en el
+taller, «Los árboles», a la izquierda, y `olmo-2` es el olmo del atrio de la maqueta.
+
+**Para sacar video de la serie** (`serie/`): `npm run video -- e0` arma `serie.html`, lo dibuja cuadro a cuadro
+en un Chromium sin pantalla con la GPU del Mac y deja en `serie/salida/` (fuera de git) un `.mkv` sin pérdida por plano,
+el `.mp4` final para Instagram (`e0.mp4`, con los textos ya en el cuadro) y el mismo con la interfaz de Instagram encima
+(`e0-guia.mp4`), para revisar que los textos y lo que se muestra queden donde la app no tapa (`src/serie/cuadro.ts`).
+`npm run video -- e0 grieta` vuelve a sacar un solo plano; tarda unos minutos por episodio. El primer episodio, «La
+villa», está en `src/serie/e0.ts` y su guion en `serie/episodios/e00-la-villa.md`. `npm run video -- foto e0 mercado 60,200`
+deja un PNG de cada cuadro (y otro con la interfaz encima), y
 `npm run video -- prueba` comprueba que el mismo cuadro sale con los mismos bytes. La iglesia de la serie terminada se mira con `npm run video -- foto maqueta plaza 0` (planos en `src/serie/episodios.ts`) y `npm run video -- vuelta`. Se detiene si la presión de memoria del sistema llega a crítica. Cómo funciona, en `serie/version-final.md` §8.
 
 **El visor de la serie** (`visor.html`): con `npm run dev`, en http://localhost:5290/visor.html. Muestra la iglesia
@@ -93,7 +112,12 @@ pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cos
   `ventana.ts`: un muro con su ventana, desde el alféizar: jambas con el derrame hacia adentro, dos cimbras, el arco de
   siete dovelas con la clave al final y el abocinado de adentro, las esperas (abreviadas: el contador suma sus días),
   la tracería en siete piezas, los hierros, el vidrio blanco y la red (fuentes en `serie/investigacion/la-ventana.md`). `dovela.ts`:
-  labrar una dovela de ese arco, de la montea a la pieza terminada (fuentes en `la-labra.md`). Para agregar uno: un archivo que
+  labrar una dovela de ese arco, de la montea a la pieza terminada (fuentes en `la-labra.md`). `grieta.ts`: por qué se
+  raja la iglesia vieja, de 1390 a 1438, en estaciones (fuentes en `la-grieta.md`); es el primero con partes que se
+  mueven enteras (`partes` y `animar`), y el episodio 0 lo mete como inserto, de frente con la tierra cortada.
+  `arboles.ts`: los árboles de `src/serie/arboles.ts` en fila, hechos y jóvenes, con dos personas para medirlos, en las
+  cuatro estaciones (el reloj) y con viento en rachas que va de la calma a fuerte en un minuto (`viento.ts`); es para
+  iterarlos (`?taller=arboles`). Para agregar uno: un archivo que
   exporte un `Objeto` (`tipos.ts`) y sumarlo a `OBJETOS` en `src/objetos/index.ts`. Para iterarlo, abrir
   http://localhost:5290/visor.html?taller=<id>: cada cambio recarga ahí mismo y el objeto se reproduce desde el comienzo.
 
@@ -176,21 +200,44 @@ src/
     main.ts           arma la misma escena que la web y dibuja el cuadro que se le pide
     tinta.ts          las pasadas al doble, el contorno medido en perspectiva y la reducción a 1080×1920
     apariencia.ts     el aspecto que Nico eligió en el visor (luz, sombra, contorno), para el visor y el video
-    camara.ts         la cámara en perspectiva, la lente que sigue al ancho de cuadro y el acercamiento
+    camara.ts         la cámara en perspectiva, la lente que sigue al ancho de cuadro, el acercamiento y los recorridos;
+                      lo mirado cae en el centro de lo que Instagram deja libre
+    cuadro.ts         el cuadro de Instagram: sus zonas, los textos encima (Alegreya, en fuentes/) y la guía con la app
     episodios.ts      cada episodio como lista de planos, en función del segundo del plano; también las fotos de la maqueta
-    iglesia.ts        la iglesia de la serie con su plan de obra en años: la vieja, la traza, los cimientos, la cabecera,
+    plano.ts          el plano (la unidad de un episodio) y el final común con el llamado a seguir la cuenta
+    e0.ts             el episodio 0, «La villa»: las viñetas de la villa en 1437 y la grieta
+    vida.ts           la vida en segundos: el viento en los árboles (viento.ts), el humo, las campanas, la gente que
+                      anda, los pájaros, la lluvia y las ovejas (solo en los episodios)
+    iglesia.ts        la iglesia de la serie con su plan de obra en años: la vieja (con su andamio, los pares del tejado,
+                      la portada de tres arquivoltas sobre su cimbra, el zócalo, las esquinas, la cornisa, el ábside
+                      con semicolumnas y canecillos, las ventanas con su arco, la espadaña con sus vanos, las
+                      sepulturas junto a la puerta y la grieta de 1437, en arco por las juntas), la traza, los
+                      cimientos, la cabecera,
                       la nave y la parada, los arbotantes, el tejado, las bóvedas, la torre, las portadas y lo de adentro
                       (presbiterio, retablo mayor, rejas, sepulcro de doña Inés, sepulturas, pila y púlpito)
     adorno.ts         las piezas de detalle: tracería, rosetón, pináculos con ganchos, gárgolas, bolas, canecillos,
                       el tejado de teja curva con canal y cobija en la geometría, y el nido de cigüeñas
     villa.ts          la villa: la plaza con soportales, las casas, el rollo, la fuente, el mercado, el atrio con su
-                      cementerio, el olmo, el crucero y el campo
+                      cementerio, el olmo, el crucero y el campo; las casas bajas de la aldea, que se derriban
+                      cuando en su lugar se levanta una de la villa; los enseres de las puertas (poyos, leña,
+                      tinajas) y los carros; y la tierra de alrededor, hasta 330 m, que solo se ve en los episodios:
+                      parcelas con surcos y paredes de piedra, la sierra al norte y al oeste, el arroyo con sus chopos,
+                      las eras con almiares y dos palomares
+    cementerio.ts     una sepultura (montículo, losa con cruz, cruz de palo o estela discoidal) y una fosa abierta
+    lluvia.ts         la lluvia: miles de hilos inclinados en una sola malla, con salpicaduras (vida.ts y el taller)
+    viento.ts         el viento en los árboles: cada árbol vivo es su malla y se le mueven los vértices (se recuesta,
+                      va y viene, las ramas cabecean, las hojas tiemblan), en rachas que cruzan de oeste a este; en el
+                      taller, en los episodios y en la vista normal del visor (`__visor.viento(false)` lo apaga)
+    modelos.ts        los modelos hechos en Blender (src/modelos/*.json): leerlos y meterlos en un Builder
+    arboles.ts        los árboles a escala real, por especie (olmo, encina, chopo, almendro, olivo, pino piñonero,
+                      sauce) y estación: tronco, ramas y copa en racimos; la villa y la tierra los arman con esto
     gente.ts          los personajes de la biblia en sus años y los vecinos, en la maqueta
   visor/              el visor de la serie (entra por visor.html): la línea de tiempo y los episodios leídos de la biblia
     conversacion.ts   la conversación de muestra: la boca por letras, parpadeos, ademanes, los planos y el paisaje de lejos
     perspectiva.ts    dibujar con cámara en perspectiva en el visor, con el contorno medido como el del video
     ajustes.ts        el panel «Render»: la luz, la sombra, el contorno y el color, con estilos y lo guardado
     taller.ts         el taller: un objeto o una parte de la maqueta, solo, con su propio reloj, sus pasos y su sección
+    video.ts          el modo video: un episodio en el cuadro de Instagram, en tiempo real, con sus textos y la guía
     enlace.ts         el enlace a una vista: qué se mira, en qué momento, con qué cámara y corte; y abrirlo
   objetos/            los objetos de detalle del taller: tipos.ts (Objeto y Paso), index.ts (la lista) y uno por archivo
     muro.ts           un muro de sillería de cerca: replanteo, zanja, cimiento con relejes, zócalo, hiladas de tres hojas
@@ -198,10 +245,16 @@ src/
     ventana.ts        un muro con su ventana: alféizar en tres piezas, jambas con derrame, cimbras, arco de siete dovelas y
                       arco abocinado, esperas, tracería en siete piezas, hierros, vidrio blanco y red
     dovela.ts         labrar una dovela: la montea, la plantilla, el cajeado, el marcado y el corte, con regla, cercha y baivel
+    grieta.ts         por qué se raja la iglesia vieja (serie/investigacion/la-grieta.md): las sepulturas junto a la
+                      puerta, el agua del alero, la humedad que sube, el tramo que asienta y la grieta en arco por las
+                      juntas, y el maestro que la ve. Lo que se mueve va en `partes` y `animar` (tipos.ts), y un
+                      episodio lo mete como inserto
 serie.html            la página del video
 visor.html            el visor de la serie
 scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación, video.mjs (el video),
-                      pisadas.mjs (las caras que se pisan en el visor), visor-web.mjs (el visor en un solo HTML) y
+                      pisadas.mjs (las caras que se pisan en el visor), mirar.mjs (fotos del visor en una dirección),
+                      modelos.mjs (los modelos de Blender, con los guiones de blender/),
+                      visor-web.mjs (el visor en un solo HTML) y
                       sitio-visor.mjs (el visor como pieza del sitio) y publicar-visor.mjs (sube solo esa pieza)
 serie/                la serie de videos para Instagram (en diseño): biblia, investigación y la versión final; su README
 ```

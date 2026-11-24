@@ -626,9 +626,13 @@ ajustan en cada cuadro a lo que se ve, para no perder precisión a 10 km.
 
 ### 7.2 El cuadro vertical
 
-1080×1920. Instagram tapa arriba el nombre de la cuenta, abajo el texto y a la derecha los botones. Dejo libres unos
-250 px arriba, 400 abajo y 150 a la derecha, y lo importante en el centro. Son cifras aproximadas: hay que comprobarlas
-con una captura de la app antes del primer episodio. En la grilla del perfil, la portada se recorta a 3:4.
+1080×1920. Instagram tapa arriba el título «Reels» y la cámara, abajo la cuenta, el texto y el audio, y a la derecha los
+botones. **Hecho el 23-nov en `src/serie/cuadro.ts`:** los textos van dentro de la zona segura de Meta para Reels, que
+repiten las guías de 2026 (14% arriba, 35% abajo, 6% a cada lado, y los botones en el 40% de abajo a la derecha: 269 px,
+672 px y 65 px); lo que la cámara mira cae en (0,48; 0,47) del cuadro, bajo el bloque de texto y corrido a la izquierda
+por los botones. Las cifras de Meta son las de los anuncios, que llevan además un botón: para un reel común sobran.
+`npm run video` saca también el video con una imitación de la interfaz encima (`-guia.mp4`) para revisarlo. Falta
+comprobarlas con una captura del teléfono. En la grilla del perfil, la portada se recorta a 3:4.
 
 ### 7.3 Los movimientos
 
@@ -740,7 +744,11 @@ Lo que dice cada parte:
   la zona segura; que la duración cuadre.
 - **Un visor**, `serie.html?ep=17&t=14.5` con `npm run dev`: el episodio con una barra de tiempo, a calidad baja y en
   tiempo real (sin supermuestreo, sin L3, la labra desde las fotos guardadas). Sirve para escribir; el video final sale
-  del render (8).
+  del render (8). **Hecho el 23-nov dentro del visor** (Nico: «No hagas el video, porque te demoras mucho… crea en la
+  web la capacidad de ver la animación del video, así podemos iterar más rápido»): «Video» (E) en `visor.html`,
+  `?video=e0&t=31.5`, con los textos, la guía de Instagram (G), la vida en segundos (`src/serie/vida.ts`) y los insertos
+  del taller (un plano con `escena: 'objeto'`). Solo los episodios de la maqueta; los de la obra de la web siguen en el
+  render.
 
 ---
 
@@ -1145,6 +1153,38 @@ realmente un muro». Es el primer paso de la etapa 2 (el catálogo, §3), sin re
   - three sigue en 0.160, sin subir: es lo de la etapa 0.
   - Falta la persona nueva (parte 3), la labra (4) y la luz, la coreografía y el sonido (5).
   - Al final del acercamiento el taller está vacío: el banco de Pero llega con la labra.
+
+**El episodio 0 en el visor (23-nov).** Nico pidió no sacar más video mientras se itera, sino verlo en la web; que el
+primer capítulo sean viñetas de la vida de la villa con la iglesia vieja hecha; escenas chicas de naturaleza y de gente a
+lo largo de la serie; el mismo llamado a seguir la cuenta al final de cada episodio; mejorar cómo se construye la
+románica; menos negro alrededor; y por qué se quiebra la iglesia, también en el taller. Quedó:
+
+- «Video» (E) en el visor: el episodio en el cuadro de Instagram, en tiempo real, con textos, guía, luz por plano y los
+  insertos del taller (§7.5). `npm run mirar` saca fotos del visor para revisarlo.
+- `src/serie/vida.ts`: el viento en las copas (cada copa es su malla), el humo, las cigüeñas (una llega y se posa; dos
+  pollos), los vencejos, la gente que anda con su guion, las ovejas, la lluvia y la cortina del alero.
+- La tierra de alrededor, hasta 330 m, solo en los episodios.
+- La románica: andamio mientras suben los muros, pares del tejado antes de las tablas, portada de tres arquivoltas sobre
+  su cimbra, canecillos y los vanos de la espadaña con sus campanas.
+- La grieta, según `investigacion/la-grieta.md`: un asiento junto a la puerta, en arco por las juntas, en el otoño de
+  1437; las sepulturas junto a la puerta; y `src/objetos/grieta.ts` en el taller.
+- El episodio, según `investigacion/la-aldea.md`: un lunes de julio de 1437 (`serie/episodios/e00-la-villa.md`).
+- Después (Nico: «Mejora la vista general. El cementerio. También la vieja iglesia… se ve un poco plano»): la sierra,
+  el arroyo, las eras, los palomares y las paredes de piedra en la tierra de alrededor; sepulturas con montículo, losa,
+  cruz o estela (`src/serie/cementerio.ts`) y la cruz del cementerio; en la románica, zócalo, esquinas, cornisa,
+  semicolumnas y canecillos del ábside, arcos de las ventanas y la cruz del hastial; enseres y carros en la villa.
+- Y la regla de la serie: ficción antes que nada; fuente solo para lo que se enseña como dato (biblia, reglas 3 y 8).
+- Todo a escala real (biblia, regla 4). Los árboles, de nuevo (`src/serie/arboles.ts`): siete especies, con tronco,
+  ramas y copa en racimos, y las cuatro estaciones; se iteran en el taller, «Los árboles».
+- El modo explicativo: los insertos, de frente y un poco desde arriba; el de la grieta, con la tierra cortada (las
+  fosas, el agua que se mete, la tierra blanda y el tramo que baja). La lluvia, de nuevo (`src/serie/lluvia.ts`: miles
+  de hilos inclinados en una sola malla, salpicaduras y charcos), y las piedras de las puertas: dovelas de verdad en
+  las arquivoltas de la portada; en el inserto, sillares recortados al trasdós, once dovelas, chambrana e impostas.
+- La prueba de Blender: el olmo hecho allá (esqueleto con Skin y copa de metabolas fundidas, en caras planas), por
+  `npm run modelos` a JSON y al motor por `src/serie/modelos.ts`; tres en el taller y uno en el atrio.
+- El viento (Nico: «agrega al taller viento, es importante que se muevan los árboles, agrega realidad»): cada árbol es
+  su malla y se le mueven los vértices en cada cuadro (`src/serie/viento.ts`): se dobla el tronco, cabecean las ramas,
+  tiemblan las hojas, en rachas que cruzan de oeste a este. En el taller y en los árboles de la villa en los episodios.
 
 ### 10.3 Qué se aprovecha y qué se reescribe
 

@@ -1,0 +1,313 @@
+// La vida de la maqueta, en segundos: el viento en los árboles, los pájaros, las campanas que tañen y la gente que se
+// mueve (una mujer que va al mercado, niños que juegan junto al olmo, vecinos que cruzan la plaza, un pastor con sus
+// ovejas). El resto de la maqueta corre en años; esto corre en el reloj de la gente de un plano (episodios.ts), así que
+// solo se ve en los episodios. Todo es función del segundo y del año: un cuadro se puede pedir en cualquier orden y sale
+// igual (version-final.md §8.2).
+//
+// Lo que hace cada uno sale de serie/investigacion/la-aldea.md; dónde y cuándo, de cada episodio.
+import * as THREE from 'three';
+import { Builder, BOXN, Mx, cached, meshOf } from '../motor/geometria';
+import { dynamic } from '../motor/render';
+import { rngOf } from '../motor/util';
+import { Aspecto, PoseP, crearPersonaje, posar } from '../gente/personaje';
+import { CORO } from '../gente/personajes';
+import { Lluvia } from './lluvia';
+import { Vivo, calmar, soplar } from './viento';
+
+// lo que solo se ve en los episodios: la gente que anda y los pájaros
+export const vida = new THREE.Group(); vida.visible = false; dynamic.add(vida);
+
+// ---------- el viento en los árboles ----------
+// Cada árbol de la villa es un árbol vivo (viento.ts): su malla se dobla con las rachas, las ramas cabecean y las hojas
+// tiemblan. Fuera de los episodios, quietos.
+const VIVOS: Vivo[] = [];
+export function vivo(v: Vivo) { dynamic.add(v.mesh); VIVOS.push(v); return v; }
+// el viento solo en los árboles, para la vista normal del visor (sin gente ni pájaros)
+export function soplarArboles(seg: number, fuerza: number) { for (const v of VIVOS) soplar(v, seg, fuerza); }
+export const VIENTO = { fuerza: 0.6 };
+// ---------- las campanas ----------
+// Las de la espadaña cuelgan de su yugo y voltean sobre él cuando tañen (`tañer`, en segundos del plano).
+interface Campana { m: THREE.Mesh; fase: number; eje: 'x' | 'z' }
+const CAMPANAS: Campana[] = [];
+let nCampana = 0;
+// eje: el eje del yugo, a lo largo del muro donde cuelga
+export function campana(yugo: THREE.Vector3, eje: 'x' | 'z', armar: (b: Builder) => void) {
+  const m = meshOf(cached('campana-' + (++nCampana), armar)); m.position.copy(yugo); dynamic.add(m);
+  CAMPANAS.push({ m, fase: nCampana * 1.1, eje });
+}
+function tocar(seg: number, tañen: [number, number][]) {
+  let a = 0;
+  for (const [t0, t1] of tañen) a = Math.max(a, Math.min(1, (seg - t0) / 1.2, (t1 - seg) / 1.5));
+  for (const c of CAMPANAS) c.m.rotation[c.eje] = Math.max(0, a) * 1.1 * Math.sin(seg * 2.6 + c.fase);
+}
+
+// ---------- la gente que anda ----------
+// Cada uno sigue un guion que se repite: tramos que camina (a 1,2 m/s, salvo que diga otra cosa) y esperas con una pose.
+type Paso = { anda: [number, number][]; vel?: number } | { espera: number; pose?: (u: number, s: number) => PoseP; mira?: [number, number] };
+interface Andante { g: THREE.Object3D; pasos: Paso[]; dur: number; desfase: number; desde: number; hasta: number; zancada: number; solo?: keyof Animo }
+const ANDANTES: Andante[] = [];
+const largo = (p: [number, number][]) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+const durPaso = (p: Paso) => 'anda' in p ? largo(p.anda) / (p.vel ?? 1.2) : p.espera;
+// solo: si está, el andante sale solo en los planos cuyo ánimo lo pide (los que van a misa, solo cuando hay misa)
+function andante(a: Aspecto, pasos: Paso[], o: { desfase?: number; desde?: number; hasta?: number; zancada?: number; solo?: keyof Animo } = {}) {
+  const g = crearPersonaje(a); vida.add(g);
+  ANDANTES.push({ g, pasos, dur: pasos.reduce((s, p) => s + durPaso(p), 0), desfase: o.desfase ?? 0, desde: o.desde ?? 1190, hasta: o.hasta ?? 1501, zancada: o.zancada ?? 0.38, solo: o.solo });
+  return g;
+}
+function mover(A: Andante, seg: number, año: number, animo: Animo) {
+  A.g.visible = año >= A.desde && año < A.hasta && (!A.solo || !!animo[A.solo]);
+  if (!A.g.visible) return;
+  let t = ((seg + A.desfase) % A.dur + A.dur) % A.dur, ultimo: [number, number] = [A.g.position.x, A.g.position.z];
+  for (const p of A.pasos) {
+    const d = durPaso(p);
+    if (t > d) { if ('anda' in p) ultimo = p.anda[p.anda.length - 1]; t -= d; continue; }
+    if ('anda' in p) {
+      let resta = t * (p.vel ?? 1.2);
+      for (let i = 0; i < p.anda.length - 1; i++) {
+        const a = p.anda[i], b = p.anda[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (resta > L && i < p.anda.length - 2) { resta -= L; continue; }
+        const u = Math.min(1, resta / L);
+        A.g.position.set(a[0] + (b[0] - a[0]) * u, 0.05, a[1] + (b[1] - a[1]) * u);
+        A.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        break;
+      }
+      // un paso cada 0,62 m: la fase de la pierna sigue a lo andado, así los pies no patinan
+      const v = p.vel ?? 1.2;
+      posar(A.g, { paso: t * v / 0.62 * Math.PI, zancada: A.zancada * Math.min(1.6, v / 1.2), respira: seg * 1.3, brazoD: [0.25 * Math.sin(t * v / 0.62 * Math.PI), 0.06, -0.25], brazoI: [-0.25 * Math.sin(t * v / 0.62 * Math.PI), 0.06, -0.25] });
+    } else {
+      A.g.position.set(ultimo[0], 0.05, ultimo[1]);
+      if (p.mira) A.g.rotation.y = Math.atan2(p.mira[0] - ultimo[0], p.mira[1] - ultimo[1]);
+      posar(A.g, { respira: seg * 1.3, ...(p.pose ? p.pose(t / p.espera, t) : {}) });
+    }
+    return;
+  }
+}
+
+// ---------- los pájaros ----------
+// Vencejos que giran sobre la plaza (llegan en primavera y se van en verano ⟨por verificar⟩) y las cigüeñas del nido
+// de la espadaña: una en el nido, la otra planeando en círculos.
+const ALA = (color: number, envergadura: number, cuerda: number) => cached(`ala-${color}-${envergadura}`, (b) => b.add(BOXN, Mx(envergadura / 4, 0, 0, envergadura / 2, 0.02, cuerda), { color }));
+interface Pajaro { g: THREE.Group; d: THREE.Mesh; i: THREE.Mesh; vuelo: (seg: number) => { p: THREE.Vector3; rumbo: number; aleteo: number }; desde: number; hasta: number }
+const PAJAROS: Pajaro[] = [];
+function pajaro(cuerpo: THREE.BufferGeometry, ala: THREE.BufferGeometry, vuelo: Pajaro['vuelo'], desde = 1190, hasta = 1501) {
+  const g = new THREE.Group(), d = meshOf(ala), i = meshOf(ala); i.scale.x = -1;
+  g.add(meshOf(cuerpo), d, i); vida.add(g);
+  PAJAROS.push({ g, d, i, vuelo, desde, hasta });
+}
+function volar(seg: number, año: number) {
+  for (const P of PAJAROS) {
+    P.g.visible = año >= P.desde && año < P.hasta;
+    if (!P.g.visible) continue;
+    const v = P.vuelo(seg);
+    P.g.position.copy(v.p); P.g.rotation.set(0, v.rumbo, 0);
+    P.d.rotation.z = v.aleteo; P.i.rotation.z = -v.aleteo;
+  }
+}
+
+// ---------- el humo de los hogares ----------
+// Bocanadas que suben de las chimeneas, crecen, se tuercen con el viento y se deshacen; una de cada tres casas tiene el
+// fuego prendido.
+interface Humo { base: THREE.Vector3; bocanadas: THREE.Mesh[]; desde: number; hasta: number; f: number }
+const HUMOS: Humo[] = [];
+let nHumo = 0;
+const BOCANADA = cached('bocanada', (b) => b.add(new THREE.IcosahedronGeometry(1, 0), Mx(0, 0, 0, 1, 1, 1), { color: 0xe9e5dd }));
+export function humo(base: THREE.Vector3, desde: number, hasta: number) {
+  if (nHumo++ % 3) return;
+  const bocanadas = Array.from({ length: 4 }, () => { const m = meshOf(BOCANADA); m.castShadow = false; vida.add(m); return m; });
+  HUMOS.push({ base, bocanadas, desde, hasta, f: nHumo * 0.73 });
+}
+function humear(seg: number, año: number) {
+  for (const H of HUMOS) {
+    const v = año >= H.desde && año < H.hasta;
+    H.bocanadas.forEach((m, k) => {
+      m.visible = v; if (!v) return;
+      const u = ((seg / 4.5 + k / 4 + H.f) % 1 + 1) % 1, r = 0.22 + 0.55 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.85);
+      m.position.set(H.base.x + 1.6 * u * u + 0.15 * Math.sin(seg * 1.3 + k), H.base.y + 3.2 * u, H.base.z - 0.6 * u * u);
+      m.scale.setScalar(Math.max(0.001, r * (1 - u) ** 0.6));
+      m.rotation.set(u * 2 + k, u * 3, 0);
+    });
+  }
+}
+
+// ---------- las ovejas ----------
+interface Rebaño { ovejas: THREE.Mesh[]; ruta: (seg: number) => { x: number; z: number; rumbo: number }; desde: number; hasta: number }
+const REBAÑOS: Rebaño[] = [];
+
+// ---------- armar: lo llama construirIglesia, después de la villa ----------
+// grieta: el año en que se raja la iglesia vieja (VIEJA_PLAN, iglesia.ts), para el maestro que viene a verla
+export function armarVida(grieta: number) {
+  const R = rngOf(1437);
+  const vecina = (c: number, o: Partial<Aspecto> = {}): Aspecto => ({ altura: 1.56 + R() * 0.05, mujer: true, tunica: c, larga: true, sombrero: 'toca', colorSombrero: 0xf1ebdd, delantal: 0xe8e2d2, ...o });
+  const vecino = (c: number, o: Partial<Aspecto> = {}): Aspecto => ({ altura: 1.63 + R() * 0.07, tunica: c, calzas: 0x5a4a3a, pelo: { color: 0x4a3426, forma: 'corto' }, sombrero: 'gorro', colorSombrero: new THREE.Color(c).multiplyScalar(0.7).getHex(), ...o });
+  const niño = (c: number): Aspecto => ({ altura: 1.12, tunica: c, calzas: 0x6a5a40, pelo: { color: 0x6a4a2a, forma: 'corto' } });
+
+  // la mujer que va al mercado: sale de su casa en la calle del norte, cruza la plaza, compra en el puesto de las
+  // verduras (señala, espera, paga) y vuelve; el mercado es de 1420 en la maqueta
+  const compra: PoseP = { brazoD: [-0.55, 0.1, -0.7], manoD: -0.4, cabeza: [0.15, 0, 0] };
+  andante(vecina(0xb0603e), [
+    { anda: [[-23.5, 3.5], [-31.2, 11.9]] },
+    { espera: 2.2, mira: [-31.5, 13.5], pose: (u) => u < 0.5 ? { brazoD: [-0.9 * Math.sin(u * Math.PI * 2), 0.1, -0.3], cabeza: [0.2, 0, 0] } : compra },
+    { espera: 2.5, mira: [-31.5, 13.5], pose: (u) => ({ ...compra, brazoD: [-0.5, 0.1, -0.5 - 0.4 * Math.sin(u * Math.PI * 3)] }) },
+    { espera: 1.2, mira: [-31.5, 13.5], pose: () => ({ brazoI: [-0.6, 0.1, -0.9], cabeza: [0.1, 0, 0] }) },
+    { anda: [[-31.2, 11.9], [-23.5, 3.5]] },
+    { espera: 4 },
+  ], { desde: 1420, desfase: 0 });
+  // a misa: cuando tañen, los vecinos van de la plaza y de la calle a la puerta del sur y entran (adentro no se ven)
+  const PUERTA: [number, number] = [-4, 4.6], ADENTRO: [number, number] = [-4, 2.0];
+  const misa: [Aspecto, [number, number][], number][] = [
+    [vecina(0x6c5a7a, { manto: 0x3e3448 }), [[-22, 6], [-12, 6.2], PUERTA, ADENTRO], 0],
+    [vecino(0x7a6a50, { manto: 0x5a4a3a }), [[-21, 7.5], [-11, 7], PUERTA, ADENTRO], 1.2],
+    [vecina(0x9a7a5a), [[-6, 21], [-5, 12], PUERTA, ADENTRO], 0.5],
+    [vecino(0x5e6e7e), [[3, 20], [-1, 11], PUERTA, ADENTRO], 2.5],
+    [niño(0xa08a6a), [[-5.5, 21.5], [-4.6, 12], PUERTA, ADENTRO], 1.0],
+    [vecina(0x8c6f55, { manto: 0x4a3c30 }), [[-24, 0], [-14, 4.8], PUERTA, ADENTRO], 3.4],
+  ];
+  for (const [a, ruta, d] of misa) andante(a, [{ anda: ruta, vel: 1.05 }, { espera: 80 }], { desfase: -d, desde: 1210, solo: 'misa' });
+  // un maestro que vino a ver la pared rajada («que traxiessen maestros que la veyessen», la-grieta.md): mira la grieta,
+  // la señala, se acerca
+  andante({ altura: 1.66, tunica: 0x5b6e8c, larga: true, calzas: 0x3e3a36, pelo: { color: 0x6a5a4a, forma: 'corto' }, barba: 'corta', sombrero: 'bonete', colorSombrero: 0x2e2a30, manto: 0x46506a }, [
+    { anda: [[-3, 9], [-5.6, 5.1]], vel: 0.8 },
+    { espera: 3.5, mira: [-6.2, 3.3], pose: (u) => ({ cabeza: [-0.5, 0, 0], brazoD: u > 0.3 ? [-1.5, 0.15, -0.1] : [0.05, 0.06, -0.15] }) },
+    { espera: 60, mira: [-6.2, 3.3], pose: () => ({ cabeza: [-0.25, 0.2, 0], brazoD: [0.35, -0.15, -1.6], brazoI: [0.35, -0.15, -1.6] }) },
+  ], { desde: grieta + 0.3, hasta: 1438.6 });
+  // dos que cruzan la plaza, cada uno a su paso
+  andante(vecino(CORO[1]), [{ anda: [[-44, -2], [-18, 4]] }, { espera: 3, mira: [-14, 4] }, { anda: [[-18, 4], [-44, -2]] }, { espera: 2 }], { desfase: 6 });
+  andante(vecina(CORO[4], { delantal: null }), [{ anda: [[-20, -12], [-38, 6]], vel: 1.0 }, { espera: 2 }, { anda: [[-38, 6], [-20, -12]], vel: 1.0 }, { espera: 2 }], { desfase: 3 });
+  // a la fuente y de vuelta
+  andante(vecina(0x7a8aa0), [{ anda: [[-36, -20], [-25.5, -11.2]], vel: 1.0 }, { espera: 5, mira: [-24, -13], pose: (u) => ({ lean: 0.5 * Math.sin(Math.min(1, u * 2) * Math.PI), brazoD: [-1.0, 0.1, -0.3], brazoI: [-1.0, 0.1, -0.3] }) }, { anda: [[-25.5, -11.2], [-36, -20]], vel: 0.9 }, { espera: 3 }], { desde: 1330, desfase: 9 });
+  // niños que se persiguen alrededor del olmo
+  for (let k = 0; k < 2; k++) {
+    const pts: [number, number][] = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [-11 + 3.2 * Math.cos(a), 18.6 + 2.4 * Math.sin(a)]; });
+    andante(niño(CORO[(k * 3 + 2) % CORO.length]), [{ anda: pts, vel: 2.6 }], { desfase: k * 1.6, zancada: 0.55, desde: 1250 });
+  }
+
+  // los vencejos: ocho, en dos corros sobre la plaza
+  const cuerpoV = cached('vencejo', (b) => b.add(BOXN, Mx(0, 0, 0, 0.07, 0.06, 0.18), { color: 0x34343e }));
+  const alaV = ALA(0x34343e, 0.42, 0.08);
+  for (let k = 0; k < 8; k++) {
+    const cx = k < 4 ? -30 : -18, cz = k < 4 ? -2 : 6, r = 9 + 6 * R(), y = 13 + 7 * R(), w = (0.8 + 0.4 * R()) * (k % 2 ? 1 : -1), f = R() * 6.3;
+    pajaro(cuerpoV, alaV, (s) => {
+      const a = s * w + f;
+      return { p: new THREE.Vector3(cx + r * Math.cos(a), y + 1.5 * Math.sin(a * 2.3), cz + r * Math.sin(a)), rumbo: -a + (w > 0 ? 0 : Math.PI), aleteo: 0.6 * Math.sin(s * 26 + f) * (Math.sin(s * 0.9 + f) > 0 ? 1 : 0.15) };
+    });
+  }
+  // las cigüeñas: el nido está en la espadaña de la vieja desde 1230 (iglesia.ts)
+  const cuerpoC = cached('cigüeña', (b) => {
+    b.add(BOXN, Mx(0, 0, 0, 0.32, 0.3, 0.75), { color: 0xf4f1ea });                 // el cuerpo
+    b.add(BOXN, Mx(0, 0.25, 0.42, 0.12, 0.12, 0.3), { color: 0xf4f1ea });           // el cuello
+    b.add(BOXN, Mx(0, 0.25, 0.72, 0.05, 0.05, 0.32), { color: 0xd8513a });          // el pico
+    b.add(BOXN, Mx(0, -0.05, -0.55, 0.04, 0.04, 0.5), { color: 0xd8513a });         // las patas, atrás en vuelo
+  });
+  // a escala: de 1,9 a 2,1 m de punta a punta
+  const alaC = cached('ala-cigüeña', (b) => {
+    b.add(BOXN, Mx(0.33, 0, 0, 0.66, 0.03, 0.38), { color: 0xf4f1ea });
+    b.add(BOXN, Mx(0.82, 0, -0.02, 0.32, 0.03, 0.36), { color: 0x2c2c34 });         // las puntas negras
+  });
+  // la que vuelve al nido: llega planeando desde el este y se posa (segundos 0 a 5 de cada 40), se queda, y vuelve a salir
+  const NIDO = new THREE.Vector3(-13, 13.75, -0.35), DESDE = new THREE.Vector3(14, 17.5, -12), FUERA = new THREE.Vector3(-36, 24, 14);
+  const enVuelo = (u: number): THREE.Vector3 => {
+    if (u < 5) { const e = 1 - (1 - u / 5) ** 2; return DESDE.clone().lerp(NIDO, e).add(new THREE.Vector3(0, 2.5 * Math.sin(e * Math.PI) * (1 - e), 0)); }
+    if (u < 25) return NIDO.clone();
+    if (u < 32) { const e = ((u - 25) / 7) ** 1.5; return NIDO.clone().lerp(FUERA, e); }
+    const e = (u - 32) / 8, a = e * Math.PI;                     // de vuelta al este, en un arco por el sur
+    return FUERA.clone().lerp(DESDE, e).add(new THREE.Vector3(0, 3 * Math.sin(a), 18 * Math.sin(a)));
+  };
+  pajaro(cuerpoC, alaC, (s) => {
+    const u = ((s % 40) + 40) % 40, p = enVuelo(u), q = enVuelo(u + 0.05), posada = u >= 5 && u < 25;
+    const frena = u > 3.6 && u < 5 ? 1 : 0;
+    return { p: posada ? new THREE.Vector3(0, -100, 0) : p, rumbo: Math.atan2(q.x - p.x, q.z - p.z),
+      aleteo: frena ? 0.5 + 0.5 * Math.sin(s * 9) : 0.12 + 0.3 * Math.max(0, Math.sin(s * 0.7)) * Math.sin(s * 4.5) };
+  }, 1230, 1496.2);
+  // la que está en el nido, de pie, crotorando de vez en cuando (la cabeza atrás y el pico arriba)
+  // de pie, a escala: algo más de un metro hasta la cabeza
+  const pie = cached('cigüeña-de-pie', (b) => {
+    b.add(BOXN, Mx(0, 0.7, 0, 0.28, 0.3, 0.58), { color: 0xf4f1ea });
+    b.add(BOXN, Mx(0, 0.7, -0.12, 0.29, 0.12, 0.38), { color: 0x2c2c34 });
+    for (const x of [-0.07, 0.07]) b.add(BOXN, Mx(x, 0.28, 0, 0.04, 0.56, 0.04), { color: 0xd8513a });
+  });
+  const cab = cached('cigüeña-cabeza', (b) => {
+    b.add(BOXN, Mx(0, 0.18, 0, 0.09, 0.36, 0.09), { color: 0xf4f1ea });
+    b.add(BOXN, Mx(0, 0.36, 0.17, 0.045, 0.045, 0.26), { color: 0xd8513a });
+  });
+  // dos pollos en el nido, en verano (la-aldea.md: cigüeñas con pollos en julio)
+  const pollo = cached('pollo', (b) => { b.add(BOXN, Mx(0, 0.24, 0, 0.26, 0.28, 0.42), { color: 0xe9e6de }); b.add(BOXN, Mx(0, 0.48, 0.12, 0.09, 0.24, 0.09), { color: 0xe9e6de }); b.add(BOXN, Mx(0, 0.58, 0.26, 0.04, 0.04, 0.2), { color: 0x3a3a40 }); });   // en julio, casi del tamaño de los padres
+  for (const [dx, dz, r] of [[0.35, 0.1, 1.2], [0.25, -0.3, 2.4]] as const) { const m = meshOf(pollo); m.position.set(-13 + dx, 13.45, dz); m.rotation.y = r; vida.add(m); POLLOS.push(m); }
+  const enNido = new THREE.Group(), cabeza = meshOf(cab); cabeza.position.set(0, 0.8, 0.27);
+  enNido.add(meshOf(pie), cabeza); enNido.position.set(-13, 13.45, 0.25); enNido.rotation.y = 0.6; vida.add(enNido);
+  PAJAROS.push({ g: enNido, d: cabeza, i: cabeza, desde: 1230, hasta: 1496.2,
+    vuelo: () => ({ p: enNido.position, rumbo: 0.6, aleteo: 0 }) });
+  // la que llegó, de pie a su lado mientras está posada; las dos crotoran al encontrarse
+  const otra = new THREE.Group(), cabeza2 = meshOf(cab); cabeza2.position.set(0, 0.8, 0.27);
+  otra.add(meshOf(pie), cabeza2); otra.position.set(-13, 13.45, -0.45); otra.rotation.y = -2.4; vida.add(otra);
+  PAJAROS.push({ g: otra, d: cabeza2, i: cabeza2, desde: 1230, hasta: 1496.2,
+    vuelo: (s) => { const u = ((s % 40) + 40) % 40; return { p: u >= 5 && u < 25 ? otra.position.set(-13, 13.45, -0.45) : new THREE.Vector3(0, -100, 0), rumbo: -2.4, aleteo: 0 }; } });
+  const crotora = (s: number) => { const u = ((s % 40) + 40) % 40; return u >= 5 && u < 9 ? Math.sin((u - 5) / 4 * Math.PI) : Math.max(0, Math.sin(s * 0.45)) ** 8 * 0.6; };
+  CROTORAR.push((s) => { const c = crotora(s); cabeza.rotation.x = -1.2 * c + 0.15 * c * Math.sin(s * 30); cabeza2.rotation.x = -1.2 * c + 0.15 * c * Math.sin(s * 31 + 1); });
+
+  armarLluvia();
+  // un pastor con sus ovejas, por el camino de la cantera, afuera de la villa
+  // a escala: 1,2 m de largo y unos 70 cm a la cruz
+  const oveja = cached('oveja', (b) => {
+    b.add(new THREE.IcosahedronGeometry(1, 0), Mx(0, 0.62, 0, 0.34, 0.3, 0.6), { color: 0xeee6d4, jitter: 0.05 });
+    b.add(BOXN, Mx(0, 0.74, 0.66, 0.16, 0.2, 0.26), { color: 0x4a4038 });
+    for (const [x, z] of [[-0.13, 0.32], [0.13, 0.32], [-0.13, -0.32], [0.13, -0.32]]) b.add(BOXN, Mx(x, 0.22, z, 0.07, 0.44, 0.07), { color: 0x4a4038 });
+  });
+  const ovejas: THREE.Mesh[] = [];
+  for (let k = 0; k < 14; k++) { const m = meshOf(oveja); m.userData = { dx: (R() - 0.5) * 3.0, dz: -k * 0.75 - R() * 0.6, f: R() * 6 }; vida.add(m); ovejas.push(m); }
+  // el pastor va detrás, al mismo paso: los dos dan la vuelta en el mismo segundo (34 m a 0,7 m/s)
+  const ruta = (s: number) => { const x = 50 - ((s * 0.7) % 34); return { x, z: 20.2 + 0.4 * Math.sin(x * 0.2), rumbo: -Math.PI / 2 }; };
+  REBAÑOS.push({ ovejas, ruta, desde: 1190, hasta: 1501 });
+  andante(vecino(0x8a7a5a, { sombrero: 'paja', colorSombrero: 0xd8c08a, manto: 0x6a5a48 }), [{ anda: [[50, 20.6], [16, 20.6]], vel: 0.7 }], { zancada: 0.3 });
+}
+const CROTORAR: ((s: number) => void)[] = [];
+const POLLOS: THREE.Mesh[] = [];
+
+// ---------- la lluvia ----------
+// La lluvia de lluvia.ts alrededor de la iglesia vieja, la cortina que chorrea del alero del sur justo sobre las
+// sepulturas de junto a la puerta (la-grieta.md: el agua es la causa que más se repite en las visitas), y los charcos.
+const LLUEVE: Lluvia[] = [];
+const CHARCOS: THREE.Mesh[] = [];
+function armarLluvia() {
+  LLUEVE.push(new Lluvia({ n: 1600, x0: -28, x1: 14, z0: -14, z1: 24, alto: 16, vel: 9, viento: 0.14, largo: 0.8, semilla: 3 }));
+  LLUEVE.push(new Lluvia({ n: 240, x0: -13.5, x1: 6.8, z0: 3.68, z1: 3.86, alto: 6.75, vel: 6.5, viento: 0, largo: 0.55, ancho: 0.012, color: 0xd4e0ee, semilla: 5 }));
+  for (const l of LLUEVE) vida.add(l.grupo);
+  const charco = cached('charco', (b) => b.add(new THREE.CylinderGeometry(1, 1, 0.02, 9), Mx(0, 0.012, 0, 1, 1, 1), { color: 0x8e9cae }));
+  for (const [x, z, r] of [[-7.2, 4.0, 0.9], [-5.2, 4.3, 0.6], [-2.6, 4.1, 0.7], [-9.6, 4.2, 0.5], [-3.6, 6.2, 0.8], [-12, 9, 1.1]] as const) {
+    const m = meshOf(charco); m.position.set(x, 0, z); m.scale.set(r, 1, r * 0.7); m.castShadow = false; vida.add(m); CHARCOS.push(m);
+  }
+}
+function llover(seg: number, año: number, fuerza: number) {
+  LLUEVE[0]?.cuadro(seg, fuerza);
+  LLUEVE[1]?.cuadro(seg, año < 1496.2 ? Math.min(1, fuerza * 1.5) : 0);
+  for (const c of CHARCOS) c.visible = fuerza > 0.01;
+}
+function pastorear(seg: number, año: number) {
+  for (const R of REBAÑOS) {
+    const v = año >= R.desde && año < R.hasta, c = R.ruta(seg);
+    for (const m of R.ovejas) {
+      m.visible = v; if (!v) continue;
+      const u = m.userData, ramonea = Math.sin(seg * 0.8 + u.f) > 0.6;
+      m.position.set(c.x - 2.2 + u.dz + 0.25 * Math.sin(seg * 0.5 + u.f), ramonea ? -0.04 : 0.02 * Math.abs(Math.sin(seg * 7 + u.f)), c.z + u.dx);
+      m.rotation.set(ramonea ? 0.25 : 0, c.rumbo + 0.3 * Math.sin(seg * 0.3 + u.f), 0);
+    }
+  }
+}
+
+// ---------- cada cuadro ----------
+// tañen: cuándo voltean las campanas; viento: cuánto se mecen las copas; lluvia: de 0 a 1; misa: salen los que van a misa
+export interface Animo { tañen?: [number, number][]; viento?: number; lluvia?: number; misa?: boolean }
+export function vivir(seg: number, año: number, o: Animo = {}) {
+  VIENTO.fuerza = Math.min(1, (o.viento ?? 0.045) / 0.07);            // viento: el de antes, en radianes; 0,07 es fuerte
+  for (const v of VIVOS) soplar(v, seg, VIENTO.fuerza);
+  tocar(seg, o.tañen ?? []);
+  for (const A of ANDANTES) mover(A, seg, año, o);
+  for (const m of POLLOS) { m.visible = año >= 1230 && año < 1496.2 && año % 1 > 0.35 && año % 1 < 0.7; m.rotation.x = 0.15 * Math.sin(seg * 2 + m.rotation.y); }
+  llover(seg, año, o.lluvia ?? 0);
+  volar(seg, año); pastorear(seg, año); humear(seg, año);
+  for (const f of CROTORAR) f(seg);
+}
+// fuera de los episodios: todo quieto y sin la gente que anda
+export function quieto() {
+  for (const v of VIVOS) calmar(v);
+  for (const c of CAMPANAS) c.m.rotation.set(0, 0, 0);
+}

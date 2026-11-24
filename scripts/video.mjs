@@ -1,8 +1,9 @@
 // Saca los videos de la serie (version-final.md §8). Corre en Node, en el laptop: el servidor no tiene GPU.
 //
-//   npm run video -- e17                      el episodio entero: un .mkv sin pérdida por plano y el .mp4 final
-//   npm run video -- e17 acercamiento         solo ese plano; el .mp4 se vuelve a armar con los planos que ya hay
-//   npm run video -- foto e17 acercamiento 90 un PNG de ese cuadro, para mirarlo
+//   npm run video -- e0                       el episodio entero: un .mkv sin pérdida por plano, el .mp4 para subir y
+//                                             el -guia.mp4, con la interfaz de Instagram encima, para revisar el encuadre
+//   npm run video -- e0 siglos                solo ese plano; los .mp4 se vuelven a armar con los planos que ya hay
+//   npm run video -- foto e0 siglos 90,200    un PNG de cada cuadro, para mirarlo, y otro con la interfaz encima
 //   npm run video -- prueba                   el mismo cuadro dos veces, en dos páginas: tienen que dar la misma huella
 //
 // Arma serie.html con vite (dist-serie/), lo sirve en local y abre Chromium sin pantalla con la GPU del M2. La página
@@ -78,6 +79,13 @@ async function abrir(navegador, puerto) {
   return { page, gpu, errores };
 }
 
+// la interfaz de Instagram en un PNG transparente, dibujada por la página (cuadro.ts)
+async function guiaPNG(page, dir) {
+  const archivo = join(dir, 'guia.png');
+  writeFileSync(archivo, Buffer.from(await page.evaluate(() => window.__serie.guia()), 'base64'));
+  return archivo;
+}
+
 // un plano a un archivo sin pérdida (FFV1 en RGB)
 function ffmpegPlano(archivo) {
   const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${ANCHO}x${ALTO}`, '-r', String(FPS), '-i', '-',
@@ -109,13 +117,16 @@ async function sacarPlano(page, ep, p, i) {
   return archivo;
 }
 
-// el final para Instagram: H.264 en BT.709; el sonido llega en la parte 5 del primer entregable
-function final(ep) {
+// el final para Instagram: H.264 en BT.709; el sonido llega en la parte 5 del primer entregable. Con `guia` (un PNG del
+// tamaño del cuadro), la interfaz de Instagram encima: ese no se sube, es para revisar.
+function final(ep, guia = null) {
   const dir = join(SALIDA, ep), planos = readdirSync(dir).filter((f) => f.endsWith('.mkv')).sort();
   writeFileSync(join(dir, 'planos.txt'), planos.map((f) => `file '${f}'`).join('\n') + '\n');
-  const mp4 = join(SALIDA, `${ep}.mp4`);
+  const mp4 = join(SALIDA, guia ? `${ep}-guia.mp4` : `${ep}.mp4`);
+  const color = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
+  const filtro = guia ? ['-i', guia, '-filter_complex', `[0:v][1:v]overlay=0:0,${color}`] : ['-vf', color];
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'planos.txt'),
-    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-tune', 'animation',
+    ...filtro, '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-tune', 'animation',
     '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('falló ffmpeg al armar el final');
   return mp4;
@@ -148,14 +159,20 @@ async function main() {
       return;
     }
     if (args[0] === 'foto') {
-      const [, ep, pl, n] = args;
-      const { page } = await abrir(navegador, puerto);
+      const [, ep, pl, ns] = args;
+      const { page, errores } = await abrir(navegador, puerto);
       const dir = join(SALIDA, 'fotos'); mkdirSync(dir, { recursive: true });
-      const png = join(dir, `${ep}-${pl}-${n}.png`);
-      let bytes = null; recibir = async (buf) => { bytes = buf; };
-      await page.evaluate(([e, q, k]) => window.__serie.dibujar(e, q, k), [ep, pl, +n]);
-      spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${ANCHO}x${ALTO}`, '-i', '-', '-frames:v', '1', png], { input: bytes });
-      console.log(png);
+      const guia = await guiaPNG(page, dir);
+      for (const n of String(ns).split(',')) {                    // uno o varios cuadros: 0,90,200
+        const png = join(dir, `${ep}-${pl}-${n}.png`);
+        let bytes = null; recibir = async (buf) => { bytes = buf; };
+        await page.evaluate(([e, q, k]) => window.__serie.dibujar(e, q, k), [ep, pl, +n]);
+        spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${ANCHO}x${ALTO}`, '-i', '-', '-frames:v', '1', png], { input: bytes });
+        const conGuia = png.replace(/\.png$/, '-guia.png');
+        spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', png, '-i', guia, '-filter_complex', 'overlay=0:0', conGuia]);
+        console.log(png + '\n' + conGuia);
+      }
+      if (errores.length) console.log('errores de la página:', errores.join(' · '));
       return;
     }
     const [ep, solo] = args;
@@ -165,8 +182,9 @@ async function main() {
     console.log(`${ep}: ${planos.length} planos · ${gpu}`);
     const t0 = Date.now();
     for (const [i, p] of planos.entries()) if (!solo || solo === p.nombre) await sacarPlano(page, ep, p, i);
-    const mp4 = final(ep);
+    const mp4 = final(ep), guia = final(ep, await guiaPNG(page, join(SALIDA, ep)));
     console.log(`${mp4} · ${(statSync(mp4).size / 1e6).toFixed(1)} MB · ${((Date.now() - t0) / 1000).toFixed(0)} s en total · presión de memoria hasta ${presionVista}`);
+    console.log(`${guia} · con la interfaz de Instagram encima, para revisar`);
     if (errores.length) console.log('errores de la página:', errores.join(' · '));
   } finally {
     await navegador.close();

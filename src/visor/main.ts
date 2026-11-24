@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { U, sesgo } from '../motor/material';
 import { BG, DPR, SS, camera, canvas, controls, edgeMat, render, renderer, rtC, rtN } from '../motor/render';
 import { V3 } from '../motor/util';
-import { AÑO0, AÑO_FIN, AÑO_OBRA, PLAN, construirIglesia } from '../serie/iglesia';
+import { AÑO0, AÑO_FIN, AÑO_OBRA, PLAN, VIEJA_PLAN, construirIglesia } from '../serie/iglesia';
 import { verGente } from '../serie/gente';
+import { quieto, soplarArboles } from '../serie/vida';
 import { S as MALLA } from '../obra/escena';
 import { Episodio, leerEpisodios } from './episodios';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -15,6 +16,7 @@ import { renderPersp, tintaP } from './perspectiva';
 import { AJ, armarAjustes } from './ajustes';
 import { armarTaller } from './taller';
 import { abrirEnlace, enlaceDe, Vista } from './enlace';
+import { Video, armarVideo } from './video';
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 BG.set('#1e1e2e'); U.uPoche.value = 1;
@@ -47,7 +49,12 @@ function irEpisodio(d: number) {
 const target = new V3(-3, 8, 0);   // la maqueta entera, con la plaza y la torre
 controls.target.copy(target); camera.position.copy(target).add(new V3(1, 1, 1).normalize().multiplyScalar(200)); camera.lookAt(target); camera.zoom = 0.8; camera.updateProjectionMatrix();
 controls.update();
+let video: Video | null = null;
 function resize() {
+  // en el modo video, el lienzo es el cuadro de 9:16 sobre la barra; si no, la ventana entera
+  const cj = video?.activo ? video.caja() : null;
+  canvas.style.cssText = cj ? `left:${cj.x}px;top:${cj.y}px;width:${cj.w}px;height:${cj.h}px;right:auto;bottom:auto` : '';
+  $('cuadro').style.cssText = cj ? `left:${cj.x}px;top:${cj.y}px;width:${cj.w}px;height:${cj.h}px` : '';
   const w = canvas.clientWidth, h = canvas.clientHeight, barra = $('barra').offsetHeight;
   renderer.setSize(w, h, false);
   const asp = w / h, half = Math.max(30, 36 / asp);
@@ -104,7 +111,7 @@ const setCorte = (v: number | boolean) => { S.corte = +v % 3; $('corte').setAttr
 $('corte').onclick = () => setCorte(S.corte + 1); setCorte(0);
 // ---------- la conversación en primer plano ----------
 function setConv(v: boolean) {
-  if (v) taller.activar(false);
+  if (v) { taller.activar(false); video?.activar(false); }
   C.activa = v; mostrarConversacion(v); $('conv').setAttribute('aria-pressed', String(v)); document.body.classList.toggle('conv', v);
   controls.enabled = !v; controlsP.enabled = v; C.libre = false;
   if (v) { setPlay(false); C.antes = S.t; C.t = 0; C.corre = true; ir(T_CONV); BG.copy(CIELO); }
@@ -116,6 +123,8 @@ const lineaActual = () => { let i = 0; for (let k = 0; k < INICIOS.length; k++) 
 canvas.addEventListener('pointerdown', () => { if (C.activa) { C.libre = true; C.lineaLibre = lineaActual(); controlsP.target.copy(centroConv()); } });
 window.addEventListener('keydown', (ev) => {
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
+  if (video?.tecla(ev)) return;
+  if ((ev.key === 'e' || ev.key === 'E') && !C.activa) { video?.activar(true); return; }
   if ((ev.key === 't' || ev.key === 'T') && !C.activa) { taller.activar(!taller.activo); return; }
   if (taller.tecla(ev)) return;
   if (ev.key === 'v' || ev.key === 'V' || (ev.key === 'Escape' && C.activa)) { setConv(!C.activa); return; }
@@ -142,15 +151,24 @@ function ficha() {
   if (n === mostrado) return;
   mostrado = n;
   for (const d of Array.from(pista.querySelectorAll<HTMLElement>('.tick'))) d.classList.toggle('sel', +d.dataset.n! === n);
-  if (!e) { $('ficha').innerHTML = '<span class="t">La aldea, antes de su iglesia.</span><p class="mut">La tierra quedó en el arzobispado de Toledo en 1085. Las fechas de la románica son de trabajo.</p>'; return; }
+  if (!e) {
+    const V = VIEJA_PLAN, t = S.t;
+    const [tit, txt] = t < V.zanjas[0] ? ['La aldea, antes de su iglesia.', 'La tierra quedó en el arzobispado de Toledo en 1085.']
+      : t < V.espadana[1] + 0.5 ? ['La aldea levanta su iglesia.', 'Románica: muros de piedra hilada a hilada, con su andamio; el ábside redondo, la portada de medio punto sobre su cimbra, los pares del tejado y la teja, y la espadaña con dos campanas.']
+      : t < 1390 ? ['La aldea y su iglesia.', 'Pasan los años: la aldea crece despacio alrededor.']
+      : ['La villa y su iglesia vieja.', 'En 1390 la aldea se hizo villa (como Torrelaguna): casas de dos pisos, soportales, el rollo, la fuente, el mercado.'];
+    $('ficha').innerHTML = `<span class="t">${tit}</span><p class="mut">${txt} Las fechas y la forma de la románica son de trabajo.</p>`; return;
+  }
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
   $('ficha').innerHTML = `<span class="t">${e.n} · ${esc(e.titulo)}</span> <span class="mut">· ${esc(e.fecha || 'el uso')} · ${esc(e.parte)}${e.nivel ? ' · plano ' + esc(e.nivel) : ''}</span><p>${esc(e.texto)}</p>`;
 }
 
 // ---------- el bucle ----------
 const reloj = new THREE.Clock();
+const VIENTO_VISOR = { on: true, seg: 0 };
 function cuadro() {
   const dt = Math.min(0.05, reloj.getDelta());
+  if (video?.activo) { video.cuadro(dt); requestAnimationFrame(cuadro); return; }
   if (S.playing) { ir(tDePos(pos(S.t) + dt * S.vel * (1 - FR) / (AÑO_FIN - AÑO_OBRA))); if (S.t >= AÑO_FIN) setPlay(false); }
   U.uTime.value = taller.activo ? taller.cuadro(dt) : S.t;
   // los cortes entran suave, y al llegar se quedan quietos: un corte que se sigue moviendo milímetros hace tiritar lo cortado
@@ -179,7 +197,11 @@ function cuadro() {
     const dCerca = camP.position.distanceTo(centroConv());
     camP.near = Math.min(1, Math.max(0.1, dCerca * 0.1)) * C.cercaK; camP.far = 1500; camP.updateProjectionMatrix();
     sesgo(); renderPersp(camP); ficha();
-  } else { controls.update(); sesgo(); render(); if (!taller.activo) ficha(); }
+  } else {
+    // el viento en los árboles también en la vista normal, con el reloj de verdad (las pruebas lo apagan: __visor.viento)
+    if (!taller.activo) { if (VIENTO_VISOR.on) { VIENTO_VISOR.seg += dt; soplarArboles(VIENTO_VISOR.seg, 0.55); } else if (VIENTO_VISOR.seg >= 0) { quieto(); VIENTO_VISOR.seg = -1; } }
+    controls.update(); sesgo(); render(); if (!taller.activo) ficha();
+  }
   requestAnimationFrame(cuadro);
 }
 window.addEventListener('resize', resize);
@@ -188,10 +210,15 @@ document.fonts?.ready.then(resize);   // la barra cambia de alto cuando llega la
 const ajustes = armarAjustes({ fondo: FONDO, cielo: CIELO, enConv: () => C.activa, alAnchar: resize });
 resize(); ficha();
 // el taller (T): un objeto solo, con su propio reloj (después de medir la ventana: encuadra con ella)
-const taller = armarTaller(IGLESIA, () => { setPlay(false); if (C.activa) setConv(false); });
+const taller = armarTaller(IGLESIA, () => { setPlay(false); if (C.activa) setConv(false); video?.activar(false); });
+// el video (E): un episodio en el cuadro de Instagram, con sus textos
+video = armarVideo(IGLESIA, { cielo: CIELO, fondo: FONDO, resize, alEntrar: () => { setPlay(false); if (C.activa) setConv(false); taller.activar(false); } });
+$('video-b').onclick = () => video!.activar(!video!.activo);
 // el enlace a esta vista: el botón lo copia; al abrir, la dirección pone el visor ahí
 const vista: Vista = {
   conv: () => ({ activa: C.activa, t: C.t }), taller: () => ({ activo: taller.activo, sel: taller.sel, t: taller.t }),
+  video: () => ({ activo: !!video?.activo, ep: video?.ep ?? '', t: video?.t ?? 0, guia: !!video?.guia }),
+  ponerVideo: (ep, t, guia) => { video!.activar(true); video!.elegir(ep); video!.ir(t); video!.ponerGuia(guia); },
   año: () => S.t, corte: () => S.corte, camara: camera, objetivo: controls.target, aspecto: ajustes.aspecto,
   ponerConv: (t) => { setConv(true); C.t = t; C.corre = false; },
   ponerTaller: (id, t) => { taller.activar(true); taller.elegir(id); if (t !== null) taller.ir(t); },
@@ -218,4 +245,4 @@ function camara(o: { az?: number; el?: number; zoom?: number; mira?: [number, nu
   camera.zoom = o.zoom ?? 1; camera.updateProjectionMatrix(); controls.update();
 }
 (window as any).__malla = MALLA;   // para revisar la geometría desde afuera (caras que se pisan)
-(window as any).__visor = { ir, estado: () => ({ ...S, episodio: actual()?.n }), episodios: EP, camara, empujar, setCorte, setConv, conv: C, taller: () => taller, enlace: () => enlaceDe(vista), info: () => ({ tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls }) };
+(window as any).__visor = { viento: (v: boolean) => { VIENTO_VISOR.on = v; if (v) VIENTO_VISOR.seg = 0; }, video: () => video, ir, estado: () => ({ ...S, episodio: actual()?.n }), episodios: EP, camara, empujar, setCorte, setConv, conv: C, taller: () => taller, enlace: () => enlaceDe(vista), info: () => ({ tri: renderer.info.render.triangles, llamadas: renderer.info.render.calls }) };

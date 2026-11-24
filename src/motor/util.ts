@@ -9,6 +9,9 @@ export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 // cambia de lugar, cambian los colores y la posición de las flores, aunque nada se rompa.
 let seed = 7;
 export const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// el estado del azar compartido, para agregar piezas con color variado sin cambiar los colores de las que vienen después
+// (la serie: src/serie/iglesia.ts); la web no lo usa
+export const azar = { guardar: () => seed, devolver: (s: number) => { seed = s; } };
 // Otra secuencia con su propia semilla, para que una parte no altere el azar del resto.
 export const rngOf = (seed) => { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export const easeOB = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2; };
