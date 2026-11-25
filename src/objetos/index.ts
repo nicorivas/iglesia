@@ -4,6 +4,9 @@ import { VENTANA } from './ventana';
 import { DOVELA } from './dovela';
 import { GRIETA_OBJ } from './grieta';
 import { ARBOLES } from './arboles';
+import { PERSONAJES } from './personajes';
+import { ROSTROS } from './rostros';
+import { ASIENTO } from './asiento';
 import type { Objeto } from './tipos';
 
-export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA, GRIETA_OBJ, ARBOLES];
+export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA, GRIETA_OBJ, ASIENTO, ARBOLES, PERSONAJES, ROSTROS];

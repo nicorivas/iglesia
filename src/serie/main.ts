@@ -76,7 +76,7 @@ function estado(p: Plano, s: number) {
     for (const [k, r] of insertos) r.m.visible = k === id;
     if (id && !insertos.has(id)) { const o = OBJETOS.find((x) => x.id === id)!; const b = new Builder(); o.construir(b); const m = b.mesh(); if (o.partes) m.add(...o.partes()); scene.add(m); insertos.set(id, { o, m }); }
     if (maqueta) maqueta.visible = !id;
-    dynamic.visible = !id; BG.set(id ? '#1e1e2e' : (p.luz?.fondo as string) ?? '#d6e2ec'); U.uPocheTinte.value = id ? 1 : 0; U.uSecPieza.value = id ? 1 : 0;
+    dynamic.visible = !id; BG.set((p.luz?.fondo as string) ?? (id ? '#1e1e2e' : '#d6e2ec')); U.uPocheTinte.value = id ? 1 : 0; U.uSecPieza.value = id ? 1 : 0;
     if (id) insertos.get(id)!.o.animar?.(t, a);
     else { verGente(t, ['niños']); vivir(a, t, p.animo); }
   }

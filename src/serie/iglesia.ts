@@ -27,7 +27,7 @@ import { ALERO_Z, CUMBRE_Y, MURO_Y, TiemposArmadura, armaduraTramo, tejaY } from
 import { scaffold } from '../obra/andamios';
 import { construirTierra, construirVilla } from './villa';
 import { armarVida, campana } from './vida';
-import { fosa, sepultura } from './cementerio';
+import { FOSA_1437, cementerioViejo, fosa } from './cementerio';
 import { apuntado, arista, bolas, canecillos, carpanel, faldon, gargola, marco, medioPunto, nido, pinaculo as pinaculoRico, roseton, sobre, traceria } from './adorno';
 import { BELL } from '../obra/torre';
 import { DARKWIN, DUG, EARTH, FOUND, GOLD, GRASS, PLEM, TILE_D, WOOD, WOOD2 } from '../obra/paleta';
@@ -525,19 +525,17 @@ export function construirIglesia() {
         beam(S, a.clone().setZ(3.31), b.clone().setZ(3.31), 0.02, 0.075, { color: 0xe6d6b4, t0, t1: dv + 0.3, side: lado, mode: Mode.DeGolpe });   // el borde claro
       }
     }
-    // las sepulturas junto a la puerta, a la izquierda de quien entra, donde se ven al entrar (la-grieta.md: [cayetano1994]):
-    // montículos con hierba o de tierra, losas, cruces de palo y estelas; la última, en 1437, cavada pegada al zócalo
+    // el cementerio alrededor de la iglesia vieja, con su pretil y las sepulturas en filas al sur (cementerio.ts); la
+    // última, en 1437, cavada pegada al zócalo junto a la puerta (la de la grieta). Con su propio azar de colores.
     {
-      const RT = rngOf(1300);
-      for (let k = 0; k < 9; k++) {
-        const x = -9.2 + (k % 3) * 1.25 + (RT() - 0.5) * 0.3, z = 4.6 + Math.floor(k / 3) * 2.3 + (RT() - 0.5) * 0.3, t = 1300 + RT() * 136;
-        sepultura(x, z, Math.PI / 2 + (RT() - 0.5) * 0.12, rngOf(1300 + k), t, PLAN.traza);
-      }
-      fosa(-5.78, 3.92, Math.PI, V.grieta - 0.25, PLAN.traza);
+      const az = azar.guardar();
+      cementerioViejo(1210, PLAN.traza);
+      azar.devolver(az);
+      fosa(FOSA_1437.x, FOSA_1437.z, Math.PI, FOSA_1437.abre, FOSA_1437.entierra);          // abierta en el verano; después, la sepultura
       // después de que el maestro la ve, un puntal contra el muro, al oeste de la grieta, hasta que se derriba
       beam(S, new V3(-9.6, 0.05, 7.6), new V3(-8.4, 4.4, 3.5), 0.24, 0.24, { color: WOOD, kind: Kind.Madera, t0: V.grieta + 0.85, t1: dv - 0.1 });
       box(S, -10.0, 0, 7.3, -9.2, 0.18, 7.9, { color: WOOD2, kind: Kind.Madera, t0: V.grieta + 0.85, t1: dv - 0.1 });
-      S.add(BOXN, Mx(-5.8, 0.25, 4.95, 1.3, 0.5, 0.7, 0.1), { color: 0x9a7a58, t0: V.grieta - 0.25, t1: PLAN.traza });  // la tierra sacada
+      S.add(BOXN, Mx(-5.8, 0.25, 4.95, 1.3, 0.5, 0.7, 0.1), { color: 0x9a7a58, t0: FOSA_1437.abre, t1: FOSA_1437.entierra });  // la tierra sacada
     }
   }
 

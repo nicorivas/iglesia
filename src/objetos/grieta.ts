@@ -5,14 +5,17 @@
 // arco por las juntas, desde la esquina del arco de la puerta. Al final viene un maestro a verla.
 //
 // Todo sale de serie/investigacion/la-grieta.md (§4): la causa que recomienda, cómo se ve y cómo crece. Lo que es
-// criterio lo dice cada paso. El asiento está exagerado al doble (6 cm), para que se lea en un teléfono.
+// criterio lo dice cada paso. El asiento está exagerado diez veces (25 cm), para que se lea en un teléfono; una línea de
+// puntos sigue una junta de punta a punta, y lo que baja queda bajo ella. Por qué cede la tierra se ve en corte, de lado,
+// en objetos/asiento.ts (Nico, 24-nov: «no entiendo cómo estás mostrando la caída del piso»); aquí, mirado desde arriba en
+// diagonal, el suelo de delante es un bloque de tierra que se corta por la fosa y se hunde con el tramo (bloqueOeste).
 import * as THREE from 'three';
 import { Builder, beam, box, cached, meshOf } from '../motor/geometria';
 import { Kind, Mode } from '../motor/material';
-import { V3, rngOf } from '../motor/util';
+import { V3, azar, rngOf } from '../motor/util';
 import { crearPersonaje, posar } from '../gente/personaje';
 import { MORTAR, TILE, WOOD2 } from '../obra/paleta';
-import { fosa, sepultura } from '../serie/cementerio';
+import { FOSA_1437, fosa, ponTumba, tumbasViejas } from '../serie/cementerio';
 import { Lluvia } from '../serie/lluvia';
 import type { Objeto, Paso } from './tipos';
 
@@ -21,7 +24,7 @@ import type { Objeto, Paso } from './tipos';
 const X0 = -6, X1 = 4.5, T = 1.0, H = 6.8, HIL = 0.4, N = Math.round(H / HIL);
 const PX = 2.2, PR = 0.8, PS = 1.9, AR = 0.42;           // la puerta: centro, radio del medio punto, arranque y canto del arco
 const CIM = 1.3, CIM_SALE = 0.25;
-const BAJA = 0.12;                                        // lo que baja el tramo, al final: exagerado cuatro veces (lo real, de 1 a 3 cm)
+const BAJA = 0.25;                                        // lo que baja el tramo, al final: exagerado diez veces (lo real, de 1 a 3 cm)
 
 // el arco de la grieta: nace en el arranque oeste del arco de la puerta, sube hasta 1,8 m sobre la puerta y baja al zócalo
 // unos 3 m al oeste (la-grieta.md §4). Lo de adentro es el tramo que baja.
@@ -53,7 +56,7 @@ const PASOS: Paso[] = [
     texto: 'El tejado viejo no tiene canalón: el agua del alero cae en cortina justo sobre esas tumbas, se encharca al pie del muro y la humedad sube por el zócalo. El agua es lo que más se repite en las iglesias que se arruinan.',
     fuente: 'la visita de Segovia de 1446-1447 (Bartolomé 1995); la tierra contra el muro que lo humedecía, Mérida 1498 (Méndez 1991)' },
   { nombre: 'La grieta', desde: D.grieta[0], hasta: D.grieta[1],
-    texto: 'En el otoño de 1437, con las lluvias, la tierra blanda cede bajo el cimiento, al oeste de la puerta. Ese tramo baja unos centímetros, y el muro no se dobla: se parte por las juntas, en arco, desde la esquina de la puerta. Las hiladas de adentro quedan más bajas y la puerta roza. Aquí, el asiento está exagerado cuatro veces.',
+    texto: 'En el otoño de 1437, con las lluvias, la tierra blanda cede bajo el cimiento, al oeste de la puerta. Ese tramo baja unos centímetros, y el muro no se dobla: se parte por las juntas, en arco, desde la esquina de la puerta. Las hiladas de adentro quedan más bajas que la línea de puntos, que sigue una junta, y la puerta roza. En el corte, la tierra empapada de debajo del cimiento se aprieta (sus vetas se doblan) y el suelo de delante baja con el muro. Aquí, el asiento está exagerado diez veces. Por qué cede la tierra, en corte: «La tierra que cede, en corte».',
     fuente: 'cómo se ve un asiento (Cazzani 2017; Burland), en la-grieta.md §4; que las sepulturas lo causaran es criterio ⟨por verificar⟩' },
   { nombre: 'El maestro', desde: D.maestro[0], hasta: D.maestro[1],
     texto: 'Se manda traer un maestro que la vea: si se puede reparar, cómo y cuánto cuesta.',
@@ -162,29 +165,121 @@ function lineaGrieta(b: Builder) {
     const t0 = D.grieta[0] + (D.grieta[1] - D.grieta[0]) * 0.9 * k / seg.length, lado = new V3(0, 0, 1);
     // (en beam, el primer grueso va hacia afuera del muro y el segundo es el ancho que se ve)
     const a = new V3(x0, y0, T / 2 + 0.012), c = new V3(x1, y1, T / 2 + 0.012);
+    // (sin el borde claro de la maqueta: con el asiento exagerado, quedaría flotando sobre el hueco)
     beam(b, a, c, 0.016, 0.035, { color: 0x2e2622, t0, side: lado, mode: Mode.DeGolpe });
-    beam(b, a.clone().setZ(T / 2 + 0.003), c.clone().setZ(T / 2 + 0.003), 0.008, 0.075, { color: 0xeadcbd, t0, side: lado, mode: Mode.DeGolpe });
   });
 }
 
-// ---------- el suelo de delante: las sepulturas, y su fosa en el corte ----------
-// Las más nuevas, pegadas al muro delante del tramo que va a bajar; las viejas, más afuera. En el corte del suelo (de
-// frente) se ve cada fosa como tierra removida que baja hasta más hondo que el cimiento.
-const FOSAS = [-1.25, -0.25, 0.75];
-const tFosa = (k: number) => D.sepulturas[1] - 1 + (D.agua[1] - 2 - D.sepulturas[1]) * k / 3;
-// sobre el suelo de delante (en su malla, que se quita para ver el corte)
-function sepulturas(b: Builder) {
-  const RT = rngOf(1300);
-  for (let k = 0; k < 5; k++) {
-    const x = -4.6 + k * 1.15 + (RT() - 0.5) * 0.2, t0 = D.sepulturas[0] + (D.sepulturas[1] - D.sepulturas[0]) * k / 6;
-    sepultura(x, 3.2, Math.PI / 2, rngOf(1390 + k), t0, 1e4, b);
+// ---------- el suelo de delante: un bloque de tierra con las sepulturas, cortado por la fosa ----------
+// Las sepulturas son las de la maqueta (cementerio.ts, tumbasViejas: Nico, 24-nov, «hay que hacer iguales los cementerios
+// en ambos casos»), las que caen en este trozo: aquí x = 0 es x = -6,2 en la maqueta, y la cara del muro, z = 0,5, es
+// z = 3,3. La de 1437, pegada al zócalo delante del tramo que baja: en el verano, la fosa abierta; después, la sepultura.
+//
+// Se mira desde arriba, en diagonal (Nico, 24-nov: «de frente no deja ver cómo se mueve la tierra realmente; quizás lo
+// mejor sería volver a una vista de 45, top-down, isométrica»), y el suelo de delante es un bloque de tierra de 2,5 m de
+// hondo. Mientras se mira el corte, se le quita la esquina de delante de la puerta, desde la mitad de la fosa de 1437:
+// queda a la vista la tierra cortada de través por la fosa, más honda que el cimiento, y al fondo la de debajo del
+// cimiento. Cuando el tramo baja, la tierra baja con él (hunde): junto al muro, todo lo que está sobre el fondo del
+// cimiento baja entero, y menos al alejarse; debajo, la tierra empapada se aprieta, de entero junto al cimiento a nada en
+// el fondo. Las caras del bloque son celdas chicas, cada una del color de su estrato, y se deforman: los estratos se doblan.
+const DX = 6.2, DZ = -2.8, FRENTE_Z = 5.6, Z0 = T / 2, FONDO = -CIM - 1.2;
+const FX = FOSA_1437.x + DX, FZ = FOSA_1437.z + DZ;           // en este trozo
+const FOSA = { z0: FZ - 0.37, z1: FZ + 0.37, y: -1.95 };      // la fosa de 1437, de través: más honda que el cimiento
+const ABRE = u(FOSA_1437.abre), ENTIERRA = u(FOSA_1437.entierra);
+const sm = (e0: number, e1: number, v: number) => { const k = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+// cuánto baja el punto (x, y, z) de la tierra cuando el tramo bajó a
+const hunde = (a: number, x: number, y: number, z: number) => a * (x < PIE ? sm(PIE - 1, PIE, x) : 1 - sm(PX - PR, PX - PR + 0.35, x)) *
+  (1 - sm(0.75, 1.75, z)) * Math.min(1, Math.max(0, (y - FONDO) / (-CIM - FONDO)));
+// los colores: el suelo pisado, la tierra en sus tres estratos (los mismos de Kind.Tierra, material.ts), la tierra suelta
+// de la fosa y la tierra empapada; lo que llega con el tiempo va en una capa encima, que aparece de golpe
+const SUELO = 0xcbb48a, TIERRA = 0x9a7350, SUELTA = 0x6a4e38, EMPAPADA = 0x4c3a2e;
+const estrato = (y: number) => y > -0.95 ? 1 : y > -2.1 ? 0.87 : 0.74;
+// y unas vetas, líneas más oscuras dentro de los estratos, que es lo que se ve doblarse cuando la tierra se aprieta
+const VETAS = [-0.6, -1.65, -2.05], VETA = 0x5b3f2a, GV = 0.035;
+const enVeta = (y: number) => VETAS.some((v) => Math.abs(y - v) < GV / 2);
+const BORDES_VETAS = VETAS.flatMap((v) => [v - GV / 2, v + GV / 2]);
+const mojada = (d: number) => u(1436.7) + (u(1437.8) - u(1436.7)) * Math.min(1, Math.max(0, d));   // se empapa de arriba abajo
+// cada capa va un escalón más cerca de la cámara que la de abajo (aPieza: ver uSesgo en material.ts), además de salir un
+// poco de la cara: con el lente casi paralelo la cámara está lejos, y salir solo no alcanza para que no se pisen
+interface Capa { c: number; f?: number; t0?: number; sale?: number; e?: number }
+// las juntas de una cara: cada `paso` entre a y b, más las que tienen que caer en un borde de color
+function cortes(a: number, b: number, paso: number, bordes: number[] = []) {
+  const v = [a, b, ...bordes.filter((x) => x > a && x < b)];
+  for (let x = a + paso; x < b - 1e-6; x += paso) v.push(x);
+  return [...new Set(v.map((x) => Math.round(x * 1e4) / 1e4))].sort((p, q) => p - q);
+}
+// una cara de celdas: P lleva (s, t) al espacio; cada celda, con sus capas (la de abajo siempre; las otras, salidas hacia n)
+const CERO = new V3();
+let ESCALONES: number[] = [];
+function cara(b: Builder, ss: number[], ts: number[], P: (s: number, t: number) => THREE.Vector3, n: THREE.Vector3, capas: (s: number, t: number) => Capa[]) {
+  for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < ts.length; j++) {
+    const k = [P(ss[i], ts[j]), P(ss[i + 1], ts[j]), P(ss[i + 1], ts[j + 1]), P(ss[i], ts[j + 1])];
+    for (const c of capas((ss[i] + ss[i + 1]) / 2, (ts[j] + ts[j + 1]) / 2)) {
+      const q = k.map((p) => p.clone().addScaledVector(n, c.sale ?? 0)), col = new THREE.Color(c.c).multiplyScalar(c.f ?? 1);
+      const o = c.t0 === undefined ? {} : { t0: c.t0, mode: Mode.DeGolpe };
+      for (const p of [q[0], q[1], q[2], q[0], q[2], q[3]]) { b.push(p, n, col, o, CERO); ESCALONES.push(c.e ?? 0); }
+    }
   }
-  FOSAS.forEach((x, k) => k < 2 ? sepultura(x, 1.85, Math.PI / 2, rngOf(1430 + k), tFosa(k), 1e4, b) : fosa(x, 1.75, Math.PI / 2, tFosa(k), 1e4, b));
 }
-// en el corte: cada fosa, tierra removida que baja más hondo que el cimiento
-function fosasEnElCorte(b: Builder) {
-  FOSAS.forEach((x, k) => box(b, x - 0.38, -1.95, 0.7, x + 0.38, -0.07, 0.716, { color: 0x6a4e38, kind: Kind.Tierra, t0: tFosa(k) }));
+const YS = cortes(FONDO, 0, 0.1, [-0.95, -CIM, FOSA.y, -2.1, -2.3, ...BORDES_VETAS]);
+const ZS = [...cortes(Z0, 2.0, 0.1, [FOSA.z0, FOSA.z1, 1.9]), 3.2, 4.4, FRENTE_Z];
+const BANDAS = [FONDO, -2.1, -0.95, 0, ...BORDES_VETAS].sort((p, q) => p - q);
+const tierra = (y: number): Capa => ({ c: TIERRA, f: estrato(y) });
+const conVeta = (y: number, capas: Capa[]): Capa[] => enVeta(y) ? [...capas, { c: VETA, sale: 0.015, e: 3 }] : capas;
+const corrida = (_: number, y: number) => conVeta(y, [tierra(y)]);
+// la tierra cortada de través por la fosa (x = FX): la fosa, de tierra suelta, y, debajo y hacia el muro, la que se empapa
+function deTraves(z: number, y: number): Capa[] {
+  if (z > FOSA.z0 && z < FOSA.z1 && y > FOSA.y) return [...conVeta(y, [tierra(y)]), { c: SUELTA, t0: ABRE, sale: 0.02, e: 4 }];
+  if (y < -CIM && y > -2.3 && z < 1.9) return conVeta(y, [tierra(y), { c: EMPAPADA, t0: mojada((-CIM - y) + Math.max(0, z - FOSA.z1) / 0.45), sale: 0.01, e: 2 }]);
+  return conVeta(y, [tierra(y)]);
 }
+// la de debajo del cimiento (z = Z0): bajo el tramo, la que se empapa
+function bajoElCimiento(x: number, y: number): Capa[] {
+  if (y < -CIM && y > -2.3 && x > PIE - 0.4 && x < PX - PR + 0.3) return conVeta(y, [tierra(y), { c: EMPAPADA, t0: mojada((-CIM - y) + Math.abs(x - FX) / 3), sale: 0.01, e: 2 }]);
+  return conVeta(y, [tierra(y)]);
+}
+const A = (x: number, y: number, z: number) => new V3(x, y, z);
+const XE = [...cortes(FX, 2.2, 0.1, [PX - PR, PX - PR + 0.3]), 3.2, X1 + 0.5];
+// el bloque al oeste de la fosa (siempre), con la cara de través; y el del este, delante de la puerta (fuera del corte)
+function bloqueOeste(b: Builder) {
+  const XS = [X0 - 0.5, -4.5, -3.0, ...cortes(-2.6, FX, 0.15)];
+  cara(b, XS, ZS, (x, z) => A(x, 0, z), new V3(0, 1, 0), () => [{ c: SUELO }]);
+  cara(b, ZS, YS, (z, y) => A(FX, y, z), new V3(1, 0, 0), deTraves);
+  cara(b, [X0 - 0.5, FX], BANDAS, (x, y) => A(x, y, FRENTE_Z), new V3(0, 0, 1), corrida);
+  cara(b, [Z0, FRENTE_Z], BANDAS, (z, y) => A(X0 - 0.5, y, z), new V3(-1, 0, 0), corrida);
+  // y la de debajo del cimiento, al fondo del corte (dentro del bloque del este cuando está puesto)
+  cara(b, XE, YS, (x, y) => A(x, y, Z0), new V3(0, 0, 1), bajoElCimiento);
+}
+function bloqueEste(b: Builder) {
+  cara(b, XE, ZS, (x, z) => A(x, 0, z), new V3(0, 1, 0), () => [{ c: SUELO }]);
+  cara(b, [FX, X1 + 0.5], BANDAS, (x, y) => A(x, y, FRENTE_Z), new V3(0, 0, 1), corrida);
+  cara(b, [Z0, FRENTE_Z], BANDAS, (z, y) => A(X1 + 0.5, y, z), new V3(1, 0, 0), corrida);
+}
+// una malla de tierra que se deforma: guarda dónde estaba cada vértice y lo baja según hunde
+function tierraViva(hace: (b: Builder) => void) {
+  const b = new Builder(); ESCALONES = []; hace(b);
+  const g = b.geometry(), m = meshOf(g);
+  g.setAttribute('aPieza', new THREE.Float32BufferAttribute(ESCALONES, 1));
+  m.frustumCulled = false; m.receiveShadow = true;
+  return { m, quieta: Float32Array.from(g.attributes.position.array as ArrayLike<number>), a: -1 };
+}
+function hundir(T: ReturnType<typeof tierraViva>, a: number) {
+  if (Math.abs(a - T.a) < 1e-6) return;
+  T.a = a;
+  const p = T.m.geometry.attributes.position as THREE.BufferAttribute, v = p.array as Float32Array, q = T.quieta;
+  for (let i = 0; i < v.length; i += 3) v[i + 1] = q[i + 1] - hunde(a, q[i], q[i + 1], q[i + 2]);
+  p.needsUpdate = true;
+}
+// las sepulturas, menos la de 1437 (en el orden de la lista, que es el de siempre: el azar de los colores no cambia)
+function sepulturas(b: Builder) {
+  for (const T of tumbasViejas()) {
+    const x = T.x + DX, z = T.z + DZ;
+    if (T.semilla === 1437 || x - 1.1 < X0 - 0.5 || x + 1.1 > X1 + 0.5 || z - 0.5 < 0.7 || z + 0.5 > FRENTE_Z) continue;
+    ponTumba(T, 1e4, b, DX, DZ, u);
+  }
+}
+// la de 1437, en su origen (se mueve con la tierra): entera, con la fosa abierta antes; y cortada por la mitad
+const T1437 = tumbasViejas().find((T) => T.semilla === 1437)!;
 // el alero: la última hilada de tejas que sale sobre el muro
 function alero(b: Builder) {
   box(b, X0, H, -T / 2 - 0.1, X1, H + 0.12, T / 2 + 0.45, { color: 0xb8a37c });
@@ -193,35 +288,61 @@ function alero(b: Builder) {
 
 // ---------- lo que se mueve: el tramo que baja, la mancha de humedad, la cortina de agua y el maestro ----------
 const tramo = meshOf(cached('grieta-tramo', (b) => { for (const s of BAJO) sillar(b, s); dovelas(b, true); cimiento(b, PIE, PX - PR); }));
+// el mismo tramo, marcado: las piedras tiradas hacia un tono cálido, para que de frente se vea qué parte baja entera
+// (Nico, 24-nov: «la vista de frente al muro no se entiende cuando se raja»)
+const MARCA = new THREE.Color(0xe8956a);
+const tramoMarcado = meshOf(cached('grieta-tramo-marcado', (b) => { for (const s of BAJO) sillar(b, { ...s, c: s.c.clone().lerp(MARCA, 0.38) }); dovelas(b, true); cimiento(b, PIE, PX - PR); }));
+const FLECHA = cached('grieta-flecha', (b) => {
+  b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 8), new THREE.Matrix4().makeTranslation(0, 0.4, 0), { color: 0xd20f39 });
+  b.add(new THREE.ConeGeometry(0.2, 0.36, 8), new THREE.Matrix4().makeTranslation(0, -0.15, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI)), { color: 0xd20f39 });
+});
+const flechas = [[-0.75, 2.2], [0.25, 1.4]].map(([x, y]) => { const m = meshOf(FLECHA); m.castShadow = false; m.position.set(x, y, T / 2 + 0.35); m.userData.y = y; return m; });
+// y una en la tierra, en el corte: delante del cimiento del tramo, que baja con él
+const flechaTierra = meshOf(FLECHA); flechaTierra.castShadow = false; flechaTierra.scale.setScalar(0.75);
 const mancha = meshOf(cached('grieta-mancha', (b) => box(b, X0 + 0.1, 0, T / 2 + 0.003, PX - PR - 0.05, 1, T / 2 + 0.008, { color: 0x8f7a58 })));
 const agua = new THREE.Group();
 // la lluvia (lluvia.ts): la de todo el cuadro y la cortina que chorrea del alero, sobre las sepulturas
-const LLUVIA = new Lluvia({ n: 260, x0: X0, x1: X1, z0: -1.5, z1: 0.65, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 11 });
+const LLUVIA = new Lluvia({ n: 260, x0: X0, x1: X1, z0: -1.5, z1: 0.45, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 11 });
 const DELANTE = new Lluvia({ n: 380, x0: X0, x1: X1, z0: 0.75, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 13 });
 const CORTINA = new Lluvia({ n: 220, x0: X0, x1: X1, z0: T / 2 + 0.4, z1: T / 2 + 0.48, alto: H + 0.1, vel: 6.5, viento: 0, largo: 0.5, ancho: 0.012, color: 0xd4e0ee, semilla: 12 });
-agua.add(LLUVIA.grupo, DELANTE.grupo, CORTINA.grupo);
-// el suelo de delante, con las sepulturas: se quita para mirar el corte (el agua que se mete y la tierra que cede)
-const frente = meshOf(cached('grieta-frente', (b) => { box(b, X0 - 0.5, -0.06, 0.7, X1 + 0.5, 0, 4.2, { color: 0x9cc062, kind: Kind.Pasto }); sepulturas(b); }));
+// mientras se mira el corte, sin la esquina de delante de la puerta: la lluvia y la cortina, solo al oeste de la fosa (y
+// la de delante, lejos del muro, donde el suelo no baja y la salpicadura cae en él)
+const DELANTE_O = new Lluvia({ n: 200, x0: X0, x1: FX, z0: 1.6, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 14 });
+const CORTINA_O = new Lluvia({ n: 140, x0: X0, x1: FX, z0: T / 2 + 0.4, z1: T / 2 + 0.48, alto: H + 0.1, vel: 6.5, viento: 0, largo: 0.5, ancho: 0.012, color: 0xd4e0ee, semilla: 15 });
+agua.add(LLUVIA.grupo, DELANTE.grupo, CORTINA.grupo, DELANTE_O.grupo, CORTINA_O.grupo);
+// el suelo de delante: los dos bloques de tierra, las sepulturas y la de 1437, que baja y se ladea con la tierra
+const oeste = tierraViva(bloqueOeste), este = tierraViva(bloqueEste);
+const tumbas = meshOf(cached('grieta-tumbas', sepulturas));
+const [nueva, mitad] = (() => {
+  const az = azar.guardar();                // (el azar de los colores de la maqueta no cambia)
+  const r = [meshOf(cached('grieta-1437', (b) => { ponTumba(T1437, 1e4, b, -T1437.x, -T1437.z, u); fosa(0, 0, Math.PI, ABRE, ENTIERRA, b); })),
+    meshOf(cached('grieta-1437-mitad', (b) => ponTumba(T1437, 1e4, b, -T1437.x, -T1437.z, u, 0)))];
+  azar.devolver(az);
+  return r;
+})();
+const tumba37 = new THREE.Group(); tumba37.add(nueva, mitad); tumba37.position.set(FX, 0, FZ);
 const CORTE = [u(1436.6), D.maestro[0]] as const;
-// el agua que se mete en la tierra removida de las fosas, en el corte: gotas que bajan
-const FILTRA = cached('grieta-filtra', (b) => box(b, -0.03, -0.06, -0.01, 0.03, 0.06, 0.01, { color: 0x7fb2d8 }));
-const FILTRAS = Array.from({ length: 36 }, (_, k) => { const m = meshOf(FILTRA); m.castShadow = false; agua.add(m); return { m, x: FOSAS[k % 3] + ((k * 0.37) % 0.6) - 0.3, f: (k * 0.618) % 1 }; });
-// la tierra blanda bajo el tramo: empapada, se oscurece y se ensancha con los años de agua
-const blanda = meshOf(cached('grieta-blanda', (b) => box(b, PIE - 0.4, -1, 0.716, PX - PR + 0.3, 0, 0.722, { color: 0x4c3a2e, kind: Kind.Tierra })));
-blanda.position.y = -CIM;
+// en el corte: dónde estaban el suelo, junto al muro, y el fondo del cimiento (líneas de puntos)
+const antes = meshOf(cached('grieta-antes', (b) => {
+  const o = { color: 0xfbf6ea, t0: D.grieta[0] };
+  for (let z = Z0 + 0.04; z < 2.1; z += 0.3) box(b, FX + 0.12, -0.02, z, FX + 0.14, 0.02, z + 0.16, o);
+  for (let x = FX + 0.06; x < X1 + 0.3; x += 0.3) box(b, x, -CIM - 0.02, Z0 + CIM_SALE + 0.01, x + 0.16, -CIM + 0.02, Z0 + CIM_SALE + 0.03, o);
+}));
+// el agua que se mete por la tierra suelta de la fosa y llega a la de debajo, en el corte de través: gotas que bajan
+const FILTRA = cached('grieta-filtra-x', (b) => box(b, -0.01, -0.06, -0.03, 0.01, 0.06, 0.03, { color: 0x7fb2d8 }));
+const FILTRAS = Array.from({ length: 24 }, (_, k) => { const m = meshOf(FILTRA); m.castShadow = false; agua.add(m); return { m, z: FOSA.z0 + 0.06 + ((k * 0.37) % 1) * (FOSA.z1 - FOSA.z0 - 0.12), f: (k * 0.618) % 1 }; });
 const maestro = crearPersonaje({ altura: 1.66, tunica: 0x5b6e8c, larga: true, calzas: 0x3e3a36, pelo: { color: 0x6a5a4a, forma: 'corto' }, barba: 'corta', sombrero: 'bonete', colorSombrero: 0x2e2a30, manto: 0x46506a });
 maestro.position.set(0.2, 0, 2.6); maestro.rotation.y = Math.PI * 0.95;
 
 export const GRIETA_OBJ: Objeto = {
   id: 'grieta', nombre: 'Por qué se raja la iglesia vieja', unidad: 'año', porUnidad: 4, duracion: DURACION, velocidad: 5, pasos: PASOS,
-  centro: new V3(-0.3, 1.6, 0.8), radio: 6.5, vista: { az: 90, el: 24 },   // en modo explicativo: de frente, mirando un poco hacia abajo
+  centro: new V3(-0.3, 1.2, 1.4), radio: 7, vista: { az: 45, el: 35 },   // en modo explicativo: desde arriba, en diagonal (Nico, 24-nov)
   saltos: [{ desde: 0, hasta: 8, dias: 30 }],
   construir(b: Builder) {
-    // el suelo, cortado al frente
-    // la tierra, cortada justo delante del cimiento: de frente se ve el corte, con el cimiento, las fosas y lo blando;
-    // el suelo de delante es una capa fina, con las sepulturas encima
-    box(b, X0 - 0.5, -CIM - 1.2, -T / 2 - CIM_SALE - 1.4, X1 + 0.5, -0.06, 0.7, { color: 0x9a7350, kind: Kind.Tierra });
-    box(b, X0 - 0.5, -0.06, -3.0, X1 + 0.5, 0, 0.7, { color: 0x9cc062, kind: Kind.Pasto });
+    // la tierra de debajo del muro, hasta su cara (lo de delante son los bloques que se deforman: bloqueOeste, bloqueEste)
+    box(b, X0 - 0.5, FONDO, -T / 2 - CIM_SALE - 1.4, X1 + 0.5, -0.06, Z0 - 0.01, { color: TIERRA, kind: Kind.Tierra });
+    box(b, X0 - 0.5, -0.06, -3.0, X1 + 0.5, 0, Z0 - 0.01, { color: SUELO });
+    for (const v of VETAS) for (const x of [X0 - 0.53, X1 + 0.5]) box(b, x, v - GV / 2, -T / 2 - CIM_SALE - 1.4, x + 0.03, v + GV / 2, Z0 - 0.01, { color: VETA });
     for (const s of FIJO) sillar(b, s);
     dovelas(b, false);
     cimiento(b, X0, PIE); cimiento(b, PX - PR, X1);
@@ -230,19 +351,41 @@ export const GRIETA_OBJ: Objeto = {
     for (let i = 1; i < 16; i++) { const a = Math.PI * i / 16; hoja.lineTo(PX + (PR - 0.04) * Math.cos(a), PS + (PR - 0.04) * Math.sin(a)); }
     hoja.lineTo(PX - PR + 0.04, PS); hoja.closePath();
     b.add(new THREE.ExtrudeGeometry(hoja, { depth: 0.08, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, -0.1), { color: WOOD2, kind: Kind.Madera });
-    alero(b); fosasEnElCorte(b); lineaGrieta(b);
+    alero(b); lineaGrieta(b);
+    // la línea de puntos: una junta de punta a punta (a 3,2 m), y la del zócalo; lo que baja queda bajo ellas
+    for (const y of [3.2, 0.4]) for (let x = X0 + 0.1; x < X1 - 0.1; x += 0.3) if (x < PX - RE - 0.05 || x > PX + RE + 0.05 || y > PS + RE) box(b, x, y - 0.02, T / 2 + 0.03, x + 0.16, y + 0.02, T / 2 + 0.05, { color: 0xfbf6ea, t0: D.grieta[0] });
+    // donde la grieta se abre: sobre cada sillar del tramo que baja que tiene encima uno fijo, un hueco oscuro metido en
+    // ese sillar (no se ve hasta que baja), para que se lea como grieta y no se vea la cara de arriba de los sillares
+    for (const p of BAJO) {
+      if (p.lado) continue;
+      let libres: [number, number][] = [[p.x0, p.x1]];
+      for (const q of BAJO) if (Math.abs(q.y0 - p.y1) < 1e-6) libres = libres.flatMap(([a, c]) => q.x1 <= a || q.x0 >= c ? [[a, c]] : ([[a, q.x0], [q.x1, c]] as [number, number][]).filter(([m, n]) => n - m > 0.01));
+      for (const [a, c] of libres) box(b, a, p.y1 - BAJA, -T / 2 + 0.04, c, p.y1 + 0.004, T / 2 - 0.012, { color: 0x2e2622, t0: D.grieta[0] });
+    }
   },
-  partes: () => [tramo, mancha, agua, blanda, frente, maestro],
+  partes: () => [tramo, tramoMarcado, ...flechas, flechaTierra, mancha, agua, oeste.m, este.m, tumbas, tumba37, antes, maestro],
   animar(t: number, seg = t) {
-    tramo.position.y = -asiento(t);
+    const marca = t >= D.grieta[0] - 0.3 && t < D.maestro[0];
+    tramo.visible = !marca; tramoMarcado.visible = marca;
+    const a = asiento(t);
+    tramo.position.y = tramoMarcado.position.y = -a;
+    for (const f of flechas) { f.visible = marca; f.position.y = f.userData.y - a; }
     const h = Math.min(1, Math.max(0, (t - D.agua[0]) / (D.agua[1] - D.agua[0])));
     mancha.visible = h > 0.01; mancha.scale.y = Math.max(0.001, 0.15 + 0.75 * h);
-    blanda.visible = h > 0.01; blanda.scale.y = Math.max(0.001, 0.25 + 0.85 * h + 0.3 * asiento(t) / BAJA);   // crece hacia abajo
+    // la tierra baja con el tramo; la sepultura de 1437, encima, baja y se ladea hacia el muro
+    hundir(oeste, a); hundir(este, a);
+    tumba37.position.y = -hunde(a, FX, 0, FZ);
+    tumba37.rotation.x = -Math.atan((hunde(a, FX, 0, FOSA.z0) - hunde(a, FX, 0, FOSA.z1)) / (FOSA.z1 - FOSA.z0));
+    const corte = t >= CORTE[0] && t < CORTE[1];                       // sin la esquina de delante de la puerta
+    este.m.visible = nueva.visible = !corte; mitad.visible = antes.visible = corte;
+    flechaTierra.visible = marca && corte; flechaTierra.position.set((FX + PX - PR) / 2 + 0.05, -0.75 - a, Z0 + CIM_SALE + 0.25);
     agua.visible = llueve(t);
-    const corte = t >= CORTE[0] && t < CORTE[1];                       // sin el suelo de delante: lo de delante no salpica
-    LLUVIA.cuadro(seg, 1); DELANTE.cuadro(seg, corte ? 0 : 1); CORTINA.cuadro(seg, 1, !corte);
-    for (const g of FILTRAS) { const v = ((seg * 0.45 + g.f) % 1 + 1) % 1; g.m.position.set(g.x, -0.1 - 2.1 * v, 0.73); }
-    frente.visible = t < CORTE[0] || t >= CORTE[1];
+    LLUVIA.cuadro(seg, 1); DELANTE.cuadro(seg, corte ? 0 : 1); CORTINA.cuadro(seg, corte ? 0 : 1);
+    DELANTE_O.cuadro(seg, corte ? 1 : 0); CORTINA_O.cuadro(seg, corte ? 1 : 0, false);
+    for (const g of FILTRAS) {
+      const v = ((seg * 0.45 + g.f) % 1 + 1) % 1, y = -0.1 - 2.1 * v;
+      g.m.visible = corte; g.m.position.set(FX + 0.15, y - hunde(a, FX, y, g.z), g.z);
+    }
     maestro.visible = t >= D.maestro[0];
     const m = Math.min(1, Math.max(0, (t - D.maestro[0]) / (D.maestro[1] - D.maestro[0])));
     posar(maestro, { cabeza: [-0.45, 0.1, 0], brazoD: m > 0.3 ? [-1.45, 0.12, -0.1] : [0.05, 0.06, -0.15] });
