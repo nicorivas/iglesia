@@ -455,6 +455,7 @@ Cómo se construyen la iglesia, la gente y las cámaras de cada nivel está en `
 | Ritmo | Después de medir el piloto. |
 | La cuenta, ¿tuya o nueva? | Nueva: se sigue a la iglesia, no a ti. Tu sitio puede enlazarla. |
 | Don Samuel, maestre Farax y 1492 | Incluirlos, con cuidado y solo con lo documentado. Es de lo más fuerte que tiene la historia. |
+| ¿Los personajes a Blender? | **Decidido el 23-nov: no.** «Me preocupa que así perdamos el encanto de que todo sea simple, medio rígido: es un poco la idea.» Los personajes siguen hechos por código, de piezas rígidas; Blender queda para lo que el código hace mal y no cambia el tono (los árboles). Y **que se hagan muy rápido**: «necesitamos hacer muchos capítulos». |
 | ¿Cuánta documentación? | **Decidido el 23-nov: ficción antes que nada.** «No seas tan estricto en pedir documentación de todo. Las campanas pueden balancearse: esto es ficción realista e histórica, pero ficción antes que nada. Queremos transportar a la gente a un pequeño mundo pasado y sus tiempos.» Lo que se enseña como dato lleva fuente; lo que se ve, basta que sea verosímil (reglas 3 y 8). |
 | ¿La iglesia de antes entra a la lista? | **Decidido el 21-nov: sí**, como prólogo antes del episodio 1 (el episodio 0). |
 | ¿El herrero, judío o moro? | **Decidido el 20-nov: moro**, lo fiel para la tierra de Madrid. Se llama maestre Farax, y su episodio es el apartamiento de 1481 (el 45). 1492 queda para Don Samuel. |

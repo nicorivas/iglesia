@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { Builder, BOXN, Mx, cached, meshOf } from '../motor/geometria';
 import { dynamic } from '../motor/render';
 import { rngOf } from '../motor/util';
-import { Aspecto, PoseP, crearPersonaje, posar } from '../gente/personaje';
+import { Aspecto, CARAS, Gesto, PoseP, conParpadeo, crearPersonaje, gesto, hablar, largoPaso, posar } from '../gente/personaje';
 import { CORO } from '../gente/personajes';
 import { Lluvia } from './lluvia';
 import { Vivo, calmar, soplar } from './viento';
@@ -42,16 +42,17 @@ function tocar(seg: number, tañen: [number, number][]) {
 }
 
 // ---------- la gente que anda ----------
-// Cada uno sigue un guion que se repite: tramos que camina (a 1,2 m/s, salvo que diga otra cosa) y esperas con una pose.
-type Paso = { anda: [number, number][]; vel?: number } | { espera: number; pose?: (u: number, s: number) => PoseP; mira?: [number, number] };
-interface Andante { g: THREE.Object3D; pasos: Paso[]; dur: number; desfase: number; desde: number; hasta: number; zancada: number; solo?: keyof Animo }
+// Cada uno sigue un guion que se repite: tramos que camina (a 1,2 m/s, salvo que diga otra cosa) y esperas con una pose
+// y, si se le ve la cara de cerca, un gesto (personaje.ts: CARAS, hablar); fuera de esas esperas, la cara en reposo.
+type Paso = { anda: [number, number][]; vel?: number } | { espera: number; pose?: (u: number, s: number) => PoseP; mira?: [number, number]; cara?: (u: number, s: number) => Gesto };
+interface Andante { g: THREE.Object3D; pasos: Paso[]; dur: number; desfase: number; desde: number; hasta: number; solo?: keyof Animo; conCara?: boolean }
 const ANDANTES: Andante[] = [];
 const largo = (p: [number, number][]) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
 const durPaso = (p: Paso) => 'anda' in p ? largo(p.anda) / (p.vel ?? 1.2) : p.espera;
 // solo: si está, el andante sale solo en los planos cuyo ánimo lo pide (los que van a misa, solo cuando hay misa)
-function andante(a: Aspecto, pasos: Paso[], o: { desfase?: number; desde?: number; hasta?: number; zancada?: number; solo?: keyof Animo } = {}) {
+function andante(a: Aspecto, pasos: Paso[], o: { desfase?: number; desde?: number; hasta?: number; solo?: keyof Animo } = {}) {
   const g = crearPersonaje(a); vida.add(g);
-  ANDANTES.push({ g, pasos, dur: pasos.reduce((s, p) => s + durPaso(p), 0), desfase: o.desfase ?? 0, desde: o.desde ?? 1190, hasta: o.hasta ?? 1501, zancada: o.zancada ?? 0.38, solo: o.solo });
+  ANDANTES.push({ g, pasos, dur: pasos.reduce((s, p) => s + durPaso(p), 0), desfase: o.desfase ?? 0, desde: o.desde ?? 1190, hasta: o.hasta ?? 1501, solo: o.solo });
   return g;
 }
 function mover(A: Andante, seg: number, año: number, animo: Animo) {
@@ -71,13 +72,17 @@ function mover(A: Andante, seg: number, año: number, animo: Animo) {
         A.g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
         break;
       }
-      // un paso cada 0,62 m: la fase de la pierna sigue a lo andado, así los pies no patinan
-      const v = p.vel ?? 1.2;
-      posar(A.g, { paso: t * v / 0.62 * Math.PI, zancada: A.zancada * Math.min(1.6, v / 1.2), respira: seg * 1.3, brazoD: [0.25 * Math.sin(t * v / 0.62 * Math.PI), 0.06, -0.25], brazoI: [-0.25 * Math.sin(t * v / 0.62 * Math.PI), 0.06, -0.25] });
+      // el largo del paso sale de la altura, la ropa y la prisa (personaje.ts); la fase de la pierna sigue a lo andado y
+      // la zancada sale del largo, así los pies no patinan
+      const v = p.vel ?? 1.2, { largo, corre } = largoPaso((A.g.userData as { aspecto: Aspecto }).aspecto, v);
+      posar(A.g, { paso: t * v / largo * Math.PI, largo, corre, respira: seg * 1.3 });
+      if (A.conCara) { gesto(A.g, {}); A.conCara = false; }
     } else {
       A.g.position.set(ultimo[0], 0.05, ultimo[1]);
       if (p.mira) A.g.rotation.y = Math.atan2(p.mira[0] - ultimo[0], p.mira[1] - ultimo[1]);
       posar(A.g, { respira: seg * 1.3, ...(p.pose ? p.pose(t / p.espera, t) : {}) });
+      if (p.cara) { gesto(A.g, conParpadeo(p.cara(t / p.espera, t), seg + A.desfase * 0.37)); A.conCara = true; }
+      else if (A.conCara) { gesto(A.g, {}); A.conCara = false; }
     }
     return;
   }
@@ -134,41 +139,75 @@ interface Rebaño { ovejas: THREE.Mesh[]; ruta: (seg: number) => { x: number; z:
 const REBAÑOS: Rebaño[] = [];
 
 // ---------- armar: lo llama construirIglesia, después de la villa ----------
-// grieta: el año en que se raja la iglesia vieja (VIEJA_PLAN, iglesia.ts), para el maestro que viene a verla
+// grieta: el año en que se raja la iglesia vieja (VIEJA_PLAN, iglesia.ts), para el maestro que viene a verla; MAESTRO,
+// dónde se para a mirarla, a unos tres metros del muro sur (e0.ts lo encuadra)
+export const MAESTRO: [number, number] = [-5.4, 6.4];
 export function armarVida(grieta: number) {
   const R = rngOf(1437);
-  const vecina = (c: number, o: Partial<Aspecto> = {}): Aspecto => ({ altura: 1.56 + R() * 0.05, mujer: true, tunica: c, larga: true, sombrero: 'toca', colorSombrero: 0xf1ebdd, delantal: 0xe8e2d2, ...o });
+  // las vecinas: unas con toca y otras con pañuelo, la saya de otro tono que el cuerpo
+  const RV = rngOf(1437);                // un azar propio para la ropa: no corre el de lo demás
+  const vecina = (c: number, o: Partial<Aspecto> = {}): Aspecto => {
+    const pañuelo = RV() < 0.45;
+    return { altura: 1.56 + R() * 0.05, mujer: true, tunica: c, saya: new THREE.Color(c).multiplyScalar(0.72).getHex(), larga: true, pelo: { color: 0x4a3426, forma: 'recogido' },
+      sombrero: pañuelo ? 'pañuelo' : 'toca', colorSombrero: pañuelo ? [0xc9a66b, 0x8a9a7a, 0xb8705a][Math.floor(RV() * 3)] : 0xf1ebdd, delantal: 0xe8e2d2, ...o };
+  };
   const vecino = (c: number, o: Partial<Aspecto> = {}): Aspecto => ({ altura: 1.63 + R() * 0.07, tunica: c, calzas: 0x5a4a3a, pelo: { color: 0x4a3426, forma: 'corto' }, sombrero: 'gorro', colorSombrero: new THREE.Color(c).multiplyScalar(0.7).getHex(), ...o });
-  const niño = (c: number): Aspecto => ({ altura: 1.12, tunica: c, calzas: 0x6a5a40, pelo: { color: 0x6a4a2a, forma: 'corto' } });
+  // los niños y las niñas: la cabeza grande para el alto (personaje.ts); ellas con trenza y saya larga
+  const niño = (c: number, niña = false): Aspecto => niña
+    ? { altura: 1.08 + RV() * 0.1, mujer: true, larga: true, tunica: c, pelo: { color: 0x7a5232, forma: 'trenza' } }
+    : { altura: 1.1 + RV() * 0.12, tunica: c, calzas: 0x6a5a40, pelo: { color: 0x6a4a2a, forma: 'corto' } };
 
-  // la mujer que va al mercado: sale de su casa en la calle del norte, cruza la plaza, compra en el puesto de las
-  // verduras (señala, espera, paga) y vuelve; el mercado es de 1420 en la maqueta
-  const compra: PoseP = { brazoD: [-0.55, 0.1, -0.7], manoD: -0.4, cabeza: [0.15, 0, 0] };
-  andante(vecina(0xb0603e), [
-    { anda: [[-23.5, 3.5], [-31.2, 11.9]] },
-    { espera: 2.2, mira: [-31.5, 13.5], pose: (u) => u < 0.5 ? { brazoD: [-0.9 * Math.sin(u * Math.PI * 2), 0.1, -0.3], cabeza: [0.2, 0, 0] } : compra },
-    { espera: 2.5, mira: [-31.5, 13.5], pose: (u) => ({ ...compra, brazoD: [-0.5, 0.1, -0.5 - 0.4 * Math.sin(u * Math.PI * 3)] }) },
-    { espera: 1.2, mira: [-31.5, 13.5], pose: () => ({ brazoI: [-0.6, 0.1, -0.9], cabeza: [0.1, 0, 0] }) },
-    { anda: [[-31.2, 11.9], [-23.5, 3.5]] },
+  // La mujer que va al mercado: sale de su casa en la calle del norte, cruza la plaza y llega al puesto de las verduras
+  // (el del toldo rojo, villa.ts); pregunta señalando, paga, recibe y vuelve. Detrás de la tabla, el hortelano que le
+  // vende: ordena lo suyo mientras espera, la mira cuando llega, le contesta, cobra y le da. Los dos van al mismo reloj
+  // (el guion de él dura lo mismo que el de ella), para el plano y contraplano del episodio 0 (e0.ts). El mercado es de
+  // 1420 en la maqueta.
+  const PUESTO = { x: -31.5, z: 13.5, ang: -0.2 }, enPuesto = (u: number, v: number): [number, number] =>
+    [PUESTO.x + Math.cos(PUESTO.ang) * u + Math.sin(PUESTO.ang) * v, PUESTO.z - Math.sin(PUESTO.ang) * u + Math.cos(PUESTO.ang) * v];
+  const ELLA = enPuesto(0, -0.85), EL = enPuesto(0, 0.95), CASA: [number, number] = [-23.5, 3.5];
+  const ida = Math.hypot(ELLA[0] - CASA[0], ELLA[1] - CASA[1]) / 1.2;
+  const compra: PoseP = { brazoD: [-0.55, 0.1, -0.7], manoD: -0.4, cabeza: [0.05, 0, 0] };
+  andante(vecina(0xb0603e, { sombrero: 'pañuelo', colorSombrero: 0xc9a66b }), [
+    { anda: [CASA, ELLA] },
+    { espera: 2.2, mira: EL, pose: (u) => u < 0.5 ? { brazoD: [-0.9 * Math.sin(u * Math.PI * 2), 0.1, -0.3], cabeza: [0.3, 0, 0] } : compra,
+      cara: (u, s) => u < 0.45 ? hablar(s, { sonrisa: 0.3, mira: [0.15, -0.8] }) : hablar(s, { ...CARAS.sonrie, mira: [0, 0.35] }, 0.8) },
+    { espera: 2.5, mira: EL, pose: (u) => ({ ...compra, brazoD: [-0.5, 0.1, -0.5 - 0.4 * Math.sin(u * Math.PI * 3)] }), cara: (u) => ({ ...CARAS.sonrie, sonrisa: 0.6 + 0.3 * u, mira: [0, 0.3] }) },
+    { espera: 1.2, mira: EL, pose: () => ({ brazoI: [-0.6, 0.1, -0.9], cabeza: [0.1, 0, 0] }), cara: () => ({ ...CARAS.rie, abre: 0.3, mira: [0, 0.2] }) },
+    { anda: [ELLA, CASA] },
     { espera: 4 },
   ], { desde: 1420, desfase: 0 });
-  // a misa: cuando tañen, los vecinos van de la plaza y de la calle a la puerta del sur y entran (adentro no se ven)
+  const tabla: PoseP = { lean: 0.22, brazoD: [-0.65, 0.12, -0.45], brazoI: [-0.65, 0.12, -0.45], cabeza: [0.35, 0, 0] };
+  const hortelano = andante({ altura: 1.67, tunica: 0x8a7350, calzas: 0x5a4a3a, pelo: { color: 0x9a9088, forma: 'corto' }, barba: 'corta', sombrero: 'paja', colorSombrero: 0xd8c08a,
+    delantal: 0xe0d8c4, nariz: 'gorda', complexion: 1.15 }, [
+    { espera: ida - 0.6, mira: ELLA, pose: (u) => ({ ...tabla, giro: 0.25 * Math.sin(u * 9), brazoD: [-0.65 - 0.2 * Math.sin(u * 23), 0.12, -0.45] }), cara: () => ({ mira: [0.2, -0.7], parpado: 0.85 }) },
+    { espera: 0.6 + 2.2, mira: ELLA, pose: (u) => ({ ...tabla, lean: 0.12 * (1 - u), cabeza: [0.1 - 0.1 * u, 0, 0.06] }),
+      cara: (u, s) => u < 0.25 ? { ...CARAS.sorpresa, abre: 0, mira: [0, 0.1] } : hablar(s, CARAS.sonrie) },
+    { espera: 2.5, mira: ELLA, pose: () => ({ brazoD: [-0.9, 0.1, -0.5], manoD: -0.5, cabeza: [0.12, 0, 0] }), cara: (u, s) => u < 0.5 ? hablar(s * 0.8, { ...CARAS.sonrie, mira: [0, -0.4] }, 0.7) : { ...CARAS.sonrie, feliz: 0.6, mira: [0, 0.1] } },
+    { espera: 1.2, mira: ELLA, pose: () => ({ brazoD: [-1.2, 0.05, -0.25], brazoI: [-1.1, 0.05, -0.3], cabeza: [0.05, 0, 0.08] }), cara: () => CARAS.rie },
+    { espera: ida + 4, mira: ELLA, pose: (u) => ({ ...tabla, giro: 0.25 * Math.sin(u * 13), brazoI: [-0.65 - 0.2 * Math.sin(u * 31), 0.12, -0.45] }) },
+  ], { desde: 1420, desfase: 0 });
+  hortelano.position.set(EL[0], 0.05, EL[1]);                 // no camina: las esperas lo dejan donde está
+  // a misa: cuando tañen, los vecinos van de la plaza y de la calle a la puerta del sur y entran (adentro no se ven);
+  // entran al cementerio por sus puertas (cementerio.ts: la de la plaza, en z 4 a 7,6; la de la calle, en x -5,3 a -2,7)
+  // y van por el camino, sin pisar las sepulturas de junto a la puerta
   const PUERTA: [number, number] = [-4, 4.6], ADENTRO: [number, number] = [-4, 2.0];
   const misa: [Aspecto, [number, number][], number][] = [
-    [vecina(0x6c5a7a, { manto: 0x3e3448 }), [[-22, 6], [-12, 6.2], PUERTA, ADENTRO], 0],
-    [vecino(0x7a6a50, { manto: 0x5a4a3a }), [[-21, 7.5], [-11, 7], PUERTA, ADENTRO], 1.2],
+    [vecina(0x6c5a7a, { manto: 0x3e3448 }), [[-22, 6], [-12, 6.5], [-5.4, 6.5], PUERTA, ADENTRO], 0],
+    [vecino(0x7a6a50, { manto: 0x5a4a3a }), [[-21, 7.5], [-16.8, 6.6], [-5.6, 6.6], PUERTA, ADENTRO], 1.2],
     [vecina(0x9a7a5a), [[-6, 21], [-5, 12], PUERTA, ADENTRO], 0.5],
-    [vecino(0x5e6e7e), [[3, 20], [-1, 11], PUERTA, ADENTRO], 2.5],
+    [vecino(0x5e6e7e), [[3, 20], [-3.6, 15.8], [-3.8, 8], PUERTA, ADENTRO], 2.5],
     [niño(0xa08a6a), [[-5.5, 21.5], [-4.6, 12], PUERTA, ADENTRO], 1.0],
-    [vecina(0x8c6f55, { manto: 0x4a3c30 }), [[-24, 0], [-14, 4.8], PUERTA, ADENTRO], 3.4],
+    [vecina(0x8c6f55, { manto: 0x4a3c30 }), [[-24, 0], [-17, 6.3], [-5.2, 6.3], PUERTA, ADENTRO], 3.4],
   ];
   for (const [a, ruta, d] of misa) andante(a, [{ anda: ruta, vel: 1.05 }, { espera: 80 }], { desfase: -d, desde: 1210, solo: 'misa' });
   // un maestro que vino a ver la pared rajada («que traxiessen maestros que la veyessen», la-grieta.md): mira la grieta,
   // la señala, se acerca
-  andante({ altura: 1.66, tunica: 0x5b6e8c, larga: true, calzas: 0x3e3a36, pelo: { color: 0x6a5a4a, forma: 'corto' }, barba: 'corta', sombrero: 'bonete', colorSombrero: 0x2e2a30, manto: 0x46506a }, [
-    { anda: [[-3, 9], [-5.6, 5.1]], vel: 0.8 },
-    { espera: 3.5, mira: [-6.2, 3.3], pose: (u) => ({ cabeza: [-0.5, 0, 0], brazoD: u > 0.3 ? [-1.5, 0.15, -0.1] : [0.05, 0.06, -0.15] }) },
-    { espera: 60, mira: [-6.2, 3.3], pose: () => ({ cabeza: [-0.25, 0.2, 0], brazoD: [0.35, -0.15, -1.6], brazoI: [0.35, -0.15, -1.6] }) },
+  // la señala y se queda mirándola con las manos atrás; de cerca, la cara: primero preocupado, después la duda
+  andante({ altura: 1.66, tunica: 0x5b6e8c, larga: true, calzas: 0x3e3a36, pelo: { color: 0x6a5a4a, forma: 'corto' }, barba: 'corta', sombrero: 'bonete', colorSombrero: 0x2e2a30, manto: 0x46506a, nariz: 'larga' }, [
+    { anda: [[-3, 9], MAESTRO], vel: 0.8 },
+    { espera: 4.5, mira: [-6.4, 3.3], pose: (u) => ({ cabeza: [-0.42, 0, u > 0.45 ? 0.08 : 0], brazoD: u > 0.45 ? [-2.0, 0.2, -0.05] : [0.05, 0.06, -0.15], manoD: u > 0.45 ? -0.3 : 0 }),
+      cara: (u, s) => u < 0.45 ? { ...CARAS.preocupa, mira: [0, 0.8] } : u < 0.8 ? hablar(s, { ...CARAS.preocupa, mira: [0, 0.8] }, 0.6) : { ...CARAS.duda, asimetria: 0.6, mira: [0, 0.8] } },
+    { espera: 60, mira: [-6.4, 3.3], pose: () => ({ cabeza: [-0.3, 0.2, 0], brazoD: [0.35, -0.15, -1.6], brazoI: [0.35, -0.15, -1.6] }), cara: () => ({ ...CARAS.duda, mira: [0, 0.6] }) },
   ], { desde: grieta + 0.3, hasta: 1438.6 });
   // dos que cruzan la plaza, cada uno a su paso
   andante(vecino(CORO[1]), [{ anda: [[-44, -2], [-18, 4]] }, { espera: 3, mira: [-14, 4] }, { anda: [[-18, 4], [-44, -2]] }, { espera: 2 }], { desfase: 6 });
@@ -178,7 +217,7 @@ export function armarVida(grieta: number) {
   // niños que se persiguen alrededor del olmo
   for (let k = 0; k < 2; k++) {
     const pts: [number, number][] = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [-11 + 3.2 * Math.cos(a), 18.6 + 2.4 * Math.sin(a)]; });
-    andante(niño(CORO[(k * 3 + 2) % CORO.length]), [{ anda: pts, vel: 2.6 }], { desfase: k * 1.6, zancada: 0.55, desde: 1250 });
+    andante(niño(CORO[(k * 3 + 2) % CORO.length], k % 2 === 1), [{ anda: pts, vel: 2.6 }], { desfase: k * 1.6, desde: 1250 });
   }
 
   // los vencejos: ocho, en dos corros sobre la plaza
@@ -257,7 +296,7 @@ export function armarVida(grieta: number) {
   // el pastor va detrás, al mismo paso: los dos dan la vuelta en el mismo segundo (34 m a 0,7 m/s)
   const ruta = (s: number) => { const x = 50 - ((s * 0.7) % 34); return { x, z: 20.2 + 0.4 * Math.sin(x * 0.2), rumbo: -Math.PI / 2 }; };
   REBAÑOS.push({ ovejas, ruta, desde: 1190, hasta: 1501 });
-  andante(vecino(0x8a7a5a, { sombrero: 'paja', colorSombrero: 0xd8c08a, manto: 0x6a5a48 }), [{ anda: [[50, 20.6], [16, 20.6]], vel: 0.7 }], { zancada: 0.3 });
+  andante(vecino(0x8a7a5a, { sombrero: 'paja', colorSombrero: 0xd8c08a, manto: 0x6a5a48 }), [{ anda: [[50, 20.6], [16, 20.6]], vel: 0.7 }]);
 }
 const CROTORAR: ((s: number) => void)[] = [];
 const POLLOS: THREE.Mesh[] = [];

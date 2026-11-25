@@ -71,6 +71,8 @@ export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
     if (v === T.activo) return;
     if (v) { alEntrar(); T.antes = { target: controls.target.clone(), pos: camera.position.clone(), zoom: camera.zoom }; }
     T.activo = v; document.body.classList.toggle('taller', v); $('taller-b').setAttribute('aria-pressed', String(v));
+    // en el taller se puede acercar hasta una cara (los personajes); afuera, el tope de siempre
+    controls.maxZoom = v ? 160 : 12;
     window.dispatchEvent(new Event('resize'));        // la barra cambia de alto, y la escena se centra según ella
     mostrar();
     if (v) { encuadrar(); pista(); ficha(); }
