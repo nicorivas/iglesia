@@ -155,9 +155,10 @@ export function arbolEntero(b: Builder, P: Plan, x: number, z: number, est: Esta
 // nombre: el del modelo (olmo-1…); giro: radianes, para que dos iguales no se vean iguales
 // parte: el árbol entero, solo el tronco con las ramas, o solo la copa (para su malla, que el viento mece: entonces x, y,
 // z es el origen de esa malla y el modelo se corre para que la cruz quede ahí)
-export function armarModelo(b: Builder, nombre: string, especie: Especie, x: number, z: number, est: Estacion = 'verano', o: Pieza = {}, giro = 0, y = 0, parte: 'todo' | 'tronco' | 'copa' = 'todo') {
+// escala: para que dos del mismo modelo no midan lo mismo (la cruz, para la copa en su malla, también se escala)
+export function armarModelo(b: Builder, nombre: string, especie: Especie, x: number, z: number, est: Estacion = 'verano', o: Pieza = {}, giro = 0, y = 0, parte: 'todo' | 'tronco' | 'copa' = 'todo', escala = 1) {
   const M = MODELOS[nombre], F = FORMAS[especie];
-  const m = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(giro));
+  const m = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(giro)).multiply(new THREE.Matrix4().makeScale(escala, escala, escala));
   if (parte === 'copa') m.multiply(new THREE.Matrix4().makeTranslation(-M.cruz[0], -M.cruz[1], -M.cruz[2]));
   const pie = new V3(x, y, z), corteza = new THREE.Color(F.corteza);
   if (parte !== 'copa') meterMalla(b, M.tronco, m, () => corteza, { kind: Kind.Madera, ...o }, pie);
@@ -167,5 +168,10 @@ export function armarModelo(b: Builder, nombre: string, especie: Especie, x: num
   meterMalla(b, M.copa, m, (c) => {
     const tono = tl[2 * c] ?? 0.5, luz = tl[2 * c + 1] ?? 0.5;
     return new THREE.Color(lista[Math.floor(tono * lista.length) % lista.length]).offsetHSL(0, 0, (luz - 0.5) * 0.16);
-  }, o, parte === 'copa' ? pie : pie.clone().setY(y + M.cruz[1]));
+  }, o, parte === 'copa' ? pie : pie.clone().setY(y + M.cruz[1] * escala));
+}
+// un modelo de Blender de esa especie (de los hechos, o el joven), elegido por la semilla; ninguno si no hay
+export function modeloDe(especie: Especie, semilla: number, joven = false): string | undefined {
+  const n = Object.keys(MODELOS).filter((k) => k.split('-')[0] === especie && k.endsWith('-joven') === joven).sort();
+  return n.length ? n[Math.abs(Math.round(semilla)) % n.length] : undefined;
 }

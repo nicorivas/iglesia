@@ -14,9 +14,7 @@
 // de las paredes y guardacantones (calle.ts); y el medio de cada manzana está partido en corrales, uno por casa, entre
 // tapias, con lo de su oficio (corral.ts). En las calles que llevan a las puertas hay tiendas. Y algunos edificios que la
 // serie va a usar (oficios.ts): dónde están, en LUGARES (lugares.ts).
-import * as THREE from 'three';
 import { BOXN, Mx, Pieza } from '../motor/geometria';
-import { Kind } from '../motor/material';
 import { V3, rngOf } from '../motor/util';
 import { S } from '../obra/escena';
 import { casa, type Casa, type Frente } from './pueblo/casa';
@@ -24,6 +22,7 @@ import { aLaPuerta } from './pueblo/enseres';
 import { alPie, calle, guardacanton } from './pueblo/calle';
 import { LABORES, Tapias, corral, type Labor, type Solar } from './pueblo/corral';
 import { Marco } from './pueblo/marco';
+import { cubo, escalera, lienzo, marcoDe, postigo, puerta } from './pueblo/muralla';
 import type { Genero } from './mercado';
 import { RESERVAS, type Lado, type ReservaLado } from './oficios';
 
@@ -50,7 +49,7 @@ export const XS = [-160, -122, -90, -55, -28, 5, 30, 50], ZS = [-115, -72, -40, 
 const ANCHO_CALLE = 6;
 const esReal = (eje: 'x' | 'z', k: number, otro: number) => eje === 'x' ? (k === -28 && otro < 0) || (k === 5 && otro > 0) : k === 0 && otro < 0;
 
-const PIEDRA = 0xcdbb97, TIERRA = 0xd2bd93, CORRAL = 0xc4ad82;
+const TIERRA = 0xd2bd93, CORRAL = 0xc4ad82;
 const GENEROS: Genero[] = ['telas', 'cacharros', 'pan', 'quesos', 'verdura', 'fruta'];
 
 export function construirBarrios() {
@@ -93,26 +92,14 @@ function recortar(sujeto: P2[]): P2[] {
   return out;
 }
 
-// ---------- la cerca: lienzos de mampostería con almenas, cubos cada 40 m y las puertas ----------
+// ---------- la cerca: lienzos, cubos cada 40 m, las puertas, dos postigos y las escaleras al adarve ----------
+// Las piezas, en pueblo/muralla.ts; aquí, dónde va cada una.
+// los postigos: [lado de la cerca (su primer vértice), a cuántos metros de él]
+const POSTIGOS: [number, number][] = [[4, 30], [0, 25]];
 function cerca() {
-  const ALTO = 6.2, GRUESO = 1.8, o: Pieza = { color: PIEDRA, kind: Kind.Silleria, jitter: 0.04, t0: 1300 };
-  const lienzo = (a: P2, b: P2) => {
-    const ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez), ang = Math.atan2(-ez, ex);
-    if (L < 0.5) return;
-    S.add(BOXN, Mx((a[0] + b[0]) / 2, ALTO / 2, (a[1] + b[1]) / 2, L, ALTO, GRUESO, ang), o);
-    for (let s = 1; s < L - 0.6; s += 2.2) {                   // las almenas, del lado de afuera del adarve
-      const x = a[0] + ex * s / L, z = a[1] + ez * s / L, nx = ez / L, nz = -ex / L;   // la normal hacia afuera
-      S.add(BOXN, Mx(x + nx * GRUESO * 0.3, ALTO + 0.45, z + nz * GRUESO * 0.3, 1.1, 0.9, GRUESO * 0.4, ang), o);
-    }
-  };
-  const cubo = (x: number, z: number, r = 3.0) => {
-    S.add(new THREE.CylinderGeometry(r, r * 1.08, ALTO + 2, 12), Mx(x, (ALTO + 2) / 2, z), o);
-    S.add(new THREE.CylinderGeometry(r + 0.25, r + 0.25, 0.5, 12), Mx(x, ALTO + 2.25, z), o);
-    for (let k = 0; k < 8; k++) {                                // sus almenas, en el borde
-      const a = (k + 0.5) / 8 * Math.PI * 2;
-      S.add(BOXN, Mx(x + (r - 0.05) * Math.cos(a), ALTO + 2.95, z + (r - 0.05) * Math.sin(a), 0.5, 0.9, 1.0, -a), o);
-    }
-  };
+  const o: Pieza = { t0: 1300 }, R = rngOf(1300);
+  const centro = CERCA.reduce((c, p) => [c[0] + p[0] / CERCA.length, c[1] + p[1] / CERCA.length], [0, 0]);
+  const afuera = (x: number, z: number) => Math.atan2(z - centro[1], x - centro[0]);
   for (let i = 0; i < CERCA.length; i++) {
     const a = CERCA[i], b = CERCA[(i + 1) % CERCA.length], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
     // los tramos, con el hueco de las puertas de este lado
@@ -120,33 +107,17 @@ function cerca() {
       .filter((c) => c.d < 2 && c.s > 0 && c.s < L).map((c) => c.s).sort((p, q) => p - q);
     let s0 = 0;
     const en = (s: number): P2 => [a[0] + ex * s / L, a[1] + ez * s / L];
-    for (const s of cortes) { lienzo(en(s0), en(s - 4.2)); puerta(en(s), Math.atan2(-ez, ex), o); s0 = s + 4.2; }
-    lienzo(en(s0), en(L));
-    cubo(a[0], a[1], 3.4);
-    for (let k = 1; k < Math.floor(L / 40); k++) { const s = L * k / Math.floor(L / 40); if (cortes.every((c) => Math.abs(c - s) > 9)) cubo(...en(s)); }
-  }
-}
-// una puerta: la torre sobre el camino, con el arco de medio punto a cada lado, y adentro las hojas de madera abiertas
-function puerta([x, z]: P2, ang: number, o: Pieza) {
-  const l = new V3(Math.cos(ang), 0, -Math.sin(ang)), f = new V3(Math.sin(ang), 0, Math.cos(ang));
-  S.add(BOXN, Mx(x, 4.9, z, 8.4, 9.8, 6.4, ang), o);
-  for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {                    // almenas
-    const p = new V3(x, 10.25, z).addScaledVector(l, -3.3 + k * 2.2).addScaledVector(f, s * 2.9);
-    S.add(BOXN, Mx(p.x, p.y, p.z, 1.1, 0.9, 0.6, ang), o);
-  }
-  const hueco: Pieza = { color: 0x3a3028, t0: 1300 };
-  for (const s of [-1, 1]) {
-    const p = new V3(x, 2.1, z).addScaledVector(f, s * 3.22);
-    S.add(BOXN, Mx(p.x, p.y, p.z, 3.6, 4.2, 0.06, ang), hueco);
-    const q = new V3(x, 4.2, z).addScaledVector(f, s * 3.22);            // el medio punto: un disco sobre el hueco
-    S.add(new THREE.CylinderGeometry(1.8, 1.8, 0.06, 14), new THREE.Matrix4().makeTranslation(q.x, q.y, q.z).multiply(new THREE.Matrix4().makeRotationY(ang)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), hueco);
-    // la clave y las dovelas del arco, en piedra más clara, y una saetera arriba
-    for (let k = 0; k < 9; k++) {
-      const a = Math.PI - (k + 0.5) * Math.PI / 9, c = new V3(x, 4.2, z).addScaledVector(l, 2.15 * Math.cos(a)).addScaledVector(f, s * 3.24).add(new V3(0, 2.15 * Math.sin(a), 0));
-      S.add(BOXN, Mx(c.x, c.y, c.z, 0.6, 0.6, 0.08, ang), { color: 0xddd0b0, kind: Kind.Sillar, t0: 1300 });
+    for (const s of cortes) {
+      lienzo(en(s0), en(s - 4.2), o, R);
+      puerta(marcoDe(a, b).hijo(s, 0), o);
+      // la escalera al adarve, adentro, del lado de la puerta donde quepa, subiendo hacia afuera de ella
+      if (s + 15 < L) escalera(a, b, s + 4.8, s + 14.3, o); else escalera(a, b, s - 4.8, s - 14.3, o);
+      s0 = s + 4.2;
     }
-    const sa = new V3(x, 7.6, z).addScaledVector(f, s * 3.23);
-    S.add(BOXN, Mx(sa.x, sa.y, sa.z, 0.18, 1.1, 0.07, ang), hueco);
+    lienzo(en(s0), en(L), o, R);
+    for (const [k, s] of POSTIGOS) if (k === i) postigo(a, b, s, o);
+    cubo(a[0], a[1], 3.4, afuera(...a), o);
+    for (let k = 1; k < Math.floor(L / 40); k++) { const s = L * k / Math.floor(L / 40); if (cortes.every((c) => Math.abs(c - s) > 16) && POSTIGOS.every(([q, t]) => q !== i || Math.abs(t - s) > 5)) cubo(...en(s), 3.0, afuera(...en(s)), o); }
   }
 }
 

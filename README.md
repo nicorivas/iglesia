@@ -256,14 +256,18 @@ src/
                       de las paredes y guardacantones
       corral.ts       el corral de una casa, con lo de su oficio (labrador, hortelano, vino, casa, pobre), acomodado
                       donde quepa; y las tapias, juntadas por línea para que dos vecinos no levanten dos en el mismo sitio
+      muralla.ts      la cerca: el lienzo de aparejo toledano (cajones de mampostería entre verdugadas y machones de
+                      ladrillo) con su alambor, el adarve, las almenas con remate y saeteras y el pretil; el cubo con su
+                      corona; la puerta, una torre con el paso abovedado, las hojas abiertas, el matacán con el escudo y
+                      la hornacina con su imagen; el postigo y la escalera al adarve
     villa.ts          la maqueta de la villa: la plaza con soportales, sus casas (elementos con nombre), el rollo, la
                       fuente, el mercado, el atrio con su cementerio, el olmo, el crucero, el campo y los corrales de
                       detrás de tres filas; las casas bajas de la aldea, que se derriban cuando en su lugar se levanta
                       una de la villa; los enseres de las puertas y los carros; y la tierra de alrededor, hasta 330 m,
                       que solo se ve en los episodios: parcelas con surcos, paredes de piedra y chozas de viñadero, la
                       sierra al norte y al oeste, el arroyo con sus chopos, las eras con almiares y dos palomares
-    barrios.ts        la villa entera, solo en los episodios: la cerca con cubos, almenas y cuatro puertas donde
-                      llegan los caminos, las calles con lo suyo, y en cada manzana unas casas pegadas que dan a la calle
+    barrios.ts        la villa entera, solo en los episodios: la cerca (dónde va cada lienzo, cubo, puerta, postigo y
+                      escalera; las piezas, en muralla.ts), con cuatro puertas donde llegan los caminos, las calles con lo suyo, y en cada manzana unas casas pegadas que dan a la calle
                       (con tiendas en las calles reales) y, adentro, un corral por casa entre tapias; unas 330 casas
     oficios.ts        los edificios que los episodios van a usar, cada uno en su lugar reservado de una manzana: la
                       herrería con su fragua y el potro de herrar, el horno de poya, la alhóndiga, la sinagoga y el
@@ -284,8 +288,10 @@ src/
                       taller, en los episodios y en la vista normal del visor (`__visor.viento(false)` lo apaga)
     modelos.ts        los modelos hechos en Blender (src/modelos/*.json): leerlos y meterlos en un Builder
     arboles.ts        los árboles a escala real, por especie (olmo, encina, chopo, almendro, olivo, pino piñonero,
-                      sauce) y estación: tronco, ramas y copa en racimos; la villa y la tierra los arman con esto (los
-                      de lejos, con menos racimos y de menos caras)
+                      sauce) y estación: tronco, ramas y copa en racimos (los de lejos, con menos racimos y de menos
+                      caras); y los de Blender (armarModelo, a la escala que se pida; modeloDe elige uno de la especie).
+                      En la villa, desde el 24-nov, todos los de cerca son de Blender (los de la maqueta, los de los
+                      corrales y las encinas a menos de 40 m de la cerca); los del motor quedan para la tierra de lejos
     gente.ts          los personajes de la biblia en sus años y los vecinos, en la maqueta
   visor/              el visor de la serie (entra por visor.html): la línea de tiempo y los episodios leídos de la biblia
     conversacion.ts   la conversación de muestra: la boca por letras, parpadeos, ademanes, los planos y el paisaje de lejos

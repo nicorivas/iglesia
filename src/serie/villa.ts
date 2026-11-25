@@ -17,7 +17,7 @@ import { DARKWIN, GOLD, TILE } from '../obra/paleta';
 import { vivo } from './vida';
 import { arbolVivo } from './viento';
 import { sepultura } from './cementerio';
-import { arbolEntero, armarCopa, armarModelo, armarTronco, plan } from './arboles';
+import { arbolEntero, armarCopa, armarModelo, armarTronco, modeloDe, plan } from './arboles';
 import { MODELOS } from './modelos';
 import { aLaCerca, construirBarrios } from './barrios';
 import { construirAtrio, construirMercado } from './mercado';
@@ -48,10 +48,16 @@ function casa(c: Casa) {
 // viento.ts). `s` es la escala de antes: el alto sale de ahí (un olmo de s = 2,2 mide 15 m), y la forma, de la especie;
 // modelo: si es uno hecho en Blender (modelos.ts), ése.
 const ALTO_POR_S = { olmo: 7, encina: 3.9, chopo: 8.5, almendro: 3.2 } as const;
+// Desde el 24-nov, todos son de Blender (Nico: «junta los árboles»): el modelo de la especie que toque por su lugar,
+// escalado al alto de antes y girado; los del motor quedan para las especies sin modelo y para la tierra de lejos.
 export function arbol(x: number, z: number, tipo: 'olmo' | 'encina' | 'chopo' | 'almendro', s = 1, t0 = -1e4, modelo?: string) {
-  const flex = tipo === 'encina' ? 0.6 : tipo === 'chopo' ? 1.3 : 1;
-  if (modelo) { vivo(arbolVivo((b) => armarModelo(b, modelo, tipo, 0, 0, 'verano', { t0 }, 0.6), x, 0, z, MODELOS[modelo].alto, flex)); return; }
-  const P = plan(tipo, ALTO_POR_S[tipo] * s, Math.round(x * 97 + z * 31));
+  const flex = tipo === 'encina' ? 0.6 : tipo === 'chopo' ? 1.3 : 1, semilla = Math.round(x * 97 + z * 31), nombre = modelo ?? modeloDe(tipo, semilla);
+  if (nombre) {
+    const escala = modelo ? 1 : ALTO_POR_S[tipo] * s / MODELOS[nombre].alto, giro = modelo ? 0.6 : (semilla % 628) / 100;
+    vivo(arbolVivo((b) => armarModelo(b, nombre, tipo, 0, 0, 'verano', { t0 }, giro, 0, 'todo', escala), x, 0, z, MODELOS[nombre].alto * escala, flex));
+    return;
+  }
+  const P = plan(tipo, ALTO_POR_S[tipo] * s, semilla);
   vivo(arbolVivo((b) => { armarTronco(b, P, 0, 0, { t0 }); armarCopa(b, P, new V3(0, 0, 0), 'verano', { t0 }); }, x, 0, z, P.alto, flex));
 }
 
@@ -248,6 +254,14 @@ export function construirTierra() {
     const borde = sm((L - Math.abs(x)) / 25) * sm((L - Math.abs(z)) / 25);
     return k * borde * (22 + 8 * Math.sin(x * 0.017 + z * 0.011 + 1) + 5 * Math.sin(x * 0.049 - z * 0.031) + 2 * Math.sin(x * 0.13 + z * 0.09));
   };
+  // un árbol de la tierra: una encina cerca de la cerca (a menos de 40 m), la de Blender, que se ve desde las puertas y en
+  // los planos de la villa; más lejos, y los chopos del arroyo, el del motor con los racimos de lejos (pesa la sexta parte:
+  // con los chopos de Blender, la villa tardaba el doble en armarse)
+  const arbolDeLaTierra = (sp: 'encina' | 'chopo', x: number, z: number, alto: number, semilla: number) => {
+    const nombre = sp === 'encina' && aLaCerca(x, z) > -40 ? modeloDe(sp, semilla) : undefined;
+    if (nombre) armarModelo(S, nombre, sp, x, z, 'verano', {}, (semilla % 628) / 100, 0, 'todo', alto / MODELOS[nombre].alto);
+    else arbolEntero(S, plan(sp, alto, semilla, true), x, z);
+  };
   // el arroyo, al este, de norte a sur, con chopos en las orillas
   const arroyo = (z: number) => 78 + 16 * Math.sin(z * 0.019) + 6 * Math.sin(z * 0.07);
   const ocupado = (x: number, z: number, m = 0) => alto(x, z) > 0.3 || Math.abs(x - arroyo(z)) < 7 + m;
@@ -294,7 +308,7 @@ export function construirTierra() {
     if (alto(xa, z) > 0.3) continue;
     for (const s of [-1, 1]) if (T() < 0.45) {                                // chopos de 18 a 24 m
       const x = xa + s * (4 + T() * 2);
-      arbolEntero(S, plan('chopo', 18 + T() * 6, Math.round(x * 11 + z * 5), true), x, z);
+      arbolDeLaTierra('chopo', x, z, 18 + T() * 6, Math.round(x * 11 + z * 5));
     }
   }
   // las eras, con sus almiares, y dos palomares
@@ -322,7 +336,7 @@ export function construirTierra() {
   // encinas a escala: de 7 a 10 m de alto (arboles.ts, de lejos: menos racimos)
   const encina = (x: number, z: number, s: number) => {
     if (ocupado(x, z, -3)) return;
-    arbolEntero(S, plan('encina', 7.8 * s, Math.round(x * 13 + z * 7), true), x, z);
+    arbolDeLaTierra('encina', x, z, 7.8 * s, Math.round(x * 13 + z * 7));
   };
   for (let k = 0; k < 150; k++) {
     const x = (T() * 2 - 1) * L, z = (T() * 2 - 1) * L;

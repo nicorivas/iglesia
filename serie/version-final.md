@@ -1275,6 +1275,18 @@ románica; menos negro alrededor; y por qué se quiebra la iglesia, también en 
   lugar y una toma para mirarlo, en `lugares.ts`; el recorrido por todos, en el visor, Video, «La villa, lugar por lugar».
   Para pagar el detalle, los árboles de lejos (las encinas de la sierra y del campo) ya no llevan los racimos de cerca, que
   se les ponían por error: la escena bajó de 3,9 a 2,9 millones de vértices con la villa entera más detallada.
+- Los árboles de Blender en la villa y la cerca nueva (Nico, 24-nov: «haz commit y junta los árboles. Mejora el muro»).
+  Las seis especies que faltaban (encina, chopo, almendro, olivo, pino piñonero y sauce) llegaron de la rama del hilo
+  «Árboles de Blender», y los árboles de cerca de la villa ahora son esos: los de la maqueta (escalados a su alto de
+  antes), los de los corrales y las encinas a menos de 40 m de la cerca; la tierra de lejos y los chopos del arroyo
+  siguen siendo los del motor, que pesan la sexta parte (con todos de Blender, la villa tardaba el doble en armarse).
+  La cerca, pieza a pieza (`pueblo/muralla.ts`): el lienzo en aparejo toledano, cajones de mampostería entre
+  verdugadas y machones de ladrillo ⟨de trabajo: lo común en la tierra de Toledo y Madrid⟩, con el alambor al pie, el
+  adarve, el antepecho y las almenas con su remate en pirámide y saeteras, y el pretil de adentro; los cubos con su
+  alambor, cordón, saeteras y corona de almenas; las puertas, torres con el paso abovedado de verdad (antes, una caja
+  con el hueco pintado), los arcos de dovelas, las hojas abiertas contra los costados, el matacán con el escudo afuera y
+  la hornacina con la Virgen adentro; dos postigos y una escalera al adarve junto a cada puerta. En el recorrido de la
+  villa, dos lugares más: la cerca por fuera y la puerta del sur desde el camino real.
 
 ### 10.3 Qué se aprovecha y qué se reescribe
 

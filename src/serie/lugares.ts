@@ -43,6 +43,8 @@ export const LUGARES = {
   tiendas: { nombre: 'Las tiendas de la calle real del oeste', toma: { mira: P(-104, 1.8, 0), ancho: 20, az: 18, el: 30, centro: [0.5, 0.56] } },
   calle: { nombre: 'Una calle', toma: { mira: P(-106, 1.8, -72), ancho: 18, az: 64, el: 34 } },
   corrales: { nombre: 'Los corrales de una manzana', toma: { mira: P(-72, 0.5, -56), ancho: 26, az: 50, el: 55 } },
+  muralla: { nombre: 'La cerca, por fuera', toma: { mira: P(-148, 4, -36), ancho: 30, az: 214, el: 20, centro: [0.5, 0.56] } },
+  caminoReal: { nombre: 'La puerta del sur, desde el camino real', toma: { mira: P(5, 4.5, 102), ancho: 22, az: 66, el: 16, centro: [0.5, 0.56] } },
   puertaNorte: puerta(2, 'La puerta del norte', 70),
   puertaSur: puerta(3, 'La puerta del sur', -100),
   puertaOeste: puerta(1, 'La puerta del oeste', 20),

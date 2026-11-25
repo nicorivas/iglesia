@@ -15,7 +15,8 @@ import { Pieza, beam } from '../../motor/geometria';
 import { Kind } from '../../motor/material';
 import { V3 } from '../../motor/util';
 import { S } from '../../obra/escena';
-import { arbolEntero, plan } from '../arboles';
+import { arbolEntero, armarModelo, modeloDe, plan } from '../arboles';
+import { MODELOS } from '../modelos';
 import { Marco } from './marco';
 import { almiar, arado, carro, cobertizo, cubas, estercolero, gallinero, haces, horno, huerto, lena, parra, pozo, tendedero, tinaja, trillo, colmenas } from './enseres';
 import { mata } from './calle';
@@ -57,8 +58,10 @@ export function corral(s: Solar, labor: Labor, R: Azar) {
   // lo que va, en orden de importancia: si no cabe, no va
   const pon = (pared: Pared, w: number, dep: number, hacer: (k: Marco) => void) => { const k = sitio(pared, w, dep); if (k) hacer(k); return !!k; };
   const arbol = () => pon('suelto', 2.4, 2.4, (k) => {
-    const p = k.P(0, 0, 0), sp = R() < 0.55 ? 'almendro' : 'olivo';
-    arbolEntero(S, plan(sp, 4.2 + R() * 1.8, Math.round(p.x * 7 + p.z * 13)), p.x, p.z, 'verano', o);
+    // de Blender (arboles.ts, modeloDe), al alto que toque; si la especie no tuviera modelo, el del motor
+    const p = k.P(0, 0, 0), sp = R() < 0.55 ? 'almendro' : 'olivo', alto = 4.2 + R() * 1.8, semilla = Math.round(p.x * 7 + p.z * 13), nombre = modeloDe(sp, semilla);
+    if (nombre) armarModelo(S, nombre, sp, p.x, p.z, 'verano', o, (semilla % 628) / 100, 0, 'todo', alto / MODELOS[nombre].alto);
+    else arbolEntero(S, plan(sp, alto, semilla), p.x, p.z, 'verano', o);
   });
   switch (labor) {
     case 'labrador': {
