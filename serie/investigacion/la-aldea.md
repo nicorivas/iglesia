@@ -290,6 +290,22 @@ de Madrid de 1444-1446 [punal1994] y, para las aves, el Calendario de Córdoba (
   Beleña de Sorbe, a unos 30 km de Uceda (criterio), protege la portada con «un atrio porticado, también románico» [N]
   [herrera1974, p. 31] ✓. Para Valdeara, un pórtico al sur sería plausible; un atrio abierto con tapia, también
   (criterio). Cómo era el de Torrelaguna: no se sabe (la iglesia vieja no se conserva).
+- **¿Pasto o tierra?** (Nico, 24-nov). Un cementerio en uso, que se cruza para entrar a misa y se cava a menudo, sería
+  sobre todo tierra pisada, con los montículos de las sepulturas, y hierba en los bordes y junto a los muros; en julio,
+  en Castilla, agostada. Es criterio: no busqué documento. Así queda en la maqueta (src/serie/mercado.ts).
+
+### Cuántas casas
+
+- **Torrelaguna, a fines del XV:** «totalmente amurallada», con unas **500 casas y unos 2.500 habitantes**; los judíos,
+  unos 37 vecinos, un 10% (estimación indirecta, no un censo) [T] [ucm-torrelaguna] ⟨leído en el resumen del buscador:
+  falta leer el artículo y anotar autor, título y página⟩.
+- En la maqueta había unas 25 casas: muy pocas. Desde el 24-nov, en los episodios, la cerca con sus puertas y unas 330
+  casas más en manzanas (src/serie/barrios.ts), unas 355 en 1437: la villa crece el resto del siglo. El trazado es de
+  trabajo.
+- Desde el 24-nov, cada casa tiene su corral detrás, entre tapias, y en la villa están los edificios que la serie va a
+  usar (src/serie/oficios.ts): la herrería, el horno de poya, la alhóndiga (la de la calle de la Estrella, de los siglos
+  XIV y XV, §3), el mesón del camino real y la sinagoga de la aljama, en el suroeste. Dónde estaban de verdad la judería,
+  el horno y el mesón de Torrelaguna: ⟨por verificar⟩.
 
 ### La misa, las procesiones y el cura
 
@@ -544,6 +560,7 @@ Duración total: 46 s. Se puede alargar a 55 con una viñeta de reserva.
 | delval2008 | Del Val Valdivieso, María Isabel, «Los espacios del trabajo femenino en la Castilla del siglo XV», *Studia Historica. Historia Medieval* 26, 2008, 63-90 | partes citadas | https://revistas.usal.es/uno/index.php/Studia_H_Historia_Medieval/article/download/1233/1309 |
 | delval2025 | Del Val Valdivieso, María Isabel, «Los Trastámara y el agua», *Estudios de Frontera* 13, hacia 2025, pp. 15 y ss. | partes citadas | https://medievalistas.es/wp-content/uploads/2025/07/02-IsabelDelVal.pdf |
 | gonzalez1990 | González Rodríguez, Alberto, «Plazas, iglesias y casas del concejo. Características e influencia en la configuración de las poblaciones», *Norba-Arte* 10, 1990, pp. 99 y ss. (Baja Extremadura) | partes citadas | https://dehesa.unex.es/bitstream/10662/8836/1/0213-2214_10_99.pdf |
+| ucm-torrelaguna | Artículo sobre los judíos de Torrelaguna en *En la España Medieval* (UCM) ⟨autor y título por anotar⟩ | resumen del buscador | https://revistas.ucm.es/index.php/ELEM/article/download/ELEM8282120233A/25329/26490 |
 | gonzalezarce2014 | González Arce, José Damián, «La evolución del almojarifazgo de Córdoba entre los siglos XIII-XV», *En la España Medieval* 37, 2014, 165-204 | partes citadas | https://revistas.ucm.es/index.php/ELEM/article/download/44454/41990/69028 |
 | herrera1974 | Herrera Casado, Antonio, «El calendario románico de Beleña de Sorbe (Guadalajara)», *Traza y Baza* 5, Universidad de Barcelona, 1974, 31-41 | entero | https://revistes.ub.edu/index.php/trazaybaza/article/view/27832/28700 |
 | izquierdo_precios | Izquierdo Benito, Ricardo, *Precios y salarios en Toledo durante el siglo XV (1400-1475)*, Fundación Juan March, Serie Universitaria 178, 1982 (resumen del autor; ya en *toledo*) | partes citadas | https://digital.march.es/fedora/objects/fjm-pub:234/datastreams/OBJ/content |

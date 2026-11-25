@@ -11,10 +11,18 @@ cómo comprobar cambios.
   (Nico, 23-nov: «No seas tan estricto en pedir documentación de todo. Las campanas pueden balancearse… Queremos
   transportar a la gente a un pequeño mundo pasado y sus tiempos»): no quitar ni frenar algo porque falta un documento.
   **Todo a escala real** (Nico, 23-nov): la gente, los árboles, los animales, los campos y los caminos (biblia, regla 4).
-  **Blender** está instalado (23-nov, `/Applications/Blender.app`) para modelos que el código hace mal (árboles, animales):
+  **Lo simple y medio rígido es parte de la idea** (Nico, 23-nov): los personajes no van a Blender; siguen de piezas
+  rígidas, hechos por código. **Y rápido** («necesitamos hacer muchos capítulos»): todo lo que se construya para un
+  episodio tiene que poder reusarse en el siguiente (personajes por nombre y año, acciones, viñetas, insertos).
+  **Blender** está instalado (23-nov, `/Applications/Blender.app`) para modelos que el código hace mal (árboles):
   `npm run modelos`, guiones en `scripts/blender/`; cómo entran al motor, en el README.
-  **En modo explicativo** (los insertos del taller en un episodio), la cámara mira de frente y un poco desde arriba
-  (unos 24°), con el lente casi paralelo (Nico, 23-nov; antes había pedido isométrica a 45° o de frente recta).
+  **El pueblo es el escenario de toda la serie** (Nico, 24-nov: «recuerda utilizar modularidad… que todo tenga un nivel
+  de detalle similar, y así lo usemos como escenario constante»): lo de la villa se arma con las piezas de
+  `src/serie/pueblo/`, igual en la plaza que en la última calle, y lo nuevo entra ahí como pieza; los lugares de los
+  episodios, en `src/serie/lugares.ts`.
+  **En modo explicativo** (los insertos del taller en un episodio), la cámara mira desde arriba en diagonal, isométrica
+  (unos 35° de alto, a 45° del muro), con el lente casi paralelo (Nico, 24-nov: «de frente no deja ver cómo se mueve la
+  tierra realmente»; el 23-nov había pedido de frente a 24°). Un corte de lado (asiento.ts) sigue siendo de lado.
 - **Estilo de Nico para esta pieza:** colores planos, nada borroso ni sucio; el detalle sale de la
   luz, la sombra y la geometría; un contorno del color de cada cosa, no negro; algo de dibujo
   animado. Le gusta ver el proceso de la obra, no solo el resultado (por eso los detalles).

@@ -5,127 +5,41 @@
 //
 // Lo que se ve aquí no está contrastado pieza a pieza: la plaza con soportales, el rollo y el mercado son lo común de
 // una villa castellana del XV ⟨por verificar en Torrelaguna⟩ (el mercado de los lunes sí, biblia: Diego Ruiz).
+//
+// Las casas, lo de sus puertas, sus corrales y las calles son las piezas del pueblo entero (src/serie/pueblo/): aquí
+// solo se dice dónde va cada cosa, como en barrios.ts para el resto de la villa.
 import * as THREE from 'three';
 import { BOXN, Mx, MxE, Pieza, beam, box } from '../motor/geometria';
 import { Kind } from '../motor/material';
-import { V3, rngOf } from '../motor/util';
+import { V3, azar, rngOf } from '../motor/util';
 import { S } from '../obra/escena';
-import { DARKWIN, GOLD, TILE, TILE_D, TIMBER, WOOD, WOOD2 } from '../obra/paleta';
-import { arista, faldon } from './adorno';
-import { humo, vivo } from './vida';
+import { DARKWIN, GOLD, TILE } from '../obra/paleta';
+import { vivo } from './vida';
 import { arbolVivo } from './viento';
 import { sepultura } from './cementerio';
 import { arbolEntero, armarCopa, armarModelo, armarTronco, plan } from './arboles';
 import { MODELOS } from './modelos';
+import { aLaCerca, construirBarrios } from './barrios';
+import { construirAtrio, construirMercado } from './mercado';
+import { casa as armarCasa, type Casa, type Frente } from './pueblo/casa';
+import { aLaPuerta, carro, choza } from './pueblo/enseres';
+import { Marco } from './pueblo/marco';
+import { LABORES, Tapias, corral } from './pueblo/corral';
 
 let R = rngOf(1390);                    // let: las casas de la aldea se arman con otro azar (al final de construirVilla)
 const RA = rngOf(1194);
 const ICO = new THREE.IcosahedronGeometry(1, 0);
-const MUROS = [0xf4ead6, 0xefe0c4, 0xf2e6d0, 0xe9d6b4, 0xf6efe0, 0xe8cfa8];      // cal, cal vieja y adobe revocado
-const POSTIGOS = [0x5d87ad, 0x6b9a57, 0xb2594a, 0x8a6a9c, 0x7d4f2d];
-const ZOCALO = 0xc9b99a, LOSA = 0xd6c6a4, SUELO_PLAZA = 0xd9c39a, GRASS_LEJOS = 0x9ec46a;
-const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
+const SUELO_PLAZA = 0xd9c39a, GRASS_LEJOS = 0x9ec46a;
 
-// ---------- una casa ----------
-// El frente mira hacia ang (0: +z; π/2: +x). x, z es el medio del frente. w de frente, d de fondo.
-// vuela: cuánto sale el tejado por cada costado [-u, +u]; entre dos casas de una fila, nada, para que los tejados no se pisen
-// t1: el año en que se derriba (las casas bajas de la aldea, cuando en su lugar se levanta una de la villa); id y nombre:
-// los del elemento, si no es una casa de la villa
-export interface Casa { x: number; z: number; ang: number; w: number; d: number; pisos: 1 | 2; soportal?: boolean; entramado?: boolean; balcon?: boolean; escudo?: boolean; t0: number; t1?: number; vuela?: [number, number]; id?: string; nombre?: string }
+// ---------- una casa de la maqueta ----------
+// La casa es la del pueblo entero (pueblo/casa.ts); aquí cada una es además un elemento con nombre, para mirarla sola
+// en el taller. FRENTES guarda lo que queda de cada una para los enseres de la puerta (enseres()).
 let nCasa = 0;
-const FRENTES: { c: Casa; f: THREE.Vector3; l: THREE.Vector3; vf: number; vt: number }[] = [];   // para los enseres de la puerta (enseres())
-export function casa(c: Casa) {
+const FRENTES: Frente[] = [];
+function casa(c: Casa) {
   const id = c.id ?? 'villa/casa-' + (++nCasa);
   const antes = S.elemento(id, c.nombre ?? (c.escudo ? 'La casa del concejo' : `Casa ${nCasa}`));
-  const f = new V3(Math.sin(c.ang), 0, Math.cos(c.ang)), l = new V3(Math.cos(c.ang), 0, -Math.sin(c.ang));
-  const P = (u: number, y: number, v: number) => new V3(c.x + l.x * u + f.x * v, y, c.z + l.z * u + f.z * v);
-  const caja = (u0: number, u1: number, y0: number, y1: number, v0: number, v1: number, o: Pieza) => {
-    const m = P((u0 + u1) / 2, (y0 + y1) / 2, (v0 + v1) / 2);
-    S.add(BOXN, Mx(m.x, m.y, m.z, u1 - u0, y1 - y0, v1 - v0, c.ang), { t0: c.t0, ...o });
-  };
-  const H1 = (c.pisos === 2 ? 3.0 : 3.1) + R() * 0.45, h = c.pisos === 2 ? H1 + 2.45 + R() * 0.5 : H1, hw = c.w / 2;
-  const muro = pick(MUROS), postigo = pick(POSTIGOS), madera: Pieza = { color: TIMBER, kind: Kind.Madera };
-  const vf = c.soportal ? -2.3 : 0;                              // frente del piso bajo
-  const vt = c.pisos === 2 && !c.soportal ? 0.3 : 0;            // el piso alto vuela un poco sobre la calle
-  caja(-hw, hw, 0, 0.6, -c.d, vf, { color: ZOCALO, kind: Kind.Silleria });
-  caja(-hw + 0.02, hw - 0.02, 0.6, H1, -c.d + 0.02, vf - 0.02, { color: muro, jitter: 0.03 });
-  if (c.pisos === 2) {
-    caja(-hw, hw, H1, h, -c.d, vt, { color: muro, jitter: 0.03 });
-    beam(S, P(-hw, H1 + 0.08, vt + 0.04), P(hw, H1 + 0.08, vt + 0.04), 0.14, 0.2, { ...madera, t0: c.t0, side: f });    // la viga del forjado
-  }
-  if (c.soportal) {                                              // soportal: pies derechos sobre basas, zapatas y carrera
-    caja(-hw, hw, 0, 0.06, vf, 0, { color: LOSA, kind: Kind.Losas });
-    const n = Math.max(2, Math.round(c.w / 2.6));
-    for (let i = 0; i <= n; i++) {
-      const u = -hw + 0.18 + (c.w - 0.36) * i / n;
-      caja(u - 0.2, u + 0.2, 0, 0.45, -0.35, 0.05, { color: ZOCALO });
-      caja(u - 0.11, u + 0.11, 0.45, H1 - 0.32, -0.26, -0.04, { ...madera, jitter: 0.04 });
-      caja(u - 0.5, u + 0.5, H1 - 0.32, H1 - 0.12, -0.27, -0.03, { ...madera, jitter: 0.04 });
-    }
-    beam(S, P(-hw, H1 - 0.05, -0.15), P(hw, H1 - 0.05, -0.15), 0.24, 0.18, { ...madera, t0: c.t0, side: f });
-  }
-  // puerta y ventanas del piso bajo
-  const puerta = (u: number) => {
-    caja(u - 0.72, u + 0.72, 0.6, 2.75, vf, vf + 0.08, { color: ZOCALO });
-    caja(u - 0.55, u + 0.55, 0.6, 2.55, vf, vf + 0.12, { color: 0x6e4630, kind: Kind.Madera });
-  };
-  const ventana = (u: number, y: number, ww = 0.62, hh = 0.8) => {
-    caja(u - ww / 2, u + ww / 2, y - hh / 2, y + hh / 2, vt, vt + 0.05, { color: DARKWIN });
-    for (const s of [-1, 1]) caja(u + s * (ww / 2 + 0.02), u + s * (ww / 2 + ww / 2), y - hh / 2, y + hh / 2, vt, vt + 0.1, { color: postigo, jitter: 0.04 });
-    caja(u - ww / 2 - 0.12, u + ww / 2 + 0.12, y - hh / 2 - 0.12, y - hh / 2, vt, vt + 0.16, { color: ZOCALO });
-  };
-  const nv = Math.max(1, Math.round(c.w / 2.4)), du = Math.floor(R() * nv);
-  for (let i = 0; i < nv; i++) {
-    const u = -hw + c.w * (i + 0.5) / nv;
-    if (i === du) puerta(u);
-    else if (c.soportal) caja(u - 0.35, u + 0.35, 1.3, 2.2, vf, vf + 0.05, { color: DARKWIN });
-    else caja(u - 0.32, u + 0.32, 1.4, 2.2, vf, vf + 0.05, { color: DARKWIN });
-    if (c.pisos === 2) {
-      if (c.balcon && i % 2 === 0) {                            // puerta balconera con su balcón de madera
-        caja(u - 0.45, u + 0.45, H1 + 0.25, H1 + 2.25, vt, vt + 0.05, { color: DARKWIN });
-        for (const s of [-1, 1]) caja(u + s * 0.47, u + s * 0.92, H1 + 0.25, H1 + 2.25, vt, vt + 0.1, { color: postigo, jitter: 0.04 });
-        caja(u - 1.05, u + 1.05, H1 + 0.12, H1 + 0.24, vt, vt + 0.75, { ...madera });
-        for (let k = 0; k <= 6; k++) caja(u - 1.0 + 2.0 * k / 6 - 0.03, u - 1.0 + 2.0 * k / 6 + 0.03, H1 + 0.24, H1 + 1.15, vt + 0.62, vt + 0.7, { ...madera });
-        caja(u - 1.05, u + 1.05, H1 + 1.12, H1 + 1.22, vt + 0.6, vt + 0.74, { ...madera });
-      } else ventana(u, H1 + 1.35);
-    }
-  }
-  // la fachada de atrás: un ventanuco por piso y, en algunas, la puerta del corral
-  for (let i = 0; i < Math.max(1, Math.round(c.w / 3.2)); i++) {
-    const u = -hw + c.w * (i + 0.5) / Math.max(1, Math.round(c.w / 3.2)) + (R() - 0.5) * 0.6, vb0 = -c.d;
-    const hueco = (y0: number, y1: number, ww: number, col: number) => caja(u - ww / 2, u + ww / 2, y0, y1, vb0 - 0.05, vb0, { color: col });
-    if (i === 0 && R() < 0.6) { caja(u - 0.62, u + 0.62, 0.6, 2.6, vb0 - 0.06, vb0, { color: ZOCALO }); hueco(0.6, 2.45, 0.95, 0x6e4630); }
-    else hueco(1.5, 2.1, 0.45, DARKWIN);
-    if (c.pisos === 2) hueco(H1 + 1.0, H1 + 1.6, 0.5, DARKWIN);
-  }
-  if (c.entramado && c.pisos === 2) {                            // entramado de madera en el piso alto
-    const n = Math.max(2, Math.round(c.w / 1.3));
-    // todo bajo la línea del tejado (h - 8 cm): lo que entra en las canales asoma a trozos
-    for (let i = 0; i <= n; i++) { const u = -hw + 0.06 + (c.w - 0.12) * i / n; caja(u - 0.07, u + 0.07, H1 + 0.18, h - 0.08, vt, vt + 0.06, madera); }
-    caja(-hw, hw, h - 0.22, h - 0.08, vt, vt + 0.07, madera);
-    for (const s of [-1, 1]) beam(S, P(s * (hw - 0.1), H1 + 0.2, vt + 0.04), P(s * (hw - c.w / n + 0.1), h - 0.15, vt + 0.04), 0.06, 0.1, { ...madera, t0: c.t0, side: f });
-  }
-  if (c.escudo) {                                                 // las armas de la villa sobre el portal del concejo
-    const p = P(0, H1 + 1.5, vt + 0.06);
-    S.add(BOXN, Mx(p.x, p.y, p.z, 0.8, 0.95, 0.12, c.ang), { color: 0xb33a2c, t0: c.t0 });
-    S.add(BOXN, Mx(p.x + f.x * 0.06, p.y + 0.05, p.z + f.z * 0.06, 0.45, 0.55, 0.06, c.ang), { color: GOLD, t0: c.t0 });
-  }
-  // el tejado: dos faldones de teja con alero, los hastiales y la cumbrera
-  const tg = 0.5, vo = vt + 0.5, vb = -c.d - 0.5, vr = (vo + vb) / 2, rise = (vo - vr) * tg, ye = h - 0.5 * tg;
-  const [va, vd] = c.vuela ?? [0.3, 0.3], ua = -hw - va, ud = hw + vd;
-  const teja: Pieza = { color: R() < 0.5 ? TILE : 0xc4603e, t0: c.t0 + 0.2 };
-  faldon(P(ua, ye, vo), P(ud, ye, vo), P(ua, ye + rise, vr), () => Math.hypot(vo - vr, rise), () => c.t0 + 0.2, teja, 1);
-  faldon(P(ud, ye, vb), P(ua, ye, vb), P(ud, ye + rise, vr), () => Math.hypot(vo - vr, rise), () => c.t0 + 0.2, teja, 1);
-  arista(P(ua - 0.02, ye + rise, vr), P(ud + 0.02, ye + rise, vr), c.t0 + 0.2, { color: TILE_D }, 0.3);
-  for (const s of [-1, 1]) S.tri(P(s * hw, h, vt), P(s * hw, h, -c.d), P(s * hw, ye + rise, vr), { color: muro, t0: c.t0 });
-  if (R() < 0.7) {                                                // la chimenea, en el faldón de atrás
-    const u = (R() - 0.5) * c.w * 0.6, v = vr - 1.2, p = P(u, 0, v), y0 = ye + (v - vb) * tg - 0.3, y1 = ye + rise + 0.9;
-    box(S, p.x - 0.3, y0, p.z - 0.3, p.x + 0.3, y1, p.z + 0.3, { color: muro, t0: c.t0 });
-    box(S, p.x - 0.38, y1, p.z - 0.38, p.x + 0.38, y1 + 0.14, p.z + 0.38, { color: 0x8f8270, t0: c.t0 });
-    humo(new V3(p.x, y1 + 0.2, p.z), c.t0, c.t1 ?? 1e4);         // el humo del hogar, en los episodios (vida.ts)
-  }
-  if (c.t1 !== undefined) for (let i = 1; i < S.T.length; i += 2) S.T[i] = Math.min(S.T[i], c.t1);   // el elemento es solo esta casa
-  FRENTES.push({ c, f, l, vf, vt });
+  FRENTES.push(armarCasa(c, R));
   S.elemento(antes);
 }
 
@@ -160,19 +74,6 @@ function fuente(x: number, z: number, t0: number) {
   S.add(ICO, Mx(x, 2.45, z, 0.22, 0.22, 0.22), { ...o, kind: Kind.Liso });
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) beam(S, new V3(x + a * 0.3, 1.5, z + b * 0.3), new V3(x + a * 0.62, 1.42, z + b * 0.62), 0.07, 0.07, { color: 0x8f8270, t0 });   // caños
 }
-// un puesto del mercado: cuatro palos, un toldo de color y lo que se vende sobre la tabla
-function puesto(x: number, z: number, ang: number, toldo: number, t0: number) {
-  const c = Math.cos(ang), s = Math.sin(ang), P = (u: number, y: number, v: number) => new V3(x + c * u + s * v, y, z - s * u + c * v);
-  const m: Pieza = { color: WOOD, kind: Kind.Madera, t0 };
-  for (const [u, v] of [[-1.3, -0.8], [1.3, -0.8], [-1.3, 0.8], [1.3, 0.8]]) beam(S, P(u, 0, v), P(u, v < 0 ? 2.5 : 2.1, v), 0.1, 0.1, m);
-  S.quad(P(-1.5, 2.5, -1.0), P(1.5, 2.5, -1.0), P(1.5, 2.05, 1.15), P(-1.5, 2.05, 1.15), { color: toldo, t0 });
-  S.add(BOXN, Mx(...P(0, 0.85, 0.2).toArray(), 2.5, 0.08, 1.1, ang), m);
-  for (const [u, col] of [[-0.8, 0xe6a94a], [0, 0x8fb35a], [0.8, 0xc65a4a]] as const) {
-    S.add(BOXN, Mx(...P(u, 0.97, 0.2).toArray(), 0.6, 0.16, 0.5, ang), { color: WOOD2, kind: Kind.Madera, t0 });
-    for (let k = 0; k < 4; k++) S.add(ICO, Mx(...P(u - 0.15 + 0.3 * (k % 2), 1.1, 0.08 + 0.24 * (k >> 1)).toArray(), 0.1, 0.1, 0.1), { color: col, jitter: 0.08, t0 });
-  }
-}
-
 // ---------- el cementerio del atrio ----------
 function tumbas(x0: number, x1: number, z0: number, z1: number, t0: number, t1: number) {
   // (las mismas llamadas al azar de la villa que antes, para que lo que viene después salga igual; el detalle de cada
@@ -250,9 +151,10 @@ export function construirVilla(trazaAtrio: number) {
   S.elemento('villa/plaza', 'La plaza: el rollo, la fuente y el mercado');
   rollo(-29, 6, 1392);
   fuente(-24, -13, 1330);
-  for (const [x, z, a, c] of [[-35, 10, 0.1, 0xe8b74a], [-31.5, 13.5, -0.2, 0xc65a4a], [-36.5, 15.5, 0.25, 0x6c8fc4], [-27.5, 15.8, 0, 0x8fb35a]] as const) puesto(x, z, a, c, 1420);
+  construirMercado(1420);                                            // el mercado y el suelo de la plaza (mercado.ts)
   // ---------- el atrio: el pretil, el olmo del concejo, el crucero y el cementerio ----------
   S.elemento('villa/atrio', 'El atrio: el pretil, el olmo, el crucero y el cementerio');
+  construirAtrio(trazaAtrio);                                        // la tierra pisada del atrio viejo (mercado.ts)
   tapia([[-14, -16.5], [-14, -24], [22, -24], [22, -16.5]], 1.0, 1210);
   arbol(-11, 18.6, 'olmo', 2.2, 1250, 'olmo-2');                     // el de Blender (la prueba del 23-nov): 16 m de alto
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; S.add(BOXN, Mx(-11 + 1.4 * Math.cos(a), 0.22, 18.6 + 1.4 * Math.sin(a), 0.9, 0.44, 0.45, -a + Math.PI / 2), { color: 0xd2bd94, t0: 1260 }); }
@@ -270,9 +172,10 @@ export function construirVilla(trazaAtrio: number) {
   surcos(30, 39.5, 10, 17, 0x9a6b45, 0x86593a, 1.0, 1180, 0.04);           // barbecho arado
   surcos(-8, 10, 29, 35.5, 0x8c5e3c, 0x7fb153, 0.7, 1240, 0.08);          // huerta
   tapia([[-8.5, 28.8], [-8.5, 35.8], [10.5, 35.8], [10.5, 28.8]], 0.9, 1240);
+  corralesDeLaMaqueta();
   // ---------- matas, flores y piedras en lo que queda de pasto ----------
   S.elemento('villa/pasto', 'Las matas, las flores y las piedras');
-  const OCUPADO = [[-50, -24, -16, 22.5], [-16.5, -17, 27.5, 16], [-14.5, -24.5, 22.5, -16], [-41.5, -33, -17.5, -23.5], [-50, -20, -41, 20],
+  const OCUPADO = [[-41.5, -36, -17.5, -32], [-41, 29.5, -17.5, 36], [-10.5, -36, 18.5, -32.5], [-50, -24, -16, 22.5], [-16.5, -17, 27.5, 16], [-14.5, -24.5, 22.5, -16], [-41.5, -33, -17.5, -23.5], [-50, -20, -41, 20],
     [-41, 21.5, -17.5, 30.5], [-12.5, 22, 24.5, 34], [-10.5, -34, 18.5, -23.5], [29.5, -34.5, 40, 17.5], [-9, 28.3, 11, 36.3], [26.5, 17.5, 40, 22.5]];
   const MATA = new THREE.ConeGeometry(0.1, 0.5, 3).toNonIndexed(), PIEDRA = new THREE.DodecahedronGeometry(0.24, 0);
   const FLOR = [0xfbf6ea, 0xf5cd4f, 0xee93ad, 0xb9a3ec];
@@ -292,36 +195,36 @@ export function construirVilla(trazaAtrio: number) {
   enseres();
 }
 
+// ---------- los corrales de detrás de las casas de la maqueta ----------
+// Los de toda la villa (pueblo/corral.ts), entre la pared de atrás y el borde de la maqueta, en las tres filas que tienen
+// sitio atrás: la del norte y la del sur de la plaza, y la del norte del cementerio. Con su propio azar, y el de los
+// colores guardado: lo demás sale igual.
+function corralesDeLaMaqueta() {
+  const antes = S.elemento('villa/corrales', 'Los corrales de detrás de las casas'), az = azar.guardar();
+  const Q = rngOf(1438), T = new Tapias({ t0: 1300 });
+  const filas: [(c: Casa) => boolean, number][] = [[(c) => c.z === -24 && c.ang === 0, -35.6], [(c) => c.z === 22 && c.ang === Math.PI, 35.6], [(c) => c.z === -26 && c.ang === 0, -35.6]];
+  for (const [es, borde] of filas) {
+    for (const fr of FRENTES.filter((f) => f.c.t1 === undefined && es(f.c))) {
+      const c = fr.c, haciaAfuera = borde > c.z ? 1 : -1, atras = c.z + haciaAfuera * c.d, fondo = Math.abs(borde - atras);
+      if (fondo < 1.6) continue;
+      corral({ m: new Marco(c.x, atras, haciaAfuera > 0 ? 0 : Math.PI), ancho: c.w, fondo, t0: c.t0, suelo: true }, LABORES[Math.floor(Q() * LABORES.length)], Q);
+      for (const s of [-1, 1]) T.tramo(c.x + s * c.w / 2, atras, c.x + s * c.w / 2, borde);
+      T.tramo(c.x - c.w / 2, borde, c.x + c.w / 2, borde);
+    }
+  }
+  T.levantar();
+  azar.devolver(az); S.elemento(antes);
+}
+
 // ---------- los enseres de las puertas y los carros (Nico, 23-nov: «agrega un poco más de detalle a todo») ----------
-// A la puerta de algunas casas, un poyo de piedra, un montón de leña o una tinaja; y algunos carros. Con su propio azar.
-const TINAJA = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.18, 0), new THREE.Vector2(0.32, 0.25), new THREE.Vector2(0.36, 0.5), new THREE.Vector2(0.28, 0.78), new THREE.Vector2(0.17, 0.86), new THREE.Vector2(0.19, 0.92), new THREE.Vector2(0, 0.92)], 9);
-const TRONCO = new THREE.CylinderGeometry(0.11, 0.11, 1, 6).toNonIndexed();
+// A la puerta de algunas casas, un poyo de piedra, un montón de leña o una tinaja (pueblo/enseres.ts); y algunos carros.
+// Con su propio azar.
 function enseres() {
   crucero(3.5, -20.3, 1215);                                       // la cruz del cementerio, en medio de las sepulturas
   const E = rngOf(1437);
-  for (const { c, f, l, vf, vt } of FRENTES) {
-    const t0 = c.t0 + 0.3, t1 = c.t1 ?? 1e4, o = (extra: Pieza): Pieza => ({ t0, t1, ...extra });
-    const lado = (E() < 0.5 ? -1 : 1) * (c.w / 2 - 0.9), base = new V3(c.x, 0, c.z).addScaledVector(l, lado).addScaledVector(f, (c.soportal ? vf : vt) + 0.35);
-    const r = E();
-    if (r < 0.35) box(S, base.x - 0.6 * Math.abs(l.x) - 0.2 * Math.abs(f.x), 0, base.z - 0.6 * Math.abs(l.z) - 0.2 * Math.abs(f.z), base.x + 0.6 * Math.abs(l.x) + 0.2 * Math.abs(f.x), 0.42, base.z + 0.6 * Math.abs(l.z) + 0.2 * Math.abs(f.z), o({ color: 0xcdbb97, kind: Kind.Silleria }));
-    else if (r < 0.6) {                                            // la leña, apilada contra la pared
-      for (let k = 0; k < 7; k++) {
-        const fila = k < 3 ? 0 : k < 5 ? 1 : 2, i = k < 3 ? k : k < 5 ? k - 3 : 0, y = 0.11 + fila * 0.19, u = (i - (fila === 0 ? 1 : fila === 1 ? 0.5 : 0)) * 0.22;
-        const p = base.clone().addScaledVector(f, -0.1 + u);
-        S.add(TRONCO, new THREE.Matrix4().makeTranslation(p.x, y, p.z).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(l.x, l.z))).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), o({ color: E() < 0.5 ? 0x8a6040 : 0x9a7050, kind: Kind.Madera }));
-      }
-    } else if (r < 0.8) S.add(TINAJA, Mx(base.x, 0, base.z, 1, 1, 1), o({ color: 0xb8704a, jitter: 0.05 }));
-  }
+  for (const fr of FRENTES) aLaPuerta(fr, E);
   // los carros: dos ruedas, la caja y las varas
-  for (const [x, z, ang, t0] of [[-22, 19.5, 0.3, 1300], [-44, -10, 1.6, 1350], [24, 21, -0.1, 1200], [-30.5, 9, 2.2, 1420]] as const) {
-    const ca = Math.cos(ang), sa = Math.sin(ang), P = (u: number, y: number, v: number) => new V3(x + ca * u + sa * v, y, z - sa * u + ca * v);
-    const o: Pieza = { color: WOOD, kind: Kind.Madera, t0, jitter: 0.05 };
-    for (const v of [-0.75, 0.75]) S.add(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 10), new THREE.Matrix4().makeTranslation(P(0, 0.55, v).x, 0.55, P(0, 0.55, v).z).multiply(new THREE.Matrix4().makeRotationY(ang)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)), { ...o, color: WOOD2 });
-    const m = P(0, 0.78, 0);
-    S.add(BOXN, Mx(m.x, 0.78, m.z, 1.9, 0.16, 1.3, ang), o);
-    for (const v of [-0.62, 0.62]) S.add(BOXN, Mx(P(0, 1, v).x, 1.0, P(0, 1, v).z, 1.9, 0.32, 0.06, ang), o);
-    for (const v of [-0.35, 0.35]) beam(S, P(0.9, 0.78, v), P(2.6, 0.2, v), 0.08, 0.08, { ...o, color: WOOD2 });
-  }
+  for (const [x, z, ang, t0] of [[-22, 19.5, 0.3, 1300], [-44, -10, 1.6, 1350], [24, 21, -0.1, 1200], [-30.5, 9, 2.2, 1420]] as const) carro(new Marco(x, z, ang), { t0 });
 }
 
 // ---------- la tierra de alrededor ----------
@@ -332,7 +235,9 @@ function enseres() {
 export function construirTierra() {
   const T = rngOf(330), L = 330;
   box(S, -L, -0.6, -L, L, -0.012, L, { color: GRASS_LEJOS, kind: Kind.Pasto });
-  const dentro = (x0: number, z0: number, x1: number, z1: number) => x1 > -52 && x0 < 42 && z1 > -38 && z0 < 38;
+  // dentro de la villa (la maqueta, o dentro de la cerca de barrios.ts, con unos metros de ronda afuera)
+  const dentro = (x0: number, z0: number, x1: number, z1: number) => (x1 > -52 && x0 < 42 && z1 > -38 && z0 < 38) ||
+    [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]].some(([x, z]) => aLaCerca(x, z) > -6);
   // la sierra al norte y al oeste (la villa está «al pie de la sierra»), que sube desde los 100 m; cerca, todo llano
   const sm = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   const alto = (x: number, z: number) => {
@@ -354,7 +259,12 @@ export function construirTierra() {
     const r = T(), c = CAMPOS[Math.floor(T() * CAMPOS.length)], tapia = T() < 0.3;
     if (r < 0.12 || ocupado(x0, z0) || ocupado(x1, z1) || ocupado(x0, z1) || ocupado(x1, z0)) continue;   // prado, sierra o arroyo
     box(S, x0, -0.012, z0, x1, 0.02, z1, { color: c, jitter: 0.04 });
-    if (c === 0xc8a473) for (let zz = z0 + 1; zz < z1 - 0.5; zz += 2) box(S, x0 + 0.5, 0.02, zz - 0.3, x1 - 0.5, 0.55, zz + 0.3, { color: 0x6f9a3c, jitter: 0.04 });   // las hileras de la viña, a 2 m
+    if (c === 0xc8a473) {
+      for (let zz = z0 + 1; zz < z1 - 0.5; zz += 2) box(S, x0 + 0.5, 0.02, zz - 0.3, x1 - 0.5, 0.55, zz + 0.3, { color: 0x6f9a3c, jitter: 0.04 });   // las hileras de la viña, a 2 m
+      // y en algunas, la choza del viñadero, que la guarda en julio y agosto (la-aldea.md §1); con su propio azar
+      const CH = rngOf(Math.round(x0 * 7 + z0 * 13));
+      if (!tapia && CH() < 0.6) choza(new Marco(x0 + 4 + CH() * (x1 - x0 - 8), z1 + 1.6, 0), {});
+    }
     else if (c !== 0x9a6b45 && c !== 0x8c5e3c) for (let zz = z0 + 0.55; zz < z1 - 0.3; zz += 1.1) box(S, x0 + 0.3, 0.02, zz - 0.05, x1 - 0.3, 0.05, zz + 0.05, { color: new THREE.Color(c).multiplyScalar(0.9).getHex() });   // los surcos
     if (tapia) {                                                               // una pared de piedra seca, al sur y al este
       box(S, x0 - 0.6, 0, z1 + 0.25, x1 + 0.6, 0.65, z1 + 0.7, { color: 0xc9bc9e, kind: Kind.Silleria, jitter: 0.05 });
@@ -388,11 +298,11 @@ export function construirTierra() {
     }
   }
   // las eras, con sus almiares, y dos palomares
-  for (const [ex, ez] of [[54, -6], [60, 10], [-64, -14]] as const) {
+  for (const [ex, ez] of [[54, -6], [60, 10], [-70, 128]] as const) {
     S.add(new THREE.CylinderGeometry(7, 7, 0.05, 16), Mx(ex, 0.02, ez), { color: 0xe0cd96 });
     for (let k = 0; k < 2; k++) { const a = T() * 6.3, r = 4.5; S.add(new THREE.ConeGeometry(2.4, 4.8, 9), Mx(ex + r * Math.cos(a), 2.4, ez + r * Math.sin(a)), { color: 0xd9b866, jitter: 0.05 }); }   // almiares de unos 5 m
   }
-  for (const [px, pz] of [[66, -24], [-72, 34]] as const) {
+  for (const [px, pz] of [[66, -24], [-110, 132]] as const) {
     // un palomar redondo de unos 8 m de ancho y 6 de alto, con su alero y los agujeros de las palomas
     S.add(new THREE.CylinderGeometry(3.8, 4.0, 5.2, 14), Mx(px, 2.6, pz), { color: 0xe8dcc0, kind: Kind.Liso });
     S.add(new THREE.CylinderGeometry(3.95, 3.95, 0.25, 14), Mx(px, 4.0, pz), { color: 0xcdbb97 });
@@ -403,6 +313,11 @@ export function construirTierra() {
   box(S, 40, -0.012, 18, L, 0.03, 22, { color: 0xd3bd92 });
   box(S, -L, -0.012, -1.6, -50, 0.03, 1.6, { color: 0xd3bd92 });
   box(S, -30, -0.012, -L, -26.5, 0.03, -36, { color: 0xd3bd92 });
+  box(S, 3.3, -0.012, 36, 6.7, 0.03, L, { color: 0xd3bd92 });                 // y el del sur
+  // la villa entera: la cerca, las calles y las casas de alrededor de la maqueta (barrios.ts)
+  const az = azar.guardar();
+  construirBarrios();
+  azar.devolver(az);
   // encinas: sueltas en los campos y en manchas
   // encinas a escala: de 7 a 10 m de alto (arboles.ts, de lejos: menos racimos)
   const encina = (x: number, z: number, s: number) => {

@@ -84,6 +84,12 @@ villa», está en `src/serie/e0.ts` y su guion en `serie/episodios/e00-la-villa.
 deja un PNG de cada cuadro (y otro con la interfaz encima), y
 `npm run video -- prueba` comprueba que el mismo cuadro sale con los mismos bytes. La iglesia de la serie terminada se mira con `npm run video -- foto maqueta plaza 0` (planos en `src/serie/episodios.ts`) y `npm run video -- vuelta`. Se detiene si la presión de memoria del sistema llega a crítica. Cómo funciona, en `serie/version-final.md` §8.
 
+**El pueblo, escenario de toda la serie** (Nico, 24-nov): todo lo de la villa se arma con las piezas de
+`src/serie/pueblo/` (la casa, los enseres, las calles, los corrales), al mismo nivel de detalle en la plaza y en la última
+calle; lo nuevo que se agregue al pueblo va ahí como pieza, para que lo usen todos. Los edificios que los episodios
+necesitan (la herrería, el horno, la alhóndiga, la sinagoga, el mesón) están en `oficios.ts`, y dónde mirar cada lugar,
+en `lugares.ts`. En el visor, Video y «La villa, lugar por lugar» (`?video=villa`) los recorre uno por uno.
+
 **El visor de la serie** (`visor.html`): con `npm run dev`, en http://localhost:5290/visor.html. Muestra la iglesia
 de la serie de 1190 (la románica que se levanta) a 1500 (abre en 1500, terminada), con la línea de tiempo en años y los episodios de la biblia marcados (los lee de
 `serie/biblia.md` al abrir). Se reproduce y se salta de episodio en episodio. «Ver adentro» (C) pasa por la planta (un
@@ -115,9 +121,16 @@ pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cos
   labrar una dovela de ese arco, de la montea a la pieza terminada (fuentes en `la-labra.md`). `grieta.ts`: por qué se
   raja la iglesia vieja, de 1390 a 1438, en estaciones (fuentes en `la-grieta.md`); es el primero con partes que se
   mueven enteras (`partes` y `animar`), y el episodio 0 lo mete como inserto, de frente con la tierra cortada.
+  `asiento.ts`: la misma tierra que cede, en corte y de lado (`?taller=asiento`); el episodio 0 la mete entre los dos
+  planos de frente.
   `arboles.ts`: los árboles de `src/serie/arboles.ts` en fila, hechos y jóvenes, con dos personas para medirlos, en las
   cuatro estaciones (el reloj) y con viento en rachas que va de la calma a fuerte en un minuto (`viento.ts`); es para
-  iterarlos (`?taller=arboles`). Para agregar uno: un archivo que
+  iterarlos (`?taller=arboles`). `personajes.ts`: los personajes de cerca, para iterarlos (`?taller=personajes`): adelante
+  los de la biblia en 1460, al medio cómo envejecen, atrás los vecinos con sus variaciones; el reloj pasa por las poses
+  (de pie, caminando, hablando, señalando, trabajando), con la respiración, los parpadeos y la boca. Al caminar se
+  ponen de perfil, en el lugar. En el taller se puede acercar hasta una cara (`controls.maxZoom` 160; afuera, 12).
+  `rostros.ts`: once caras de cerca, en dos filas (`?taller=rostros`); el reloj pasa por las caras con nombre (neutra,
+  miran, sonríe, ríe, habla, sorpresa, enojo, pena, duda, miedo, sueño), las mismas que usan los episodios. Para agregar uno: un archivo que
   exporte un `Objeto` (`tipos.ts`) y sumarlo a `OBJETOS` en `src/objetos/index.ts`. Para iterarlo, abrir
   http://localhost:5290/visor.html?taller=<id>: cada cambio recarga ahí mismo y el objeto se reproduce desde el comienzo.
 
@@ -184,7 +197,11 @@ src/
     armadura.ts       la armadura de par y nudillo de un tramo de la nave y la teja canal y cobija (la usan la obra y el detalle)
     terreno, pueblo, obrador, muros, contrafuertes, tejado, bovedas, torre, andamios, cimientos, final, pasto
   gente/persona.ts    la gente de la web: malla con esqueleto, herramientas y pose()
-  gente/personaje.ts  los personajes de la serie: altura real, cabeza de 1/5,5, cara de dibujo con gestos, posar() y gesto()
+  gente/personaje.ts  los personajes de la serie: altura real, cabeza de 1/5,5 (los niños, más grande para su alto); ellas
+                      con falda acampanada, pelo partido al medio, trenza, moño, toca o pañuelo; posar() (con el caminar:
+                      el pie apoyado no patina, largoPaso()). La cara es una malla por persona que gesto() rehace: ojos
+                      con blanco, niña que mira y párpados, cejas curvas, boca con labios, dientes y lengua; seis narices
+                      (rasgos(): lo que no se dice sale de la persona); las caras con nombre, CARAS, y mezclaGesto()
   gente/personajes.ts el aspecto de cada personaje de la biblia (color, sombrero, ropa, edad)
   gente/acciones.ts   lo que la gente de los detalles repite: aparecer, martillar, recibir, esperar, caminar
   vida/               lo que se mueve en la obra: trabajadores de cada etapa, grúa, carretas, humo y gallinas
@@ -217,20 +234,50 @@ src/
                       (presbiterio, retablo mayor, rejas, sepulcro de doña Inés, sepulturas, pila y púlpito)
     adorno.ts         las piezas de detalle: tracería, rosetón, pináculos con ganchos, gárgolas, bolas, canecillos,
                       el tejado de teja curva con canal y cobija en la geometría, y el nido de cigüeñas
-    villa.ts          la villa: la plaza con soportales, las casas, el rollo, la fuente, el mercado, el atrio con su
-                      cementerio, el olmo, el crucero y el campo; las casas bajas de la aldea, que se derriban
-                      cuando en su lugar se levanta una de la villa; los enseres de las puertas (poyos, leña,
-                      tinajas) y los carros; y la tierra de alrededor, hasta 330 m, que solo se ve en los episodios:
-                      parcelas con surcos y paredes de piedra, la sierra al norte y al oeste, el arroyo con sus chopos,
-                      las eras con almiares y dos palomares
-    cementerio.ts     una sepultura (montículo, losa con cruz, cruz de palo o estela discoidal) y una fosa abierta
+    pueblo/           las piezas del pueblo, las mismas en toda la villa (Nico, 24-nov: «que todo tenga un nivel de
+                      detalle similar»); villa.ts, barrios.ts y oficios.ts dicen dónde va cada una:
+      marco.ts        un marco local en planta (u a lo largo, v hacia adelante): cajas, piezas y vigas sin pensar en el giro
+      casa.ts         la casa: zócalo, muros (de cal o de piedra), puerta sencilla, partida, de dovelas o carretera,
+                      ventanas con alféizar, reja o postigos, la tienda abierta a la calle, soportal, entramado, balcón,
+                      esquinas de sillería, zarceras, tejado de teja, chimenea y humo; devuelve su Frente
+      enseres.ts      lo que hay a la puerta y en los corrales: poyo, leña, tinaja, cántaro, banco, haces, macetas,
+                      carro, pozo de cigüeñal o de polea, horno, gallinas y gallinero, tejavana, almiar, huerto, parra,
+                      estercolero, arado, trillo, ropa tendida, colmenas, cubas, adobes, pilón, sacos, zarceras y la
+                      choza del viñadero; y las piezas sueltas que comparten (cestas, cántaros, sacos)
+      calle.ts        el suelo de las calles: la huella del medio, las rodadas o la reguera, cantos, hierba seca al pie
+                      de las paredes y guardacantones
+      corral.ts       el corral de una casa, con lo de su oficio (labrador, hortelano, vino, casa, pobre), acomodado
+                      donde quepa; y las tapias, juntadas por línea para que dos vecinos no levanten dos en el mismo sitio
+    villa.ts          la maqueta de la villa: la plaza con soportales, sus casas (elementos con nombre), el rollo, la
+                      fuente, el mercado, el atrio con su cementerio, el olmo, el crucero, el campo y los corrales de
+                      detrás de tres filas; las casas bajas de la aldea, que se derriban cuando en su lugar se levanta
+                      una de la villa; los enseres de las puertas y los carros; y la tierra de alrededor, hasta 330 m,
+                      que solo se ve en los episodios: parcelas con surcos, paredes de piedra y chozas de viñadero, la
+                      sierra al norte y al oeste, el arroyo con sus chopos, las eras con almiares y dos palomares
+    barrios.ts        la villa entera, solo en los episodios: la cerca con cubos, almenas y cuatro puertas donde
+                      llegan los caminos, las calles con lo suyo, y en cada manzana unas casas pegadas que dan a la calle
+                      (con tiendas en las calles reales) y, adentro, un corral por casa entre tapias; unas 330 casas
+    oficios.ts        los edificios que los episodios van a usar, cada uno en su lugar reservado de una manzana: la
+                      herrería con su fragua y el potro de herrar, el horno de poya, la alhóndiga, la sinagoga y el
+                      mesón del camino real con sus cuadras
+    lugares.ts        dónde está cada lugar de la villa y una toma para mirarlo (LUGARES.herreria.toma…); el
+                      recorrido por todos es el «episodio» `villa` (episodios.ts)
+    mercado.ts        la plaza, el mercado y el atrio de cerca: el atrio viejo de tierra pisada (no pasto) con hierba
+                      agostada, cardos y malvas; los caminos gastados, las rodadas, cantos, paja y el abrevadero; los
+                      seis puestos con lo suyo (verdura, fruta, telas, cacharros, pan, quesos), las gallinas en jaulas
+                      y el grano en sacos; lo que se vende (`mercancia`) lo usan también las tiendas de las calles
+    cementerio.ts     una sepultura (montículo, losa con cruz, cruz de palo o estela discoidal) y una fosa abierta; y el
+                      cementerio de la iglesia vieja: el recinto con su pretil y tres entradas, las sepulturas en filas al
+                      sur (de este a oeste, las viejas lejos y con hierba, algunas con cerco de cantos), la cruz sobre dos
+                      gradas y el poyo contra el muro
     lluvia.ts         la lluvia: miles de hilos inclinados en una sola malla, con salpicaduras (vida.ts y el taller)
     viento.ts         el viento en los árboles: cada árbol vivo es su malla y se le mueven los vértices (se recuesta,
                       va y viene, las ramas cabecean, las hojas tiemblan), en rachas que cruzan de oeste a este; en el
                       taller, en los episodios y en la vista normal del visor (`__visor.viento(false)` lo apaga)
     modelos.ts        los modelos hechos en Blender (src/modelos/*.json): leerlos y meterlos en un Builder
     arboles.ts        los árboles a escala real, por especie (olmo, encina, chopo, almendro, olivo, pino piñonero,
-                      sauce) y estación: tronco, ramas y copa en racimos; la villa y la tierra los arman con esto
+                      sauce) y estación: tronco, ramas y copa en racimos; la villa y la tierra los arman con esto (los
+                      de lejos, con menos racimos y de menos caras)
     gente.ts          los personajes de la biblia en sus años y los vecinos, en la maqueta
   visor/              el visor de la serie (entra por visor.html): la línea de tiempo y los episodios leídos de la biblia
     conversacion.ts   la conversación de muestra: la boca por letras, parpadeos, ademanes, los planos y el paisaje de lejos
@@ -248,7 +295,15 @@ src/
     grieta.ts         por qué se raja la iglesia vieja (serie/investigacion/la-grieta.md): las sepulturas junto a la
                       puerta, el agua del alero, la humedad que sube, el tramo que asienta y la grieta en arco por las
                       juntas, y el maestro que la ve. Lo que se mueve va en `partes` y `animar` (tipos.ts), y un
-                      episodio lo mete como inserto
+                      episodio lo mete como inserto. El asiento, exagerado diez veces, con una junta en puntos de
+                      referencia, el hueco oscuro donde la grieta se abre, y el tramo que baja marcado en tono cálido
+                      con dos flechas. Sus sepulturas son las de la maqueta (cementerio.ts, tumbasViejas). Se mira
+                      desde arriba en diagonal: el suelo de delante es un bloque de tierra hecho de celdas que se
+                      deforman (se hunde con el tramo y sus vetas se doblan), y en el corte se le quita la esquina de
+                      delante de la puerta, desde la mitad de la fosa de 1437
+    asiento.ts        la tierra que cede, en corte (de lado): el muro y su cimiento, la fosa más honda que él, el agua
+                      del alero que se mete por la tierra suelta, el barro bajo el cimiento, y el muro que baja y se
+                      ladea, con lo de antes en puntos (exagerado diez veces)
 serie.html            la página del video
 visor.html            el visor de la serie
 scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación, video.mjs (el video),

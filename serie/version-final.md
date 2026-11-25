@@ -1185,6 +1185,96 @@ románica; menos negro alrededor; y por qué se quiebra la iglesia, también en 
 - El viento (Nico: «agrega al taller viento, es importante que se muevan los árboles, agrega realidad»): cada árbol es
   su malla y se le mueven los vértices en cada cuadro (`src/serie/viento.ts`): se dobla el tronco, cabecean las ramas,
   tiemblan las hojas, en rachas que cruzan de oeste a este. En el taller y en los árboles de la villa en los episodios.
+- Los personajes en el taller (`?taller=personajes`), para que Nico los mire y los iteremos: los de la biblia, cómo
+  envejecen, los vecinos, y cinco poses. Siguen simples y medio rígidos, hechos por código; y rápidos de hacer.
+- Primera vuelta con lo que pidió Nico («mejora las mujeres, los pelos, los niños, el caminar»):
+  - **Las mujeres**: la falda acampanada hasta el suelo, la cintura fina, brazos y manos más finos, cejas más finas,
+    mejillas rosadas; la saya puede ser de otro tono que el cuerpo; el pañuelo atado a la nuca, además de la toca.
+  - **El pelo**: con volumen arriba; ellos con flequillo en mechones redondos; ellas partido al medio, tapando las
+    orejas, con moño, trenza o melena por la espalda. Las mozas y las niñas sin tocado llevan trenza.
+  - **Los niños**: la cabeza más grande para su alto (de 1/4,2 de la altura a 1 m a 1/5 cerca de 1,4 m), el cuerpo un
+    poco más ancho, mejillas rosadas; las niñas con trenza y falda larga.
+  - **El caminar**: cada pierna pasa algo más de la mitad del ciclo apoyada y se va hacia atrás parejo (el pie no
+    patina), pisa con el talón y despega con la punta; la otra pasa por el aire con la rodilla doblada. La cadera sube
+    y baja lo justo para que el pie toque el suelo, se corre hacia el pie de apoyo y gira con la pierna que avanza; los
+    hombros van al revés y los brazos contra las piernas. El largo del paso sale de la altura, la ropa (con falda,
+    pasos cortos) y la prisa; desde 2 m/s, corren. Lo usan el taller y los que caminan en los episodios.
+- Los rostros (Nico, 23-nov: «itera los rostros, para que sean más expresivos: quizás ojos más anchos, bocas más
+  definidas, narices distintas»), en el taller «Los rostros» (`?taller=rostros`):
+  - **Los ojos**, más anchos, con el blanco y la niña que mira a donde se le diga, con su brillo; el párpado de arriba
+    es un trazo oscuro que baja al entrecerrar y se ladea con el enojo o la pena; el de abajo sube al sonreír de verdad
+    y, al reír, el ojo queda en arco. Los viejos, con el párpado algo caído; los niños, ojos más grandes.
+  - **Las cejas**, un trazo curvo más grueso adentro (finas, normales o gruesas), que sube, baja, se junta o se alza
+    por dentro.
+  - **La boca**, con labios (los de ellas, más rojos y llenos), el hueco, los dientes de arriba y la lengua; las
+    comisuras suben o bajan, se ensancha, se redondea en «o» o se tuerce a un lado.
+  - **Seis narices**: de botón, recta, larga, aguileña, chata y gorda. Los de la biblia tienen la suya fija; a los
+    demás les sale de su aspecto, siempre la misma. (Las narices no siguen ningún origen de los personajes.)
+  - **Las caras con nombre** (`CARAS` en `src/gente/personaje.ts`): neutra, sonríe, ríe, sorpresa, enojo, pena, duda,
+    miedo y sueño, y `mezclaGesto()` para pasar de una a otra; un episodio las pide por nombre.
+  - Toda la cara es una sola malla por persona que se rehace en cada gesto; los que no cambian de cara en un episodio
+    no cuestan nada.
+- El episodio 0 con las caras nuevas («volvamos ahora al primer capítulo»): en el mercado, plano y contraplano de cerca
+  (cabeza y hombros, lente de 30°): la compradora pregunta y sonríe, el hortelano del puesto le contesta, cobra y se ríe
+  (vida.ts: los dos al mismo reloj); el maestro, de cerca y desde la grieta, la mira preocupado, y de espaldas la señala
+  y se queda dudando. Las esperas de los guiones de `vida.ts` aceptan una cara (`cara`), con parpadeo; las caras con
+  nombre suman `preocupa`, y `hablar()` mueve la boca sobre cualquiera. El episodio queda en 70 s.
+- La villa entera (Nico, 24-nov: «la estructura de la villa, ¿sería realista? ¿tan pocas casas?»): no lo era; Torrelaguna
+  tenía a fines del XV unas 500 casas y estaba amurallada (la-aldea.md, «Cuántas casas»). `src/serie/barrios.ts` pone,
+  solo en los episodios, la cerca con cubos y cuatro puertas y unas 330 casas en manzanas alrededor de la maqueta.
+- Más detalle en la plaza, el atrio y el mercado (`src/serie/mercado.ts`): el atrio de la iglesia vieja es tierra pisada,
+  no pasto (un cementerio en uso, y en julio la hierba está agostada); seis puestos con lo suyo, gallinas, grano, los
+  vendedores detrás (gente.ts), caminos gastados, rodadas y un abrevadero.
+- Por qué se raja, otra vez (Nico, 24-nov: «no entiendo cómo estás mostrando la caída del piso. ¿Más resolución? ¿Otra
+  cámara? ¿Un corte?»): el inserto se parte en tres planos. De frente, las sepulturas y el agua del alero; en corte, de
+  lado (`src/objetos/asiento.ts`), la fosa más honda que el cimiento, el agua que se mete por la tierra suelta, el barro
+  bajo el cimiento y el muro que baja y se ladea, con lo de antes en puntos; y de frente, más cerca, el muro que se
+  parte en arco, con una junta en puntos de referencia y el hueco oscuro de la grieta. El asiento se exagera diez veces
+  (antes, cuatro) y el texto lo dice. Los insertos van sobre el gris de la lluvia, no sobre negro. El episodio queda en
+  79 s.
+- El cementerio de la iglesia vieja (Nico, 24-nov: «está demasiado pegado a la iglesia, se ve raro; agrega detalle»):
+  antes, nueve sepulturas apretadas junto a la puerta y de través; ahora, un recinto con pretil y tres entradas, las
+  sepulturas en filas al sur, de este a oeste, dejando libres los pasos y unos metros junto al muro (las de los años
+  1430, más cerca; la fosa de 1437, al pie del zócalo), la cruz del cementerio, cercos de cantos y un poyo contra el muro
+  (`cementerioViejo`, src/serie/cementerio.ts). Los que van a misa entran por las puertas del recinto.
+- Los cementerios iguales y la vista de frente (Nico, 24-nov: «la vista de frente al muro no se entiende cuando se raja.
+  También hay que hacer iguales los cementerios en ambos casos»): las sepulturas son una sola lista (`tumbasViejas`, en
+  cementerio.ts) que arma la maqueta y de la que los insertos toman las de su trozo, con el mismo azar; la de 1432 es la
+  «más vieja» del corte y la de 1437 la fosa pegada al cimiento, abierta en el verano y enterrada antes del otoño. El
+  suelo de los insertos es de tierra pisada, como el atrio. De frente, el tramo que baja va marcado en tono cálido, con
+  dos flechas (en el corte, lo que baja, del mismo tono); el plano empieza quieto, para ver qué va a bajar, y después
+  baja despacio. El episodio queda en 80 s.
+- La cámara de la grieta, isométrica (Nico, 24-nov: «el problema es más bien la cámara, que de frente no deja ver cómo se
+  mueve la tierra realmente; quizás lo mejor sería volver a una vista de 45, top-down, isométrica»): los dos planos de la
+  grieta (por qué, se parte) se miran desde arriba en diagonal (35° de alto, a 45° y a 38° del muro), con el sol de lado.
+  El suelo de delante es ahora un bloque de tierra de 2,5 m de hondo, con sus estratos y unas vetas oscuras, hecho de
+  celdas que se deforman (grieta.ts, hunde): cuando el tramo baja, la tierra baja con él junto al muro y menos al
+  alejarse, y la de debajo del cimiento se aprieta, así que las vetas se doblan. En el corte se le quita la esquina de
+  delante de la puerta desde la mitad de la fosa de 1437: se ve la fosa de través, más honda que el cimiento, el agua que
+  baja por ella, la tierra empapada, el cimiento que asoma (el del tramo baja; el de la puerta, no) y dos líneas de
+  puntos donde estaban el suelo y el fondo del cimiento; una flecha más, en el cimiento. La sepultura de 1437 (que antes
+  no se dibujaba en el inserto, solo su fosa) se ve cortada por la mitad y baja ladeada hacia el muro. Las capas que se
+  pisan (la fosa, lo empapado, las vetas) llevan su escalón de profundidad fijo (aPieza), porque con el lente casi
+  paralelo la cámara está a 250 m y salir unos centímetros no alcanza.
+- El pueblo, al mismo detalle en todas partes (Nico, 24-nov: «mejora el detalle del pueblo; recuerda utilizar
+  modularidad; la serie entera sucede en el pueblo, por lo que tiene sentido que todo tenga un nivel de detalle similar,
+  y así lo usemos como escenario constante para distintos capítulos»). Había dos casas: la de la maqueta, con teja,
+  postigos y soportal, y una «para de lejos» en las 330 del resto de la villa, con el tejado plano y las ventanas pintadas;
+  las calles eran tierra lisa y el medio de cada manzana, un patio con algún árbol. Ahora todo sale de unas piezas
+  comunes, en `src/serie/pueblo/`: la casa (una sola, con puerta sencilla, partida, de dovelas o carretera; ventanas
+  bajas con alféizar, reja o postigos; la tienda abierta a la calle con su tablero, su tejadillo y lo que vende; esquinas
+  de sillería, zarceras de la bodega), lo de la puerta y los corrales (pozo de cigüeñal o de polea, horno, gallinero,
+  tejavana, parra, huerto, almiar, arado, trillo, colmenas, cubas, ropa tendida), las calles (huella, rodadas en las
+  reales, reguera en las demás, cantos, hierba seca al pie de las paredes, guardacantones) y el corral de cada casa, entre
+  tapias, con lo de su oficio (labrador, hortelano, vino, casa, pobre). Las casas de la maqueta ganaron el umbral (la
+  puerta llegaba a 60 cm del suelo, sin escalón), rejas y alféizares, y las de tres filas, su corral detrás. Las puertas
+  de la cerca, sus dovelas; los cubos, sus almenas; las viñas de afuera, la choza del viñadero. Y cinco edificios para
+  los episodios que vienen (`oficios.ts`): la herrería de maestre Farax (la casa y, al lado, la fragua en un portal
+  abierto a la calle, alto adelante para que se vea el hogar desde arriba, con el potro de herrar afuera), el horno de
+  poya, la alhóndiga del grano, la sinagoga y el mesón del camino real (una manzana entera, con cuadras). Dónde está cada
+  lugar y una toma para mirarlo, en `lugares.ts`; el recorrido por todos, en el visor, Video, «La villa, lugar por lugar».
+  Para pagar el detalle, los árboles de lejos (las encinas de la sierra y del campo) ya no llevan los racimos de cerca, que
+  se les ponían por error: la escena bajó de 3,9 a 2,9 millones de vértices con la villa entera más detallada.
 
 ### 10.3 Qué se aprovecha y qué se reescribe
 

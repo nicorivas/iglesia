@@ -64,7 +64,7 @@ function racimoGeo(r: () => number, cerca: boolean) {
 }
 
 // ---------- el plan de un árbol: el tronco, las ramas y los racimos, en metros, desde el pie ----------
-export interface Plan { especie: Especie; alto: number; cruz: THREE.Vector3; grueso: number;
+export interface Plan { especie: Especie; alto: number; cruz: THREE.Vector3; grueso: number; lejos: boolean;
   ramas: { a: THREE.Vector3; b: THREE.Vector3; r: number }[]; racimos: { p: THREE.Vector3; s: THREE.Vector3; rot: number; luz: number; k: number }[] }
 export function plan(especie: Especie, alto: number, semilla: number, lejos = false): Plan {
   const F = FORMAS[especie], R = rngOf(semilla), H = alto;
@@ -85,9 +85,10 @@ export function plan(especie: Especie, alto: number, semilla: number, lejos = fa
     ramas.push({ a: cruz.clone(), b: medio, r: g }, { a: medio, b: fin, r: g * 0.65 });
     puntas.push(fin);
     // ramillas desde la punta, y de cada una otras dos más finas (lo que se ve en invierno)
+    // (lejos, las de hoja perenne no las muestran nunca: quedan dentro de la copa; el azar se gasta igual)
     for (let k = 0; k < 3; k++) {
       const q = fin.clone().add(new V3((R() - 0.5) * RX * 0.55, (0.15 + R() * 0.35) * RY * (F.forma === 'cuelga' ? -0.6 : 1), (R() - 0.5) * RX * 0.55));
-      ramas.push({ a: fin, b: q, r: g * 0.34 });
+      if (!lejos || F.otoño) ramas.push({ a: fin, b: q, r: g * 0.34 });
       if (!lejos) for (let j = 0; j < 2; j++) {
         const w = q.clone().add(new V3((R() - 0.5) * RX * 0.35, (0.05 + R() * 0.25) * RY * (F.forma === 'cuelga' ? -0.8 : 1), (R() - 0.5) * RX * 0.35));
         ramas.push({ a: q, b: w, r: g * 0.16 });
@@ -110,7 +111,7 @@ export function plan(especie: Especie, alto: number, semilla: number, lejos = fa
     const u = R(), az = R() * 6.3, el = Math.asin(Math.min(1, Math.max(-1, 2 * Math.pow(u, 0.7) - 1))), rad = 0.55 + 0.45 * Math.sqrt(R());
     pone(C.clone().add(new V3(Math.cos(el) * Math.cos(az) * RX * rad, Math.sin(el) * RY * rad, Math.cos(el) * Math.sin(az) * RX * rad)));
   }
-  return { especie, alto: H, cruz, grueso: F.grueso * H, ramas, racimos };
+  return { especie, alto: H, cruz, grueso: F.grueso * H, lejos, ramas, racimos };
 }
 
 // ---------- armar ----------
@@ -133,7 +134,9 @@ export function armarCopa(b: Builder, P: Plan, o0: THREE.Vector3, est: Estacion 
   const caduca = !!F.otoño;
   if (est === 'invierno' && caduca) return;
   const colores = est === 'otoño' && F.otoño ? F.otoño : est === 'primavera' && F.flor ? F.flor : est === 'primavera' && F.primavera ? F.primavera : F.verde;
-  const cerca = P.racimos.length > 8;
+  // lejos, los racimos de veinte caras; de cerca, de ochenta (antes se decidía por cuántos racimos tenía el árbol, y una
+  // encina de lejos, con once, salía con los de cerca: la tierra de alrededor pesaba el doble)
+  const cerca = !P.lejos;
   for (const c of P.racimos) {
     // en primavera el almendro, en flor: la mayoría de los racimos, blancos; algunos todavía verdes
     const lista = est === 'primavera' && F.flor && c.k < 0.25 ? F.verde : colores;

@@ -25,6 +25,7 @@ const TOMAS = {
   cabecera: { az: 20, el: 25, mira: [16, 9, 0], zoom: 2.2 },
   plaza: { az: 120, el: 30, mira: [-30, 3, 0], zoom: 2.6 },
   tejados: { az: 60, el: 40, mira: [-30, 6, -26], zoom: 4 },
+  corrales: { az: -60, el: 40, mira: [-30, 1, -34], zoom: 2.4 },
   planta: { az: 60, el: 50, mira: [2, 3, 0], zoom: 1.5, corte: 1 },
   seccion: { az: 95, el: 28, mira: [3, 7, -2], zoom: 1.6, corte: 2 },
   traves: { az: 200, el: 25, mira: [6, 8, 0], zoom: 1.8, corte: 2 },

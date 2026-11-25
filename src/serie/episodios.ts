@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { ISO, Toma, acercar, suave } from './camara';
 import { E0 } from './e0';
+import { LUGARES } from './lugares';
 
 export { FPS, cuadros, conLlamado } from './plano';
 export type { Escena, Plano } from './plano';
@@ -31,9 +32,18 @@ const fija = (nombre: string, escena: Escena, toma: Toma): Plano => ({ nombre, e
 const PANO_SO: Toma = { mira: new THREE.Vector3(-1, 7, 2), ancho: 78, az: 135, el: ISO.el };
 const PANO_SE: Toma = { mira: new THREE.Vector3(3, 7, 0), ancho: 78, az: ISO.az, el: ISO.el };
 
+// La villa, lugar por lugar (lugares.ts): tres segundos en cada uno, con su nombre, un lunes de julio de 1437. Es para
+// mirar el escenario de la serie y elegir de dónde sale cada plano de un episodio.
+const RECORRIDO: Plano[] = Object.values(LUGARES).map((l) => ({
+  nombre: l.nombre, escena: 'maqueta' as const, dur: 3, obra: () => 1437.55, gente: (s: number) => 30 + s, animo: { viento: 0.06 },
+  camara: (s: number) => ({ ...l.toma, ancho: l.toma.ancho * (1 - 0.06 * suave(s / 3)), az: l.toma.az + 4 * suave(s / 3) }),
+  textos: () => [{ tipo: 'año' as const, txt: '1437', a: 1 }, { tipo: 'linea' as const, txt: l.nombre, a: 1 }],
+}));
+
 export const EPISODIOS: Record<string, Plano[]> = {
   // el prólogo, «La iglesia de antes»: el primer video (e0.ts)
   e0: E0,
+  villa: RECORRIDO,
   maqueta: [
     fija('panoramico-suroeste', 'maqueta', PANO_SO),
     fija('panoramico-sureste', 'maqueta', PANO_SE),

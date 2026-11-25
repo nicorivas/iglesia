@@ -61,7 +61,7 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
 
   // ---------- la barra ----------
   const sel = $('v-sel') as HTMLSelectElement;
-  for (const k of LISTA) { const op = document.createElement('option'); op.value = k; op.textContent = k === 'e0' ? 'Episodio 0 · La villa' : k; sel.appendChild(op); }
+  for (const k of LISTA) { const op = document.createElement('option'); op.value = k; op.textContent = ({ e0: 'Episodio 0 · La villa', villa: 'La villa, lugar por lugar', vuelta: 'Una vuelta a la iglesia' } as Record<string, string>)[k] ?? k; sel.appendChild(op); }
   sel.onchange = () => V.elegir(sel.value);
   const play = $('v-play');
   const setCorre = (v: boolean) => { corre = v; play.textContent = v ? '⏸' : '▶'; if (v && V.t >= dur() - 0.01) V.t = 0; };
@@ -127,7 +127,7 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
       if (corre) { V.t += dt; if (V.t >= dur()) { V.t = dur(); setCorre(false); } }
       const { p, s } = aqui(V.t), año = p.obra(s), seg = p.gente(s);
       escena(p); luz(p);
-      if (enInserto) BG.copy(o.fondo); else if (p.luz?.fondo) BG.set(p.luz.fondo as string); else BG.copy(o.cielo);
+      if (p.luz?.fondo) BG.set(p.luz.fondo as string); else if (enInserto) BG.copy(o.fondo); else BG.copy(o.cielo);   // un inserto puede pedir su fondo
       U.uTime.value = año; U.uCut.value = 0; U.uSec.value = 0;
       if (enInserto) inserto(enInserto).o.animar?.(año, seg);
       else { verGente(año, ['niños']); vivir(seg, año, p.animo); }
