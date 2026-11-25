@@ -5,15 +5,13 @@
 import * as THREE from 'three';
 import type { Builder, Pieza } from '../motor/geometria';
 import { V3 } from '../motor/util';
-import olmo1 from '../modelos/olmo-1.json?raw';
-import olmo2 from '../modelos/olmo-2.json?raw';
-import olmoJoven from '../modelos/olmo-joven.json?raw';
 
 interface Malla { v: number[]; f: number[]; tl?: number[] }
 export interface Modelo { alto: number; semilla: number; cruz: [number, number, number]; tronco: Malla; copa: Malla }
-export const MODELOS: Record<string, Modelo> = {
-  'olmo-1': JSON.parse(olmo1), 'olmo-2': JSON.parse(olmo2), 'olmo-joven': JSON.parse(olmoJoven),
-};
+// todos los de src/modelos/, por su nombre (olmo-1, encina-joven…): el nombre empieza por la especie
+const CRUDOS = import.meta.glob('../modelos/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+export const MODELOS: Record<string, Modelo> = Object.fromEntries(
+  Object.entries(CRUDOS).map(([ruta, texto]) => [ruta.replace(/^.*\//, '').replace(/\.json$/, ''), JSON.parse(texto)]));
 
 // una malla del modelo, con la matriz m, cada cara con color(cara)
 export function meterMalla(b: Builder, malla: Malla, m: THREE.Matrix4, color: (cara: number) => THREE.Color, o: Pieza, pivote: THREE.Vector3) {
