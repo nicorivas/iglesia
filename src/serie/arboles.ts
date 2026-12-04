@@ -163,6 +163,69 @@ export function arbolEntero(b: Builder, P: Plan, x: number, z: number, est: Esta
   armarCopa(b, P, new V3(x, y, z), est, o);
 }
 
+// ---------- el monte: las encinas apretadas y las matas (monte.ts) ----------
+// Una encina de monte, de lejos (Nico, 4-dic: «la vegetación no parece tan realista»): la copa ancha y baja, casi hasta
+// el suelo, de cuatro a seis racimos en un bulto achatado, y apenas el pie del tronco (en el monte, las copas se tocan y
+// los troncos no se ven). Un solo verde, oscuro, por copa. Pesa la cuarta parte de un árbol de lejos con su plan.
+const VERDES_MONTE = [0x3e5a36, 0x45603a, 0x4d683f, 0x557043];
+export function encinaDeMonte(b: Builder, x: number, z: number, y: number, alto: number, semilla: number, o: Pieza = {}) {
+  const R = rngOf(semilla), W = alto * (0.55 + 0.2 * R()), H = alto * (0.36 + 0.06 * R()), cy = y + alto - H;
+  const pie = new V3(x, y - 0.3, z), c = new V3(x + (R() - 0.5) * 0.1 * alto, cy, z + (R() - 0.5) * 0.1 * alto);
+  palo(b, pie, new V3(x, cy - H * 0.4, z), alto * 0.045, { color: FORMAS.encina.corteza, kind: Kind.Madera, ...o });
+  const bulto = { c: c.clone(), r: new V3(W, H, W), k: 0.55 }, verde = new THREE.Color(VERDES_MONTE[Math.floor(R() * VERDES_MONTE.length)]);
+  const n = 4 + Math.floor(R() * 3), az0 = R() * 6.3;
+  const pone = (p: THREE.Vector3, sx: number, sy: number) =>
+    b.add(racimoGeo(R, false), new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * 6.3, 0)), new V3(sx, sy, sx)), { _c: verde, kind: Kind.Copa, ...o, bulto });
+  pone(c.clone().add(new V3(0, H * 0.25, 0)), W * 0.62, H * 0.85);
+  for (let i = 0; i < n; i++) {
+    const a = az0 + i / n * Math.PI * 2 + (R() - 0.5) * 0.5, r = W * (0.45 + 0.15 * R());
+    pone(c.clone().add(new V3(Math.cos(a) * r, -H * 0.15 + R() * H * 0.25, Math.sin(a) * r)), W * (0.42 + 0.12 * R()), H * (0.6 + 0.2 * R()));
+  }
+}
+// una mata del monte, de uno o dos racimos: jara (verde oscuro), retama (verde amarillo, de escobas) o cantueso (gris)
+const MATAS = [0x55643f, 0x5b6a42, 0x55643f, 0x8b9447, 0x707b5b];
+export function mata(b: Builder, x: number, z: number, y: number, alto: number, semilla: number, o: Pieza = {}) {
+  const R = rngOf(semilla), verde = new THREE.Color(MATAS[Math.floor(R() * MATAS.length)]), W = alto * (0.7 + 0.5 * R());
+  const c = new V3(x, y + alto * 0.42, z), bulto = { c: c.clone(), r: new V3(W, alto * 0.55, W), k: 0.5 };
+  const n = 1 + Math.floor(R() * 2);
+  for (let i = 0; i < n; i++) {
+    const p = c.clone().add(new V3((R() - 0.5) * W * 0.8, 0, (R() - 0.5) * W * 0.8));
+    b.add(racimoGeo(R, false), new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * 6.3, 0)), new V3(W * 0.7, alto * 0.55, W * 0.7)), { _c: verde, kind: Kind.Copa, ...o, bulto });
+  }
+}
+
+// ---------- lo verde de los muros (muralla.ts) ----------
+// Una mancha de hiedra contra un muro: racimos chicos achatados contra la cara, apretados (de cerca no se ven sus caras;
+// grandes, se veían hexágonos apilados), en filas que suben desde el pie, más angostas
+// arriba y con la orilla de arriba despareja. `cara(u, y)`: el punto de la cara del muro (afuera de ella) a u del medio de
+// la mancha y a la altura y; `afuera`: hacia dónde mira la cara. Un solo verde, oscuro, por mancha.
+const HIEDRAS = [0x3a5430, 0x425c33, 0x4a6537];
+export function hiedra(b: Builder, cara: (u: number, y: number) => THREE.Vector3, afuera: THREE.Vector3, ancho: number, alto: number, semilla: number, o: Pieza = {}) {
+  const R = rngOf(semilla), verde = new THREE.Color(HIEDRAS[Math.floor(R() * HIEDRAS.length)]);
+  const giro = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.atan2(afuera.x, afuera.z));
+  const centro = cara(0, alto * 0.5), bulto = { c: centro.clone().addScaledVector(afuera, -0.6), r: new V3(ancho * 0.5 + 0.5, alto * 0.5 + 0.3, ancho * 0.5 + 0.5), k: 0.25 };
+  for (let y = 0.25; y < alto; y += 0.4 + R() * 0.15) {
+    const t = y / alto, w = ancho * (1 - 0.55 * t * t) * (0.8 + 0.4 * R()), n = Math.max(1, Math.round(w / 0.5));
+    for (let i = 0; i < n; i++) {
+      if (t > 0.6 && R() < t - 0.45) continue;                                  // la orilla de arriba, despareja
+      const u = (n === 1 ? 0 : -w / 2 + w * i / (n - 1)) + (R() - 0.5) * 0.3, s = 0.28 + 0.14 * R();
+      const q = cara(u, y + (R() - 0.5) * 0.2).addScaledVector(afuera, 0.05 + R() * 0.08);
+      b.add(racimoGeo(R, false), new THREE.Matrix4().compose(q, giro, new V3(s * 1.2, s, 0.2 + 0.1 * R())), { _c: verde, kind: Kind.Copa, ...o, bulto });
+    }
+  }
+}
+// una matita que sale de una junta o del pie de un muro: el jaramago (amarillo), la valeriana (roja), una higuera chica,
+// la alcaparra que cuelga
+export const MATITAS = { jaramago: 0xd8c23e, valeriana: 0xc0566a, higuera: 0x5f7d3a, alcaparra: 0x6d8a4a } as const;
+export function matita(b: Builder, p: THREE.Vector3, color: number, r: number, semilla: number, o: Pieza = {}) {
+  const R = rngOf(semilla), c = new THREE.Color(color), bulto = { c: p.clone(), r: new V3(r, r * 0.8, r), k: 0.5 };
+  const n = r > 0.4 ? 3 : 1 + Math.floor(R() * 2);
+  for (let i = 0; i < n; i++) {
+    const q = p.clone().add(new V3((R() - 0.5) * r, (R() - 0.3) * r * 0.6, (R() - 0.5) * r)), s = r * (0.55 + 0.3 * R());
+    b.add(racimoGeo(R, false), new THREE.Matrix4().compose(q, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * 6.3, 0)), new V3(s, s * 0.8, s)), { _c: c, kind: Kind.Copa, ...o, bulto });
+  }
+}
+
 // ---------- los árboles hechos en Blender (modelos.ts): el mismo color por especie y estación ----------
 // nombre: el del modelo (olmo-1…); giro: radianes, para que dos iguales no se vean iguales
 // parte: el árbol entero, solo el tronco con las ramas, o solo la copa (para su malla, que el viento mece: entonces x, y,

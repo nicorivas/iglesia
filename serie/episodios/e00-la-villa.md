@@ -10,7 +10,7 @@ cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿po
   Instagram, con sus textos; «Guía» (G) pone encima la interfaz de la app; «Enlace» copia la dirección del segundo que
   se está mirando.
 - **Para sacarlo en video**, cuando esté listo: `npm run video -- e0` (unos 8 minutos). Para iterar no hace falta.
-- **El código:** `src/serie/e0.ts` (las viñetas, la luz, la cámara y los textos), `src/serie/vida.ts` (la gente que
+- **El código:** `src/serie/e0.ts` (las viñetas, la luz y la cámara; los textos, en `e00-textos.md`), `src/serie/vida.ts` (la gente que
   anda, el viento, el humo, los pájaros, la lluvia, las ovejas) y `src/objetos/grieta.ts` (el inserto, que también se
   mira solo en el taller, «Por qué se raja la iglesia vieja»).
 - **Las fuentes:** `serie/investigacion/la-aldea.md` (las viñetas, su §5) y `serie/investigacion/la-grieta.md` (la
@@ -21,25 +21,40 @@ cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿po
 
 ## El guion
 
-| Segundo | Viñeta | Qué se ve | Texto | Respaldo |
+| Segundo | Viñeta | Qué se ve | Respaldo |
 |---|---|---|---|---|
-| 0–7 | El alba | Desde afuera y bajo, la villa entera en su tierra: los campos, la cerca, los tejados, la iglesia chica en medio, las lomas con encinas, la sierra de lejos y el cielo; con luz de amanecer, que deja las sombras largas, y el humo de los hogares. La cámara entra por encima de la cerca y baja hasta la plaza; por la calle del Hospital salen los labradores con sus mulas, y el pastor con el rebaño. | Prólogo · La villa; «Castilla, un lunes de julio de 1437.» | |
-| 7–11,5 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
-| 11,5–14,9 | El mercado | Una mujer cruza la plaza y llega al puesto del toldo rojo; el hortelano levanta la vista. | «Los lunes hay mercado.» | mercado franco los lunes, 1407 [jarama2001] |
-| 14,9–17,5 | La compra | De cerca, de tres cuartos: ella señala, pregunta y sonríe. | | |
-| 17,5–19,9 | El hortelano | Contraplano: él le contesta, cobra, le da lo suyo y se ríe. | | |
-| 19,9–24,9 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | | no se lava en la fuente [delval2008] |
-| 24,9–29,9 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | «Alrededor, trigo y viñas.» | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
-| 29,9–35,4 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | «En la espadaña anidan las cigüeñas.» | [cordoba961], [covarrubias1611] |
-| 35,4–40,4 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | «Alrededor de la iglesia, el cementerio.» | treinta pasadas alrededor, por las Partidas [cayetano1994] |
-| 40,4–45,4 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «La villa creció. La iglesia, de hace dos siglos, se quedó chica.» | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
-| 45,4–51,4 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | «Ese otoño, con las lluvias, el muro del sur se raja.» | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
-| 51,4–57,6 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | «Junto a la puerta se entierra a los muertos: la tierra queda removida.» «Y el agua del alero cae justo ahí.» | el agua [bartolome1995]; la unión con las sepulturas, criterio |
-| 57,6–65,8 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | «De lado, en corte: el cimiento, y pegada a él, la fosa, más honda.» «El agua se mete por la tierra suelta y empapa la de debajo del cimiento.» «La tierra empapada cede: el muro baja y se ladea (aquí, diez veces más).» | cómo asienta [cazzani2017]; la fosa más honda, criterio |
-| 65,8–71,2 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | «La tierra, cortada por la fosa: es más honda que el cimiento.» «La tierra empapada se aprieta: el tramo baja y el muro se parte.» | [cazzani2017] |
-| 71,2–73,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): el maestro la mira, preocupado. | «Llaman a un maestro para que la vea.» | «que traxiessen maestros que la veyessen» [bartolome1995] |
-| 73,8–77,2 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | | |
-| 77,2–81,7 | El llamado | Lo mismo, con la tarjeta. | «Sigue la cuenta. Vas a ver construirse una catedral entera, piedra a piedra.» | |
+| 0–7 | El alba | Desde afuera y bajo, la villa entera en su tierra: los campos, la cerca, los tejados, la iglesia chica en medio, las lomas con encinas, la sierra de lejos y el cielo; con luz de amanecer, que deja las sombras largas, y el humo de los hogares. La cámara entra por encima de la cerca y baja hasta la plaza; por la calle del Hospital salen los labradores con sus mulas, y el pastor con el rebaño. | |
+| 7–11,5 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
+| 11,5–14,9 | El mercado | Una mujer cruza la plaza y llega al puesto del toldo rojo; el hortelano levanta la vista. | mercado franco los lunes, 1407 [jarama2001] |
+| 14,9–17,5 | La compra | De cerca, de tres cuartos: ella señala, pregunta y sonríe. | |
+| 17,5–19,9 | El hortelano | Contraplano: él le contesta, cobra, le da lo suyo y se ríe. | |
+| 19,9–24,9 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | no se lava en la fuente [delval2008] |
+| 24,9–29,9 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
+| 29,9–35,4 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | [cordoba961], [covarrubias1611] |
+| 35,4–40,4 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | treinta pasadas alrededor, por las Partidas [cayetano1994] |
+| 40,4–45,4 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
+| 45,4–51,4 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
+| 51,4–57,6 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | el agua [bartolome1995]; la unión con las sepulturas, criterio |
+| 57,6–65,8 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | cómo asienta [cazzani2017]; la fosa más honda, criterio |
+| 65,8–71,2 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | [cazzani2017] |
+| 71,2–73,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): el maestro la mira, preocupado. | «que traxiessen maestros que la veyessen» [bartolome1995] |
+| 73,8–77,2 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | |
+| 77,2–81,7 | El llamado | Lo mismo, con la tarjeta. | |
+
+## Los textos
+
+**Se editan en `e00-textos.md`**, plano por plano (y el llamado, igual para todos los episodios, en
+`textos-comunes.md`): el video los lee de ahí, y al guardar el visor se recarga con lo nuevo (Nico, 4-dic: «quiero
+poder editarlos fácilmente»). Por eso no están en la tabla de arriba.
+
+Dicen lo que se ve en cada plano, en presente y con su sujeto, sin comentarlo (Nico, 4-dic: «tienen que tener algo así
+como un aspecto naturalista, o realista: describir lo que pasa»). Los planos de diálogo (la compra y el hortelano) y el
+del maestro que señala van sin texto. Y no tapan lo que se muestra (Nico, 4-dic: «unos tapan la iglesia completamente en
+un caso»): el año, más chico (de 150 px a 92), y la línea abajo, como un subtítulo, sobre lo que tapa Instagram; en la
+fuente, las cigüeñas y el atrio, arriba bajo el año, porque lo que importa está abajo. En los insertos, sin año, arriba.
+El corte y el desde arriba del final del porqué miran más abajo, para que el cimiento y la fosa no caigan bajo lo que
+tapa la app. La tarjeta del llamado va arriba, en el lugar del año, y el plano del maestro baja lo mirado para que no
+tape la grieta.
 
 ## El llamado
 

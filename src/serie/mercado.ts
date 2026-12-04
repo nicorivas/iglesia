@@ -15,13 +15,13 @@
 // (src/serie/pueblo/): las usan también las tiendas de las calles y los corrales. Lo que se vende (`mercancia`) se pone en
 // un puesto de la plaza o en el tablero de una tienda.
 import * as THREE from 'three';
-import { BOXN, Builder, Mx, MxE, Pieza, beam, box } from '../motor/geometria';
+import { BOXN, Builder, Mx, MxE, Pieza, beam, col } from '../motor/geometria';
 import { Kind } from '../motor/material';
 import { V3, azar, rngOf } from '../motor/util';
 import { S } from '../obra/escena';
 import { WOOD, WOOD2 } from '../obra/paleta';
 import { CANTARO, CESTA, CIL, ESF, ICO0, ICO1, MATA, MIMBRE, MIMBRE_D, OLLA, PIEDRA, SACO, gallina } from './pueblo/enseres';
-import { camino, gastarHuella, mancha, rodadas } from './pueblo/caminos';
+import { camino, gastarHuella, mancha, rodadas, tierra } from './pueblo/caminos';
 
 export function construirMercado(t0: number) {
   const az = azar.guardar();
@@ -38,7 +38,11 @@ export function construirAtrio(trazaAtrio: number) {
 // ---------- el atrio de tierra de la iglesia vieja ----------
 function atrioDeTierra(desde: number, hasta: number) {
   const R = rngOf(1205), o = (extra: Pieza): Pieza => ({ t0: desde, t1: hasta, ...extra });
-  box(S, -16.2, 0, -16.5, 27, 0.018, 15.5, o({ color: 0xcbb48a, kind: Kind.SueloSerie }));
+  // la tierra del atrio, pintada sobre el pasto (pueblo/caminos.ts, tierra): antes una caja, de borde recto y repasado por
+  // el contorno. Entra un poco bajo la plaza (que la tapa) y deja un hueco con la iglesia y una franja al pie de sus
+  // muros, de hierba que no se pisa (antes, cuatro tiras de pasto). Desde el 4-dic no depende del año: se ve siempre
+  const abside = Array.from({ length: 9 }, (_, k): [number, number] => { const a = -Math.PI / 2 + k * Math.PI / 8; return [7 + 3.9 * Math.cos(a), 3.9 * Math.sin(a)]; });
+  tierra([[-18, -17.4], [27.5, -17.4], [27.1, 15.1], [9, 16.1], [-6, 15.4], [-18, 15.9]], 0xcbb48a, [[[-13.95, 3.75], [-13.95, -3.75], ...abside]]);
   // el camino gastado, más claro: de la plaza a la puerta del sur, y de la calle del sur a la puerta, que se abre en un
   // ensanche delante de ella (líneas, pueblo/caminos.ts; antes, tres cajas rectas)
   camino([[-16.2, 6.5], [-11.5, 6.4], [-7.4, 5.7], [-4.8, 4.2]], 1.7, 'gastado');
@@ -54,7 +58,7 @@ function atrioDeTierra(desde: number, hasta: number) {
     if (borde) { const lado = Math.floor(R() * 4); if (lado === 0) z = -16.3 + R() * 2.5; else if (lado === 1) z = 13 + R() * 2.4; else if (lado === 2) x = -16 + R() * 2.5; else x = 24 + R() * 2.8; }
     if (!libre(x, z)) continue;
     const r = R();
-    if (r < 0.5) S.add(new THREE.CylinderGeometry(1, 1, 1, 7), Mx(x, 0.02, z, 0.5 + R() * 1.1, 0.012, 0.4 + R() * 0.8, R() * 3), o({ color: SECA[Math.floor(R() * 4)], jitter: 0.05 }));
+    if (r < 0.5) { const rx = 0.5 + R() * 1.1, rz = 0.4 + R() * 0.8, giro = R() * 3; manchaChata(x, z, rx, rz, giro, col(SECA[Math.floor(R() * 4)], 0.05), o({})); }
     else if (r < 0.85) for (let k = 0; k < 4; k++) S.add(MATA, MxE(x + (R() - 0.5) * 0.35, 0.12, z + (R() - 0.5) * 0.35, (R() - 0.5) * 0.7, R() * 3, (R() - 0.5) * 0.7, 0.06, 0.26 + R() * 0.12, 0.06), o({ color: SECA[Math.floor(R() * 4)], jitter: 0.06 }));
     else {                                                     // un cardo o una malva: tallo, hojas y la flor
       const flor = R() < 0.5 ? FLOR_CARDO : FLOR_MALVA, h = 0.35 + R() * 0.3;
@@ -63,9 +67,18 @@ function atrioDeTierra(desde: number, hasta: number) {
       S.add(ESF, Mx(x, h + 0.03, z, 0.05, 0.05, 0.05), o({ color: flor }));
     }
   }
-  // al pie de los muros de la iglesia vieja, una franja de hierba que no se pisa
-  for (const [x0, z0, x1, z1] of [[-13.6, 3.3, -9.8, 3.75], [-2.6, 3.3, 7.2, 3.75], [-13.6, -3.75, 7.2, -3.3], [-14.1, -3.3, -13.6, 3.3]] as const)
-    box(S, x0, 0.018, z0, x1, 0.03, z1, o({ color: 0xa9a85e, kind: Kind.PastoSerie, jitter: 0.04 }));
+}
+
+// una mancha chata de hierba agostada sobre la tierra: una cara plana a 2 cm, de borde torcido (antes, un cilindro de
+// siete lados, y se veía el heptágono), sin costados. El torcido sale del lugar, no del azar
+function manchaChata(x: number, z: number, rx: number, rz: number, giro: number, c: THREE.Color, o: Pieza) {
+  const n = 16, f1 = (x * 12.9898 + z * 78.233) % 6.283, f2 = (x * 39.34 + z * 11.13) % 6.283, cg = Math.cos(giro), sg = Math.sin(giro);
+  const P = (k: number) => {
+    const a = k / n * Math.PI * 2, r = 1 + 0.22 * Math.sin(3 * a + f1) + 0.12 * Math.sin(5 * a + f2), u = Math.cos(a) * rx * r, v = Math.sin(a) * rz * r;
+    return new V3(x + u * cg - v * sg, 0.02, z + u * sg + v * cg);
+  };
+  const centro = new V3(x, 0.02, z), op: Pieza = { ...o, _c: c, pivot: centro };
+  for (let k = 0; k < n; k++) S.tri(centro, P(k + 1), P(k), op);
 }
 
 // ---------- la plaza: rodadas, caminos gastados, cantos, paja y el abrevadero ----------

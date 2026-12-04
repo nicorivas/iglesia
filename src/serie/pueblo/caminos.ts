@@ -14,6 +14,7 @@
 // 0,75 m de su eje.
 import * as THREE from 'three';
 import { U } from '../../motor/material';
+import { adentro } from './poligono';
 
 type P2 = [number, number];
 export type Clase = 'senda' | 'gastado' | 'mojado';
@@ -27,6 +28,55 @@ export function camino(p: P2[], ancho: number, clase: Clase = 'senda') { if (p.l
 export function mancha(x: number, z: number, radio: number, clase: Clase) { camino([[x, z]], 2 * radio, clase); }
 // las rodadas de un camino de carros: dos surcos a 0,75 m a cada lado de su eje
 export function rodadas(p: P2[]) { if (p.length > 1) RODADOS.push(p); }
+
+// ---------- los suelos de tierra sobre el pasto ----------
+// Un suelo de tierra en medio del pasto (el atrio de la iglesia vieja, el cementerio, la tierra de la villa que entra en
+// la maqueta) tampoco se hace con una caja (Nico, 4-dic: «se nota demasiado el borde entre el pasto y el suelo de la
+// iglesia… por el render de bordes destacados»): la caja tiene costados, el contorno los repasa y su borde es recto. Es
+// un polígono (con huecos, si los tiene) y su color, que el sombreador pinta sobre el pasto con el borde torcido y una
+// orilla de hierba pisada, como un camino. Donde dos se tocan, el borde entre sus colores también se tuerce. Solo en la
+// maqueta (la textura fina).
+interface Area { p: P2[]; huecos: P2[][]; rgb: [number, number, number]; s: number }
+const AREAS: Area[] = [];
+export function tierra(p: P2[], color: number, huecos: P2[][] = []) {
+  AREAS.push({ p, huecos, rgb: [(color >> 16) & 255, (color >> 8) & 255, color & 255], s: AREAS.length * 1.7 + 0.3 });
+}
+// un ruido suave para torcer el borde entre dos suelos (en metros, de -1 a 1)
+const ruido = (x: number, z: number, s: number) => 0.55 * Math.sin(x * 0.53 + s) * Math.sin(z * 0.47 + 1.7 * s) + 0.3 * Math.sin((x - z) * 1.31 + 2.3 * s) + 0.15 * Math.sin((x + z) * 2.9 + s);
+// El borde de afuera de un suelo, torcido en grande (Nico, 4-dic: «el límite entre la tierra y el pasto es demasiado
+// recto»): el punto donde se mide la distancia se corre hasta unos 2 m, en ondas de 15 a 40 m, así el lado recto del
+// polígono sale en entrantes y salientes; el sombreador le pone encima el torcido chico. El mismo para todos los suelos
+// (los que se tocan se tuercen juntos); los huecos (la iglesia en el atrio) no se tuercen.
+const torcer = (x: number, z: number): P2 => [
+  x + 1.3 * Math.sin(0.16 * x + 0.07 * z + 0.4) + 0.7 * Math.sin(-0.05 * x + 0.21 * z + 2.1) + 0.35 * Math.sin(0.43 * x - 0.31 * z),
+  z + 1.3 * Math.sin(0.06 * x + 0.17 * z + 1.3) + 0.7 * Math.sin(0.23 * x - 0.04 * z + 0.6) + 0.35 * Math.sin(0.29 * x + 0.47 * z + 2.2),
+];
+// la distancia con signo al borde de un polígono (negativa adentro)
+function aPoligono(P: P2[], x: number, z: number) {
+  let d = Infinity;
+  for (let k = 0; k < P.length; k++) d = Math.min(d, aSegmento(x, z, P[k], P[(k + 1) % P.length]));
+  return adentro(P, x, z) ? -d : d;
+}
+function pintarAreas(L: Lienzo) {
+  const mejor = new Float32Array(L.W * L.H).fill(Infinity);
+  for (const A of AREAS) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of A.p) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    const m = L.rango + 2.5;                                       // (lo que se corre el borde)
+    const i0 = Math.max(0, Math.floor((x0 - m - L.x0) / L.paso)), i1 = Math.min(L.W - 1, Math.ceil((x1 + m - L.x0) / L.paso));
+    const j0 = Math.max(0, Math.floor((z0 - m - L.z0) / L.paso)), j1 = Math.min(L.H - 1, Math.ceil((z1 + m - L.z0) / L.paso));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = L.x0 + (i + 0.5) * L.paso, z = L.z0 + (j + 0.5) * L.paso, [tx, tz] = torcer(x, z);
+      // el suelo: adentro del polígono torcido y afuera de cada hueco (sin torcer)
+      let d = aPoligono(A.p, tx, tz);
+      for (const h of A.huecos) d = Math.max(d, -aPoligono(h, x, z));
+      const q = j * L.W + i, ix = q * 4, v = Math.max(0, Math.min(255, Math.round((0.5 + d / (2 * L.rango)) * 255)));
+      if (v < L.d[ix]) L.d[ix] = v;
+      const de = d + 0.35 * ruido(x, z, A.s);                   // el color: el del suelo más adentro, con el borde torcido
+      if (de < mejor[q]) { mejor[q] = de; L.d[ix + 1] = A.rgb[0]; L.d[ix + 2] = A.rgb[1]; L.d[ix + 3] = A.rgb[2]; }
+    }
+  }
+}
 
 // el color de la tierra de los caminos sobre el pasto
 export const TIERRA_CAMINO = 0xd3bd92;
@@ -87,11 +137,13 @@ export function hornearCaminos() {
   for (const p of [...TRAZOS.map((t) => t.p), ...RODADOS]) for (const [x, z] of p) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
   const G = lienzo(Math.floor(x0 - 12), Math.floor(z0 - 12), Math.ceil(x1 + 12), Math.ceil(z1 + 12), 0.5, 4);
   pintar(G);
-  U.uCamF.value = textura(F); U.uCamG.value = textura(G);
+  const A = lienzo(FINO.x0, FINO.z0, FINO.x1, FINO.z1, FINO.paso, FINO.rango);
+  pintarAreas(A);
+  U.uCamF.value = textura(F); U.uCamG.value = textura(G); U.uSueF.value = textura(A); U.uSueOn.value = AREAS.length ? 1 : 0;
   U.uCamFB.value.set(F.x0, F.z0, 1 / (F.W * F.paso), 1 / (F.H * F.paso));
   U.uCamGB.value.set(G.x0, G.z0, 1 / (G.W * G.paso), 1 / (G.H * G.paso));
   U.uCamR.value.set(F.rango, G.rango);
   const c = new THREE.Color(TIERRA_CAMINO); U.uSenda.value.set(c.r, c.g, c.b);
   U.uCamOn.value = 1;
-  return { fino: [F.W, F.H], grueso: [G.W, G.H], trazos: TRAZOS.length };
+  return { fino: [F.W, F.H], grueso: [G.W, G.H], trazos: TRAZOS.length, areas: AREAS.length };
 }

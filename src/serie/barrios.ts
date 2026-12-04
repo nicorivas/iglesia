@@ -30,7 +30,7 @@ import { RECETAS, REPARTO, entre, sortear } from './pueblo/casas/recetas';
 import { planear } from './pueblo/casas/planear';
 import { armarCasa } from './pueblo/casas/armar';
 import { Marco } from './pueblo/marco';
-import { cubo, escalera, lienzo, marcoDe, postigo, puerta } from './pueblo/muralla';
+import { cubo, escalera, lienzo, marcoDe, pieDeLaCerca, postigo, puerta } from './pueblo/muralla';
 import { alBorde, rayo, rect, sePisan, suelo, type P2 } from './pueblo/poligono';
 import { RESERVAS, type Hecho, type Reserva } from './oficios';
 import { TRAZADO, type Manzana, type PuertaT } from './trazado';
@@ -56,7 +56,7 @@ const TIERRA = 0xd2bd93, CORRAL = SUELO_CORRAL;
 export function construirBarrios() {
   const R = rngOf(500);
   const n = NUCLEO;
-  suelo(CERCA, 0.006, { color: TIERRA, kind: Kind.SueloSerie }, [[[n.x0, n.z0], [n.x0, n.z1], [n.x1, n.z1], [n.x1, n.z0]]]);
+  suelo(CERCA, 0.006, { color: TIERRA, kind: Kind.SueloSerie }, [orillaDe(n)]);
   suelo(ARRABAL, 0.004, { color: TIERRA, kind: Kind.SueloSerie });
   cerca();
   calles(rngOf(501));
@@ -66,10 +66,27 @@ export function construirBarrios() {
   return casas;
 }
 
+// El agujero del suelo de la villa donde va la maqueta, con el borde torcido: la tierra de la villa entra en el pasto de
+// la maqueta entre 30 cm y casi 5 m, cada 70 cm, en ondas de unos 35, 12 y 4 m (Nico, 4-dic: el borde recto se notaba
+// demasiado contra el pasto; y después, con ondas de solo 2 m, «el límite entre la tierra y el pasto es demasiado
+// recto»). Es una cara plana, sin costados: no la repasa el contorno.
+function orillaDe(n: typeof NUCLEO): P2[] {
+  const esquinas: P2[] = [[n.x0, n.z0], [n.x0, n.z1], [n.x1, n.z1], [n.x1, n.z0]], adentro: P2[] = [[1, 0], [0, -1], [-1, 0], [0, 1]], P: P2[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = esquinas[i], b = esquinas[(i + 1) % 4], m = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.7);
+    for (let k = 0; k < m; k++) {
+      const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m;
+      const r = 0.3 + 4.4 * (0.5 + 0.24 * Math.sin(x * 0.18 + z * 0.17 + 0.7) + 0.16 * Math.sin(x * 0.52 - z * 0.49 + 1.3) + 0.08 * Math.sin(x * 1.4 + z * 1.3));
+      P.push([x + adentro[i][0] * r, z + adentro[i][1] * r]);
+    }
+  }
+  return P;
+}
+
 // ---------- la cerca: lienzos, cubos cada 40 m, las puertas, el postigo y las escaleras al adarve ----------
 // Las piezas, en pueblo/muralla.ts; aquí, dónde va cada una.
 function cerca() {
-  const o: Pieza = { t0: 1300 }, R = rngOf(1300), N = CERCA.length;
+  const o: Pieza = { t0: 1300 }, R = rngOf(1300), N = CERCA.length, cubos: [number, number, number][] = [];
   const lado = (i: number) => { const a = CERCA[i], b = CERCA[(i + 1) % N], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, b, L, ex: (b[0] - a[0]) / L, ez: (b[1] - a[1]) / L }; };
   // hacia afuera: a la derecha de cada lado; en un vértice, entre los dos
   const afuera = (i: number) => { const p = lado((i - 1 + N) % N), q = lado(i); return Math.atan2(-p.ex - q.ex, p.ez + q.ez); };
@@ -88,13 +105,14 @@ function cerca() {
     }
     lienzo(en(s0), en(L), o, R);
     for (const s of postigos) postigo(a, b, s, o);
-    cubo(a[0], a[1], 3.4, afuera(i), o);
+    cubo(a[0], a[1], 3.4, afuera(i), o); cubos.push([a[0], a[1], 3.4]);
     const m = Math.floor(L / 40), normal = Math.atan2(-ex, ez);
     for (let k = 1; k < m; k++) {
       const s = L * k / m;
-      if (cortes.every((c) => Math.abs(c - s) > 16) && postigos.every((t) => Math.abs(t - s) > 5)) cubo(...en(s), 3.0, normal, o);
+      if (cortes.every((c) => Math.abs(c - s) > 16) && postigos.every((t) => Math.abs(t - s) > 5)) { cubo(...en(s), 3.0, normal, o); cubos.push([...en(s), 3.0]); }
     }
   }
+  pieDeLaCerca(CERCA, cubos);                                     // la tierra al pie, por fuera (muralla.ts)
 }
 
 // ---------- las calles: su suelo ----------

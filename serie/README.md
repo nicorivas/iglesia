@@ -27,9 +27,10 @@ Madrid y se empezó el primer entregable, «El sillar de Pero» (`version-final.
   románica que se levanta) a 1500 con los episodios de la biblia en la línea de tiempo, la villa y su gente, la planta y la
   sección para ver adentro, y una conversación de muestra en primer plano (tecla V). Qué tiene, en `version-final.md`
   §10.2, «La iglesia terminada y los personajes de cerca».
-- `episodios/` — el guion de cada episodio que ya se puede sacar en video: los segundos, el año, la cámara, los textos
-  en pantalla y el borrador del texto del post (qué es cierto, de dónde sale y qué es inventado). El primero es
-  `e00-la-villa.md`, el prólogo: viñetas de la villa en 1437 y la grieta. Los episodios se miran en el visor, «Video»
-  (E), en el cuadro de Instagram y en tiempo real.
+- `episodios/` — el guion de cada episodio que ya se puede sacar en video: los segundos, el año, la cámara y el borrador
+  del texto del post (qué es cierto, de dónde sale y qué es inventado). El primero es `e00-la-villa.md`, el prólogo:
+  viñetas de la villa en 1437 y la grieta. **Los textos en pantalla se editan en su archivo**, `e00-textos.md`, plano por
+  plano, y el llamado del final, igual en todos, en `textos-comunes.md`: el video los lee de ahí. Los episodios se miran
+  en el visor, «Video» (E), en el cuadro de Instagram y en tiempo real; al guardar un archivo de textos, se recarga.
 - `salida/` — lo que saca `npm run video` (planos sin pérdida, el `.mp4`, fotos). Está fuera de git.  El código del video
   está en `../src/serie/` y `../scripts/video.mjs` (el README del repositorio).

@@ -34,8 +34,9 @@ export function conLlamado(planos: Plano[], dur = 4.5): Plano[] {
     nombre: 'llamado', escena: u.escena, objeto: u.objeto, dur, animo: u.animo, luz: u.luz,
     obra: () => u.obra(fin), gente: (s) => u.gente(fin + s),
     camara: (s) => { const k = u.camara(fin); return { ...k, ancho: k.ancho * (1 - 0.04 * suave(s / dur)) }; },
+    // (la tarjeta va arriba, donde estaba el año, que se apaga mientras ella entra: abajo tapaba lo último que se ve)
     textos: (s) => [
-      ...(u.textos?.(fin) ?? []).filter((t) => t.tipo === 'año').map((t) => ({ ...t, a: 1 })),
+      ...(u.textos?.(fin) ?? []).filter((t) => t.tipo === 'año').map((t) => ({ ...t, a: 1 - ver(s) })),
       { tipo: 'llamado', txt: '', a: ver(s) },
     ],
   }];

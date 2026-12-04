@@ -81,8 +81,8 @@ function estado(p: Plano, s: number) {
     else { verGente(t, ['niños']); vivir(a, t, p.animo); }
   }
   for (const k of LUZ) aplicarAspecto(k, (p.luz as any)?.[k] ?? BASE_LUZ[k]);   // la luz del plano, sobre la elegida
-  const k = p.camara(s); poner(cam, k); sombraPara(k.mira, k.ancho);
-  atmosfera(cam, k.mira, k.ancho, (p.escena ?? 'obra') === 'maqueta' ? BG : null);
+  const k = p.camara(s); poner(cam, k); sombraPara(k.mira, k.ancho, Number(p.luz?.sombraAbarca ?? 1.3));
+  atmosfera(cam, k.mira, k.ancho, (p.escena ?? 'obra') === 'maqueta' ? BG : null, p.luz);
 }
 
 // La grúa de la web suaviza el paso de sus hombres con el cuadro anterior. Para que el cuadro n salga siempre igual,

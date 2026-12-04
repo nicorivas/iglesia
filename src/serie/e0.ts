@@ -13,6 +13,8 @@ import type { Animo } from './vida';
 import { Toma, acercar, suave } from './camara';
 import { VIEJA_PLAN } from './iglesia';
 import { MAESTRO } from './vida';
+import { leerRotulos, lineasDe, revisar, type Linea } from './rotulos';
+import TEXTOS from '../../serie/episodios/e00-textos.md?raw';
 
 const P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const AÑO = 1437.55;                                   // un lunes de julio de 1437: siega, cigüeñas con pollos, vencejos
@@ -21,7 +23,15 @@ const ver = (s: number, a: number, b: number) => suave(Math.min((s - a) / FUNDE,
 
 // la luz del día, de una viñeta a otra (apariencia.ts, LUZ); el rumbo del sol, desde el este hacia el sur
 type Luz = Record<string, string | number>;
-const ALBA: Luz = { solRumbo: -30, solAltura: 11, solFuerza: 1.9, solColor: '#ffc8a0', cieloArriba: '#c6d0ec', cieloSuelo: '#8a7c6a', expo: 1.0, calid: -0.03, fondo: '#c9d4ea' };
+// El alba (Nico, 4-dic, entre tres versiones: «la C»): el sol a 7°, cálido, con las sombras largas que dejan las calles
+// en sombra y encienden los tejados y las fachadas al este; poco cielo de relleno, que la sombra no se aclare; el cielo
+// en degradé, azul arriba y rosado en el horizonte, con la franja rosa y la sombra de la tierra del lado contrario al
+// sol; la neblina baja en el llano, de la que salen las lomas y la sierra; y la sombra que abarca toda la villa
+// (apariencia.ts, atmosfera y sombraPara)
+const ALBA: Luz = { solRumbo: -30, solAltura: 7, solFuerza: 3.4, solColor: '#ffb98c', cieloFuerza: 0.85, cieloArriba: '#a9b8e4', cieloSuelo: '#86746a', relleno: 0.4,
+  expo: 1.08, calid: 0.04, satu: 1.05, fondo: '#dccfd8', sombraAbarca: 3.2,
+  cieloZenit: '#8aa2d6', cieloHorizonte: '#e6d4da', cieloSol: '#ffdcb0', franja: '#f2bcc0', franjaFuerza: 0.85, sombraTierra: '#9ea8c8', sombraFuerza: 0.55,
+  neblina: 0.75, neblinaAlto: 32, neblinaLejos: 1300 };
 const MAÑANA: Luz = { solRumbo: 35, solAltura: 38 };
 const MEDIODIA: Luz = {};
 const OCASO: Luz = { solRumbo: 212, solAltura: 8, solFuerza: 1.7, solColor: '#ffb27a', cieloArriba: '#f0d2c2', cieloSuelo: '#7c6858', expo: 0.96, calid: 0.1, fondo: '#ecd8ca' };
@@ -29,17 +39,21 @@ const LLUVIA: Luz = { solFuerza: 0.45, cieloArriba: '#c8cdd6', cieloSuelo: '#7e7
 
 // Una viñeta: dur segundos; la cámara va de `de` a `a` (parejo, sin detenerse en el medio); `seg` es dónde empieza en el
 // reloj de la gente; las líneas, en segundos de la viñeta; el título del episodio solo en la primera.
-interface Viñeta { nombre: string; dur: number; de: Toma; a: Toma; seg: number; lineas?: [number, number, string][]; animo?: Animo; año?: (s: number) => number; titulo?: boolean; luz?: Luz; entrada?: number }
+// Los textos, de su archivo (serie/episodios/e00-textos.md; rotulos.ts): ahí se editan, plano por plano por su nombre
+// (Nico, 4-dic: «quiero poder editarlos fácilmente»). Cada línea dice lo que se ve en ese plano, en presente y con su
+// sujeto, sin comentarlo, y va donde no tapa lo que se muestra (abajo, como un subtítulo, o arriba bajo el año: cuadro.ts)
+const R = leerRotulos(TEXTOS);
+interface Viñeta { nombre: string; dur: number; de: Toma; a: Toma; seg: number; lineas?: Linea[]; animo?: Animo; año?: (s: number) => number; titulo?: boolean; luz?: Luz; entrada?: number }
 function viñeta(v: Viñeta): Plano {
-  const año = v.año ?? (() => AÑO);
+  const año = v.año ?? (() => AÑO), lineas = v.lineas ?? lineasDe(R, v.nombre, v.dur);
   return {
     nombre: v.nombre, escena: 'maqueta', dur: v.dur, animo: v.animo, luz: v.luz,
     obra: año, gente: (s) => v.seg + s,
     camara: (s) => mezcla(v.de, v.a, s / v.dur, v.entrada),
     textos: (s) => {
       const out: Texto[] = [{ tipo: 'año', txt: String(Math.floor(año(s))), a: 1 }];
-      if (v.titulo) out.push({ tipo: 'titulo', txt: 'Prólogo · La villa', a: ver(s, 0.2, v.dur) });
-      for (const [a, b, txt] of v.lineas ?? []) if (s > a && s < b) out.push({ tipo: 'linea', txt, a: ver(s, a, b) });
+      if (v.titulo && R.titulo) out.push({ tipo: 'titulo', txt: R.titulo, a: ver(s, 0.2, v.dur) });
+      for (const [a, b, txt, donde] of lineas) if (s > a && s < b) out.push({ tipo: 'linea', txt, a: ver(s, a, b), donde });
       return out;
     },
   };
@@ -49,17 +63,18 @@ function viñeta(v: Viñeta): Plano {
 function mezcla(a: Toma, b: Toma, u: number, entrada = 0.15): Toma {
   const e = entrada * suave(u) + (1 - entrada) * Math.min(1, Math.max(0, u));
   const fov = a.fov !== undefined && b.fov !== undefined ? a.fov * Math.pow(b.fov / a.fov, e) : undefined;
-  return { mira: a.mira.clone().lerp(b.mira, e), ancho: a.ancho * Math.pow(b.ancho / a.ancho, e), az: a.az + (b.az - a.az) * e, el: a.el + (b.el - a.el) * e, fov };
+  return { mira: a.mira.clone().lerp(b.mira, e), ancho: a.ancho * Math.pow(b.ancho / a.ancho, e), az: a.az + (b.az - a.az) * e, el: a.el + (b.el - a.el) * e, fov, centro: b.centro ?? a.centro };
 }
 
 // ---------- el lunes, del alba al anochecer ----------
 const DIA: Plano[] = [
   // el alba: la villa entera en su tierra, desde afuera y bajo, con la sierra y el cielo arriba (Nico, 2-dic: le faltaba
   // dónde estamos); la cámara entra por encima de la cerca y baja hasta la plaza. Con su propia lente, la de un plano
-  // con horizonte (40°), y no la casi ortográfica de los panorámicos: sin perspectiva no hay horizonte
+  // con horizonte (40°), y no la casi ortográfica de los panorámicos: sin perspectiva no hay horizonte. Arranca mirando
+  // casi al frente, con el horizonte a un tercio desde arriba (Nico, 4-dic: «la C»), para que el título caiga sobre el
+  // cielo y la sierra y la villa quede entera abajo
   viñeta({ nombre: 'alba', dur: 7, seg: 0, titulo: true, luz: ALBA, entrada: 0.6,
-    de: { mira: P(-20, 0, -15), ancho: 150, az: 52, el: 13, fov: 40 }, a: { mira: P(-14, 3, -2), ancho: 72, az: 66, el: 33, fov: 40 },
-    lineas: [[0.9, 6.6, 'Castilla, un lunes de julio de 1437.']] }),
+    de: { mira: P(-20, 40, -15), ancho: 150, az: 52, el: 3, fov: 40 }, a: { mira: P(-14, 3, -2), ancho: 72, az: 66, el: 33, fov: 40 } }),
   // el olmo con el viento, y dos niños que se persiguen alrededor (el olmo, de fondo: no se enseña como dato)
   viñeta({ nombre: 'olmo', dur: 4.5, seg: 3, luz: MAÑANA, animo: { viento: 0.07 },
     de: { mira: P(-11, 6.5, 18.6), ancho: 24, az: 192, el: 14 }, a: { mira: P(-11, 6.2, 18.6), ancho: 21, az: 184, el: 13 } }),
@@ -67,8 +82,7 @@ const DIA: Plano[] = [
   // contesta, cobra y le da (contraplano). Los dos, de tres cuartos, cabeza y hombros, con un lente más largo (30°) que
   // aplana la cara (vida.ts: la compradora y el hortelano, al mismo reloj; ella llega al puesto en el segundo 10)
   viñeta({ nombre: 'mercado', dur: 3.4, seg: 7.6, luz: MAÑANA,
-    de: { mira: P(-30.6, 1.3, 12.4), ancho: 10, az: 2, el: 18 }, a: { mira: P(-31, 1.3, 12.8), ancho: 8.6, az: 9, el: 17 },
-    lineas: [[0.4, 3.3, 'Los lunes hay mercado.']] }),
+    de: { mira: P(-30.6, 1.3, 12.4), ancho: 10, az: 2, el: 18 }, a: { mira: P(-31, 1.3, 12.8), ancho: 8.6, az: 9, el: 17 } }),
   viñeta({ nombre: 'compra', dur: 2.6, seg: 11, luz: MAÑANA,
     de: { mira: P(-31.33, 1.52, 12.67), ancho: 0.72, az: 72, el: 8, fov: 30 }, a: { mira: P(-31.33, 1.52, 12.67), ancho: 0.64, az: 67, el: 8, fov: 30 } }),
   viñeta({ nombre: 'vende', dur: 2.4, seg: 13.6, luz: MAÑANA,
@@ -78,20 +92,16 @@ const DIA: Plano[] = [
     de: { mira: P(-24.5, 1.2, -12), ancho: 11, az: 120, el: 20 }, a: { mira: P(-24.5, 1.2, -12), ancho: 9.5, az: 112, el: 19 } }),
   // afuera, el pastor con sus ovejas por el camino, entre el trigo y las viñas
   viñeta({ nombre: 'campo', dur: 5, seg: 14, luz: MAÑANA,
-    de: { mira: P(33.5, 0.8, 20.2), ancho: 13, az: 70, el: 28 }, a: { mira: P(30.5, 0.8, 20.2), ancho: 11.5, az: 78, el: 27 },
-    lineas: [[0.4, 4.8, 'Alrededor, trigo y viñas.']] }),
+    de: { mira: P(33.5, 0.8, 20.2), ancho: 13, az: 70, el: 28 }, a: { mira: P(30.5, 0.8, 20.2), ancho: 11.5, az: 78, el: 27 } }),
   // el mediodía en la espadaña: tañen las campanas, y en el nido, con los pollos, llega la otra cigüeña y crotoran
   viñeta({ nombre: 'cigüeñas', dur: 5.5, seg: 1.2, luz: MEDIODIA, animo: { tañen: [[1.3, 7.2]] },
-    de: { mira: P(-13, 13.8, 0), ancho: 8.5, az: 205, el: 9 }, a: { mira: P(-13, 14, 0), ancho: 7, az: 197, el: 10 },
-    lineas: [[0.6, 5.3, 'En la espadaña anidan las cigüeñas.']] }),
+    de: { mira: P(-13, 13.8, 0), ancho: 8.5, az: 205, el: 9 }, a: { mira: P(-13, 14, 0), ancho: 7, az: 197, el: 10 } }),
   // el atrio: alrededor de la iglesia, el cementerio; junto a la puerta, las sepulturas (y una que se está cavando)
   viñeta({ nombre: 'atrio', dur: 5, seg: 6, luz: MEDIODIA,
-    de: { mira: P(-6.6, 1.6, 5.4), ancho: 13, az: 62, el: 30 }, a: { mira: P(-6.4, 1.6, 5.2), ancho: 11.5, az: 70, el: 29 },
-    lineas: [[0.4, 4.8, 'Alrededor de la iglesia, el cementerio.']] }),
+    de: { mira: P(-6.6, 1.6, 5.4), ancho: 13, az: 62, el: 30 }, a: { mira: P(-6.4, 1.6, 5.2), ancho: 11.5, az: 70, el: 29 } }),
   // el anochecer: la villa entera y la iglesia chica en medio
   viñeta({ nombre: 'anochecer', dur: 5, seg: 20, luz: OCASO,
-    de: { mira: P(-8, 4, 2), ancho: 40, az: 142, el: 30 }, a: { mira: P(-7, 4, 2), ancho: 34, az: 134, el: 29 },
-    lineas: [[0.3, 4.8, 'La villa creció. La iglesia, de hace dos siglos, se quedó chica.']] }),
+    de: { mira: P(-8, 4, 2), ancho: 40, az: 142, el: 30 }, a: { mira: P(-7, 4, 2), ancho: 34, az: 134, el: 29 } }),
 ];
 
 // ---------- ese otoño: la grieta, y por qué ----------
@@ -99,8 +109,7 @@ const G0 = VIEJA_PLAN.grieta;
 const LEJOS: Toma = { mira: P(-6.5, 3.6, 3), ancho: 22, az: 95, el: 26 };
 const GRIETA: Toma = { mira: P(-6.4, 3.0, 3.3), ancho: 7.5, az: 70, el: 24 };
 const raja = viñeta({ nombre: 'grieta', dur: 6, seg: 25, de: GRIETA, a: GRIETA, luz: LLUVIA, animo: { lluvia: 1, viento: 0.09 },
-  año: (s) => G0 - 0.05 + 0.6 * suave((s - 1.2) / 4.6),
-  lineas: [[0.3, 5.8, 'Ese otoño, con las lluvias, el muro del sur se raja.']] });
+  año: (s) => G0 - 0.05 + 0.6 * suave((s - 1.2) / 4.6) });
 raja.camara = (s) => s < 1.8 ? acercar(LEJOS, GRIETA, suave(s / 1.8)) : { ...GRIETA, ancho: GRIETA.ancho * (1 - 0.05 * suave((s - 1.8) / 4.2)) };
 // el inserto del taller (objetos/grieta.ts): el mismo muro, con las sepulturas, el agua y el asiento; su reloj va en
 // estaciones (cuatro por año) desde 1390, abreviado hasta 1420. En modo explicativo, la cámara mira desde arriba en
@@ -117,24 +126,25 @@ const INSERTO: Luz = { fondo: '#b8bfc8' };
 // desde arriba en diagonal, el sol de lado, entre el muro y el corte, para que se vean las dos caras de la tierra cortada
 const INSERTO_ISO: Luz = { ...INSERTO, solRumbo: 52, solAltura: 50 };
 const FRENTE: Toma = { mira: P(-0.6, 3.0, 2.2), ancho: 11, az: 45, el: 35, fov: 3 };
-const linea = (PQ: [number, number, string][]) => (s: number) => PQ.filter(([a, b]) => s > a && s < b).map(([a, b, txt]) => ({ tipo: 'linea' as const, txt, a: ver(s, a, b) }));
+const linea = (PQ: Linea[]) => (s: number) => PQ.filter(([a, b]) => s > a && s < b).map(([a, b, txt]) => ({ tipo: 'linea' as const, txt, a: ver(s, a, b) }));
 const porque: Plano = {
   nombre: 'por qué', escena: 'objeto', objeto: 'grieta', dur: 6.2, luz: INSERTO_ISO,
   // las sepulturas, de 1424 a 1435; después, un otoño de lluvias (el de 1435), con el suelo de delante puesto
   obra: (s) => s < 3.1 ? est(1424 + 11.5 * s / 3.1) : est(1435.76 + 0.2 * (s - 3.1) / 3.1), gente: (s) => s,
   camara: (s) => ({ ...FRENTE, ancho: FRENTE.ancho * (1 - 0.05 * suave(s / 6.2)) }),
   lluvia: (s) => suave((s - 2.9) / 0.6),     // mientras pasan los años, sin lluvia; empieza con «Y el agua del alero…»
-  textos: linea([[0.3, 3.0, 'Junto a la puerta se entierra a los muertos: la tierra queda removida.'], [3.3, 6.0, 'Y el agua del alero cae justo ahí.']]),
+  textos: linea(lineasDe(R, 'por qué', 6.2)),
 };
-const CORTE: Toma = { mira: P(0, 3.3, 0.45), ancho: 7.0, az: 180, el: 16, fov: 3 };
+// (más abajo que antes, para que el cimiento y la fosa queden sobre lo que tapa Instagram, y no debajo: lo que se
+// explica pasa ahí; lo de arriba del muro puede salir del cuadro)
+const CORTE: Toma = { mira: P(0, 1.0, 0.45), ancho: 7.0, az: 180, el: 16, fov: 3 };
 const cede: Plano = {
   nombre: 'cede', escena: 'objeto', objeto: 'asiento', dur: 8.2, luz: INSERTO,
   obra: (s) => 1.2 + 9.2 * s / 8.2, gente: (s) => s,
   camara: (s) => ({ ...CORTE, ancho: CORTE.ancho * (1 - 0.06 * suave(s / 8.2)) }),
-  textos: linea([[0.2, 2.6, 'De lado, en corte: el cimiento, y pegada a él, la fosa, más honda.'], [2.8, 5.2, 'El agua se mete por la tierra suelta y empapa la de debajo del cimiento.'],
-    [5.4, 8.0, 'La tierra empapada cede: el muro baja y se ladea (aquí, diez veces más).']]),
+  textos: linea(lineasDe(R, 'cede', 8.2)),
 };
-const CERCA_ARCO: Toma = { mira: P(0.6, 2.2, 1.6), ancho: 7.5, az: 38, el: 35, fov: 3 };
+const CERCA_ARCO: Toma = { mira: P(0.6, 1.2, 1.6), ancho: 7.5, az: 38, el: 35, fov: 3 };
 // desde arriba, girada hacia el corte de la tierra (Nico, 24-nov: «el problema es más bien la cámara, que de frente no
 // deja ver cómo se mueve la tierra»): primero quieto, con el tramo que va a bajar marcado (en tono cálido, como en el
 // corte) y las flechas; después baja despacio, la tierra de debajo se aprieta (sus vetas se doblan) y se abre la grieta
@@ -143,15 +153,16 @@ const parte: Plano = {
   obra: (s) => est(1437.7 + 0.58 * suave((s - 1.0) / 3.2)), gente: (s) => s,     // (sin llegar a 1438,3: ahí entra el maestro)
   camara: (s) => ({ ...CERCA_ARCO, ancho: CERCA_ARCO.ancho * (1 - 0.05 * suave(s / 5.4)) }),
   lluvia: () => 1,                           // el otoño de 1437 llueve de principio a fin (y el maestro llega con lluvia)
-  textos: linea([[0.2, 2.5, 'La tierra, cortada por la fosa: es más honda que el cimiento.'], [2.7, 5.2, 'La tierra empapada se aprieta: el tramo baja y el muro se parte.']]),
+  textos: linea(lineasDe(R, 'se parte', 5.4)),
 };
 // el maestro que vino a verla (vida.ts): de cerca y desde la grieta (desde arriba, como lo vería ella), la mira
 // preocupado; después, de espaldas, la señala, dice algo y se queda dudando, con las manos atrás
 const [mx, mz] = MAESTRO;
 const maestro = viñeta({ nombre: 'maestro', dur: 2.6, seg: 4.6, año: () => G0 + 0.65, luz: LLUVIA, animo: { lluvia: 1, viento: 0.09 },
-  de: { mira: P(mx, 1.6, mz), ancho: 0.75, az: -121, el: 18, fov: 30 }, a: { mira: P(mx, 1.6, mz), ancho: 0.66, az: -116, el: 20, fov: 30 },
-  lineas: [[0.3, 2.5, 'Llaman a un maestro para que la vea.']] });
+  de: { mira: P(mx, 1.6, mz), ancho: 0.75, az: -121, el: 18, fov: 30 }, a: { mira: P(mx, 1.6, mz), ancho: 0.66, az: -116, el: 20, fov: 30 } });
 const señala = viñeta({ nombre: 'señala', dur: 3.4, seg: 7.2, año: () => G0 + 0.65, luz: LLUVIA, animo: { lluvia: 1, viento: 0.09 },
-  de: { mira: P(-6.0, 2.4, 5.2), ancho: 6.2, az: 64, el: 18 }, a: { mira: P(-6.0, 2.5, 5.1), ancho: 5.6, az: 68, el: 18 } });
+  // (lo mirado, más abajo en el cuadro: arriba entra la tarjeta del llamado, y no tiene que tapar la grieta)
+  de: { mira: P(-6.0, 2.4, 5.2), ancho: 6.2, az: 64, el: 18, centro: [0.48, 0.56] }, a: { mira: P(-6.0, 2.5, 5.1), ancho: 5.6, az: 68, el: 18, centro: [0.48, 0.56] } });
 
 export const E0: Plano[] = conLlamado([...DIA, raja, porque, cede, parte, maestro, señala]);
+revisar(R, 'e0', E0.map((p) => p.nombre));

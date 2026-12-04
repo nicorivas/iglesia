@@ -326,6 +326,14 @@ Nico, 1-dic: «busca la vista de 1629 y rehaz el plano». Lo que se usó está e
   resumen). El trazado, del plano «Trazado de sus murallas y señales de sus puertas» de la misma entrada, calzado sobre
   las calles de hoy y sobre los restos de OSM (la calle de la Muralla, al norte): **unas 7,8 ha y 1,1 km** (la cerca de
   trabajo de antes tenía 3,6 ha). El arroyo Matachivos la acompaña por el este.
+- **Su fábrica** (4-dic, Nico: «¿realmente se veían con los listones cruzados tan marcados?»): en el torreón de la
+  Montera, de fines del XIV, el arranque es de «grandes mampuestos careados y enripiados» con las esquinas de sillería;
+  después, verdugadas de **dos hiladas de ladrillo a tizón** que separan niveles de unos 70 cm (uno, de 125); ladrillos
+  de 28 × 16,5 × 4 cm en las verdugadas y de 31 × 13,5-14 × 5 en las esquinas; mechinales del andamio sobre las
+  verdugadas [T] [gil2013, p. 28]. En la fábrica mixta de piedra y ladrillo de la Baja Edad Media el ladrillo es solo de
+  la cara (no atraviesa el muro), y hacia el XV las verdugadas suelen ir cada unos 110 cm [T] [gil2013, p. 29].
+  Machones que armen cajones, no los menciona para Torrelaguna (son el aparejo de cajones de otras obras) ⟨leído así⟩.
+  El alto de la cerca, ⟨por verificar⟩.
 - **Las puertas** [T] [hc2024]: la de **Malacuera** o del Sol, al sur, donde arranca la calle mayor; la del **Cristo de
   Burgos** o de Uceda, al este (la única que queda; en 1437, de Uceda, que el Cristo de Burgos es posterior ⟨criterio⟩);
   la **Montera**, con su torre de ladrillo y caliza; la de **Buitrago** o del visitador, al norte, en la embocadura de la
@@ -595,6 +603,7 @@ Duración total: 46 s. Se puede alargar a 55 con una viñeta de reserva.
 |---|---|---|---|
 | arrabal | «Barrio del Arrabal» (Torrelaguna), *Todo sobre Madrid* (divulgación; cita un estudio de la Comunidad de Madrid sin referencia) | por resumen de la herramienta | https://todosobremadrid.com/que-hacer/barrio-del-arrabal/ |
 | cipripedia2016 | «La visita del académico: Ponz en la villa de Torrelaguna», *Cipripedia*, 29-jul-2016 (blog; trae el dibujo de la villa «con sus murallas y puertas», h. 1629, sin decir de dónde sale) | la imagen, y el pie por resumen | https://cipripedia.com/2016/07/29/la-visita-del-academico-ponz-en-la-villa-de-torrelaguna/ |
+| gil2013 | Gil Crespo, Ignacio Javier, «Fábricas mixtas de piedra y ladrillo en la fortificación medieval madrileña», *Anales del Instituto de Estudios Madrileños* LIII (2013), pp. 17-30 | el texto entero (pp. 27-29, Torrelaguna y las conclusiones) | https://dialnet.unirioja.es/descarga/articulo/5247119.pdf |
 | comunidad-cha | «El conjunto histórico artístico de la villa de Torrelaguna», Comunidad de Madrid | por resumen de búsqueda | https://www.comunidad.madrid/node/76055 |
 | folleto-torrelaguna | Folleto turístico y cultural de Torrelaguna, Ayuntamiento, 2020 | por resumen de búsqueda | https://turismo.torrelaguna.es/wp-content/uploads/2020/12/folleto-turístico-y-cultural.pdf |
 | granada-materiales | «Materiales y sistemas constructivos de la provincia de Granada en los siglos XV y XVI», Patronato de la Alhambra | por resumen de búsqueda | https://www.alhambra-patronato.es/ria/bitstream/handle/10514/149/materiales%20y%20sistemas%20constructivos%20de%20la%20provincia%20de%20Granada%20en%20los%20siglos%20XV%20y%20XVI.pdf?sequence=3 |

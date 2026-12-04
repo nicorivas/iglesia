@@ -131,8 +131,8 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
       U.uTime.value = año; U.uCut.value = 0; U.uSec.value = 0;
       if (enInserto) inserto(enInserto).o.animar?.(año, seg, p.lluvia?.(s));
       else { verGente(año, ['niños']); vivir(seg, año, p.animo); }
-      const k = p.camara(s); poner(cam, k); sombraPara(k.mira, k.ancho);
-      atmosfera(cam, k.mira, k.ancho, !enInserto && (p.escena ?? 'obra') === 'maqueta' ? BG : null);
+      const k = p.camara(s); poner(cam, k); sombraPara(k.mira, k.ancho, Number(p.luz?.sombraAbarca ?? 1.3));
+      atmosfera(cam, k.mira, k.ancho, !enInserto && (p.escena ?? 'obra') === 'maqueta' ? BG : null, p.luz);
       rotular(p.textos?.(s) ?? []);
       sesgo(); renderPersp(cam);
       $('v-hora').textContent = `${V.t.toFixed(1)} s de ${dur().toFixed(0)} · ${p.nombre}${enInserto ? '' : ' · ' + Math.floor(año)}`;

@@ -209,7 +209,10 @@ src/
     material.ts       el sombreador común: tiempos por vértice, tipos de superficie, cortes; Kind, Mode y Cut. Las
                       manchas del pasto y la tierra pisada de la serie (PastoSerie, SueloSerie), la luz suave y en
                       bandas de las copas de los árboles (Copa), las rayas de las hazas (Campo), las lomas (Ladera),
-                      los caminos que se pintan sobre el suelo y la atmósfera (uNiebla)
+                      el país de lejos (Lejos: el monte, las hazas y el granito, pintados), los caminos que se pintan
+                      sobre el suelo y la atmósfera (uNiebla, la de cerca; uNieblaL, la de los kilómetros). Ojo: en
+                      el borde de cada triángulo, las derivadas (fwidth) de este GPU saltan; en las mallas de
+                      triángulos chicos (el país, las lomas, las hazas) el dibujo mide el píxel sin derivadas (vPie)
     geometria.ts      Builder (la malla con sus atributos, partida en elementos si se pide), cajas, vigas, arcos y mallas sueltas
     util.ts           vectores, interpolación y el azar con semilla
   obra/               la iglesia y su entorno, una parte por archivo; index.ts las arma en orden
@@ -240,14 +243,22 @@ src/
     tinta.ts          las pasadas al doble, el contorno medido en perspectiva y la reducción a 1080×1920
     apariencia.ts     el aspecto que Nico eligió en el visor (luz, sombra, contorno), para el visor y el video; y la
                       sombra que sigue a cada toma en los episodios (sombraPara; sombraFija, la de la maqueta); y la
-                      atmósfera de las vistas lejanas (atmosfera: lo de más allá se aclara hacia el cielo)
+                      atmósfera de las vistas lejanas (atmosfera: lo de más allá se aclara hacia el cielo, y a los
+                      kilómetros, hacia un azul más oscuro que el cielo); y si la luz del plano lo pide, el cielo en
+                      degradé (una cúpula: cieloZenit, cieloHorizonte, cieloSol, la franja rosa y la sombra de la
+                      tierra del alba), con la atmósfera del color de su horizonte, la neblina baja (neblina,
+                      neblinaAlto, neblinaLejos) y la sombra que abarca más (sombraAbarca)
     camara.ts         la cámara en perspectiva, la lente que sigue al ancho de cuadro, el acercamiento y los recorridos;
                       lo mirado cae en el centro de lo que Instagram deja libre; con el horizonte en el cuadro, el
-                      fondo llega a la sierra de lejos
-    cuadro.ts         el cuadro de Instagram: sus zonas, los textos encima (Alegreya, en fuentes/) y la guía con la app
+                      fondo llega hasta 60 km (pais.ts)
+    cuadro.ts         el cuadro de Instagram: sus zonas, los textos encima (Alegreya, en fuentes/) y la guía con la app;
+                      el año chico, la línea abajo como subtítulo o arriba bajo el año, el llamado arriba
+    rotulos.ts        lee los textos de cada episodio de su archivo (serie/episodios/eNN-textos.md, y el llamado de
+                      textos-comunes.md): ahí se editan, plano por plano; el visor se recarga al guardar
     episodios.ts      cada episodio como lista de planos, en función del segundo del plano; también las fotos de la maqueta
     plano.ts          el plano (la unidad de un episodio) y el final común con el llamado a seguir la cuenta
-    e0.ts             el episodio 0, «La villa»: las viñetas de la villa en 1437 y la grieta
+    e0.ts             el episodio 0, «La villa»: las viñetas de la villa en 1437 y la grieta (sus textos, en
+                      serie/episodios/e00-textos.md)
     vida.ts           la vida en segundos: el viento en los árboles (viento.ts), el humo, las campanas, la gente que
                       anda, los labradores que salen al campo con sus mulas y el rebaño, los pájaros, la lluvia y las
                       ovejas (solo en los episodios)
@@ -283,7 +294,10 @@ src/
                       paredes y guardacantones; y el puente de piedra donde un camino cruza el arroyo
       caminos.ts      los caminos como líneas (camino, mancha, rodadas): no tienen geometría; al armar la villa se
                       hornean en un campo de distancias (fino en la maqueta, grueso en todo) y el sombreador del suelo
-                      los pinta con el borde irregular; clases senda, gastado y mojado
+                      los pinta con el borde irregular, en chico y en grande; clases senda, gastado y mojado; las
+                      rodadas, huellas anchas y desparejas. Y los suelos de tierra sobre el pasto (tierra: un polígono
+                      con huecos y su color), pintados igual, con el borde de afuera torcido en grande al hornearlo
+                      (torcer): el atrio y el cementerio
       fuente.ts       la fuente de caños de la plaza: pilón ochavado con brocal, grada y enlosado, el pilar con sus
                       mascarones, caños y remate, los chorros y sus ondas (fluir, cada cuadro), el rebosadero, el
                       abrevadero, la reguera al sumidero, la tierra mojada y los cántaros
@@ -294,21 +308,32 @@ src/
       poligono.ts     lo de repartir una manzana torcida: adentro, distancia al borde, rayos, rectángulos que se
                       pisan y el suelo de un polígono
       aparejo.ts      el ladrillo del aparejo toledano, con volumen: la verdugada (hiladas que salen 6 cm, con la junta
-                      metida) y el machón dentellado; lo usan las casas y la cerca
-      muralla.ts      la cerca: el lienzo de aparejo toledano (cajones de mampostería entre verdugadas y machones de
-                      ladrillo) con su alambor, el adarve, las almenas con remate y saeteras y el pretil; el cubo con su
-                      corona; la puerta, una torre con el paso abovedado, las hojas abiertas, el matacán con el escudo y
-                      la hornacina con su imagen; el postigo y la escalera al adarve
+                      metida) y el machón dentellado; lo usan las casas y la cerca (esta, con dos hiladas que salen 3)
+      muralla.ts      la cerca, con la fábrica de la de Torrelaguna: el lienzo de mampostería (Kind.Mamposteria, en
+                      hiladas toscas, con la humedad al pie) entre verdugadas de dos hiladas cada 110 cm, sin machones,
+                      con los mechinales, su alambor, el adarve, las almenas con remate y saeteras y el pretil; el cubo
+                      con su corona; la puerta, una torre con el paso abovedado, las hojas abiertas, el matacán con el
+                      escudo y la hornacina con su imagen; el postigo y la escalera al adarve; lo verde: la hiedra en
+                      manchas (más en lo que mira al norte), las matas al pie y el jaramago, la valeriana, la alcaparra
+                      y la higuera en las juntas; y el pie de la cerca por fuera (pieDeLaCerca): una franja de tierra
+                      de ancho desparejo, pintada como un camino, húmeda junto a la piedra, con piedras caídas
     villa.ts          la maqueta de la villa: la plaza con soportales, sus casas (elementos con nombre), el rollo, la
                       fuente, el mercado, el atrio con su cementerio, el olmo, el crucero, el campo y los corrales de
                       detrás de tres filas; las casas bajas de la aldea, que se derriban cuando en su lugar se levanta
                       una de la villa; los enseres de las puertas y los carros; y la tierra de alrededor, que solo se
                       ve en los episodios: las hazas hasta 1,5 km (un mosaico de parcelas torcidas con sus lindes, en
                       los colores de julio, con las rayas del material Campo, hileras de viña, paredes de piedra y
-                      chozas de viñadero), las lomas de la sierra al norte y al oeste (material Ladera), el arroyo
-                      Matachivos con sus chopos y sus puentes, los caminos que salen de las puertas, las eras con
-                      almiares y dos palomares; y la sierra de lejos, para los planos con horizonte (tres filas de
-                      cerros en arco, con el material Lejos y la luz suave)
+                      chozas de viñadero), las lomas de la sierra al norte y al oeste (material Ladera, de pasto
+                      agostado) con su monte (monte.ts), manchas de monte en el llano, el arroyo Matachivos con sus
+                      chopos y sus puentes, los caminos que salen de las puertas, las eras con almiares y dos
+                      palomares
+    pais.ts           el país de lejos, de los 920 m al horizonte, para los planos con horizonte: una malla polar de
+                      alturas a la distancia de verdad (la campiña, el piedemonte, la Cabrera a 10 km, Somosierra, el
+                      Guadarrama a 40, el cerro de San Pedro y los páramos del este), con la curva de la tierra; el
+                      monte, las hazas y el granito los pinta el sombreador (material Lejos). Su propia malla con
+                      índices, colgada de la tierra de alrededor
+    monte.ts          el monte: encinas en manchas (cerradas en el medio, la dehesa en la orilla) y matas de jara,
+                      retama y cantueso, según una densidad; en las lomas y en las manchas del llano
     barrios.ts        la villa entera, solo en los episodios, sobre el trazado de Torrelaguna (trazado.ts): la cerca
                       (dónde va cada lienzo, cubo, puerta, postigo y escalera; las piezas, en muralla.ts) con sus seis
                       puertas, las calles con lo suyo, y en cada manzana, por los lados que dan a la calle, casas
@@ -339,7 +364,8 @@ src/
                       sauce) y estación: tronco, ramas y copa en racimos (los de lejos, con menos racimos y de menos
                       caras); y los de Blender (armarModelo, a la escala que se pida; modeloDe elige uno de la especie).
                       En la villa, desde el 24-nov, todos los de cerca son de Blender (los de la maqueta, los de los
-                      corrales y las encinas a menos de 40 m de la cerca); los del motor quedan para la tierra de lejos
+                      corrales y las encinas a menos de 40 m de la cerca); los del motor quedan para la tierra de lejos,
+                      con la encina de monte (copa ancha y baja, sin tronco a la vista) y la mata (monte.ts)
     gente.ts          los personajes de la biblia en sus años y los vecinos, en la maqueta
   visor/              el visor de la serie (entra por visor.html): la línea de tiempo y los episodios leídos de la biblia
     conversacion.ts   la conversación de muestra: la boca por letras, parpadeos, ademanes, los planos y el paisaje de lejos

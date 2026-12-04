@@ -27,6 +27,7 @@ import { ALERO_Z, CUMBRE_Y, MURO_Y, TiemposArmadura, armaduraTramo, tejaY } from
 import { scaffold } from '../obra/andamios';
 import { construirTierra, construirVilla } from './villa';
 import { hornearCaminos } from './pueblo/caminos';
+import { construirPais } from './pais';
 import { armarVida, campana } from './vida';
 import { FOSA_1437, cementerioViejo, fosa } from './cementerio';
 import { apuntado, arista, bolas, canecillos, carpanel, faldon, gargola, marco, medioPunto, nido, pinaculo as pinaculoRico, roseton, sobre, traceria } from './adorno';
@@ -941,7 +942,7 @@ export function construirIglesia() {
 
   const malla = S.malla(); scene.add(malla);
   const tierra = malla.children.find((m) => m.userData.elemento === 'tierra');
-  if (tierra) { tierra.visible = false; malla.userData.tierra = tierra; }
+  if (tierra) { tierra.visible = false; malla.userData.tierra = tierra; tierra.add(construirPais()); }   // y más allá, hasta el horizonte (pais.ts)
 
   // ---------- la gente: los personajes de la biblia en sus años y los vecinos (gente.ts) ----------
   poblar();

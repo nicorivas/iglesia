@@ -26,6 +26,18 @@ cómo comprobar cambios.
   las armas del concejo, que piden con `Pide`). Solo los edificios de `oficios.ts` siguen con `pueblo/casa.ts`.
   **Los caminos son líneas** (Nico, 4-dic: «un camino se pueda especificar como una línea»): `camino`, `mancha` y
   `rodadas` de `src/serie/pueblo/caminos.ts`, que el sombreador pinta con borde irregular; no se hacen con cajas ni vigas.
+  Lo mismo un suelo de tierra sobre el pasto (`tierra`, ahí mismo): una caja tiene costados que el contorno repasa.
+  **Lo de lejos va a la distancia de verdad** (Nico, 4-dic: la sierra de antes era «falsa»): el país, de los 920 m al
+  horizonte, es `src/serie/pais.ts` (la Cabrera a 10 km, el Guadarrama a 40), y el monte va en manchas (`monte.ts`), no
+  parejo. En una malla de triángulos chicos el sombreador no usa `fwidth`: en el borde de cada triángulo las derivadas
+  de este GPU saltan y dibujan la malla (material.ts, `vPie`).
+  **Un plano de presentación es un cuadro en planos** (Nico, 4-dic, el alba del prólogo): cielo arriba para el título,
+  el aire que separa lo lejano, la villa en medio y lo de adelante más oscuro; la hora la dan el cielo, la neblina y la
+  luz que pide el plano (`apariencia.ts`, atmosfera: cieloZenit, franja, neblina, sombraAbarca…), no un color de fondo.
+  **Los textos de cada episodio se editan en `serie/episodios/eNN-textos.md`** (Nico, 4-dic: «quiero poder editarlos
+  fácilmente»), y el llamado del final en `textos-comunes.md`: el código los lee (`src/serie/rotulos.ts`), no se
+  escriben en él ni se copian en el guion. Dicen lo que se ve en el plano, en presente, sin comentarlo, y no tapan lo
+  que se muestra.
   **La fuente de la plaza es un lugar al que se vuelve** (Nico, 4-dic: «en distintas micro historias»): `pueblo/fuente.ts`
   y su toma en `LUGARES.fuente`.
   **En modo explicativo** (los insertos del taller en un episodio), la cámara mira desde arriba en diagonal, isométrica

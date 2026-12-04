@@ -890,7 +890,8 @@ cada cosa, no negro; algo de dibujo animado. Paleta Catppuccin en la interfaz. E
 - La piedra recién labrada, más clara que la piel de cantera (4.3).
 - Para separar lo de adelante del fondo sin desenfocar: aclarar el fondo hacia el color del cielo con la distancia. Es
   un tinte plano, no un desenfoque. Hecho el 4-dic para los episodios (`atmosfera`, `apariencia.ts`): exponencial desde
-  un poco detrás de lo que mira la toma, y el contorno se apaga con él.
+  un poco detrás de lo que mira la toma, en dos partes (la bruma de los cientos de metros y el aire de los kilómetros,
+  hacia un azul más oscuro que el cielo), y el contorno se apaga con él.
 - Lo de dibujo animado: anticipación y rebote al llegar (el `easeOB` de hoy), un leve aplastamiento del cuerpo en los
   impactos, arcos exagerados en las esquirlas, parpadeos, la ropa que sigue con retraso. Se puede probar animar a la
   gente de a dos cuadros, como en el dibujo animado, y comparar.
@@ -1399,6 +1400,79 @@ románica; menos negro alrededor; y por qué se quiebra la iglesia, también en 
     pasto hasta la calle del sur), la calle del sur, el camino de la cantera y los que salen de las puertas. La reguera
     de las calles comunes, que no cabe en la textura gruesa, ya no se dibuja. Es la técnica de los caminos de los juegos
     de mundo abierto: la distancia a la línea horneada en una textura de mezcla, con ruido en el borde.
+- El borde entre el pasto y el suelo de la iglesia (Nico, 4-dic: «se nota demasiado… me imagino son polígonos distintos
+  que tienen bordes marcados»): lo era. El atrio de tierra y el cementerio eran cajas sobre el pasto, de borde recto, y
+  sus costados de 2 a 4 cm el contorno los repasaba como un pliegue. Ahora son suelos de tierra pintados sobre el pasto
+  (`tierra`, `pueblo/caminos.ts`): un polígono con huecos y su color, que el sombreador pinta con el borde torcido y una
+  orilla de hierba pisada, como los caminos; donde dos se tocan, el borde entre sus colores también se tuerce. El atrio
+  deja un hueco con la iglesia y una franja de hierba al pie de sus muros (antes, cuatro tiras de pasto) y ya no
+  depende del año: se ve siempre. La plaza es una cara plana a 4 cm, sin costados. Y el agujero del suelo de la villa
+  donde va la maqueta tiene el borde torcido: la tierra de la villa entra en el pasto entre 30 cm y casi 2 m.
+- La sierra, el país de lejos y el monte (Nico, 4-dic, con una foto aérea de lomas y cielo de fondo: «la composición de
+  las montañas es un poco falsa (serían demasiado altas?), y el borde de esos polígonos es falso. Por alguna razón se
+  ven blancos los triángulos. La vegetación no parece tan realista»):
+  - los triángulos blancos: la sierra (`Kind.Lejos`) y el agua caían en el dibujo de la dovela, que es de las piezas con
+    tamaño; sin tamaño, su junta salía en todas partes (de ahí su 0,8) menos en el borde de cada triángulo, donde las
+    derivadas (`fwidth`) de este GPU saltan. El agua tiene ahora su 0,8 propio. Y la lección: en las mallas de triángulos
+    chicos (el país, las lomas, las hazas), el dibujo mide el píxel sin derivadas, por la distancia (`vPie`);
+  - la sierra eran tres filas de cerros a 2-5 km, como bambalinas sobre un llano vacío, de un color cada una, con un
+    perfil de tramos de un grado. Las alturas no estaban tan lejos de las de verdad (desde Torrelaguna, la Cabrera
+    sube unos 4°); lo falso era todo lo demás. Ahora es el país de lejos (`serie/pais.ts`): una malla polar de alturas,
+    del borde de la tierra de alrededor hasta 60 km, a la distancia de verdad: la campiña ondulada, el piedemonte que
+    sube al noroeste, la sierra de la Cabrera a 10 km (unos 500 m sobre la villa, algo menos que la real, con su
+    cresta en canchos), Somosierra detrás, el Guadarrama al oeste a 40 km, el cerro de San Pedro y la cuesta de los
+    páramos al este; con la curva de la tierra. Encima, el sombreador pinta el monte de encinas (manchas, más en las
+    laderas, de copas que de cerca se ven una a una), las hazas (parcelas partidas en hazas, en los colores de julio,
+    con su linde) y el granito arriba en la sierra;
+  - la atmósfera, en dos partes: la de cerca (en cientos de metros, hasta el 15 %) y la de los kilómetros, hacia un azul
+    más oscuro que el cielo (los montes lejanos se ven azules contra el cielo, no se borran en él): la Cabrera queda a
+    algo más de la mitad, el Guadarrama casi del color del cielo;
+  - el monte (`serie/monte.ts`): antes, una encina por cuadro de 15 m en las lomas, todas iguales y parejas, como un
+    vivero. Ahora en manchas: cerradas en el medio, de encinas de monte (copa ancha y baja, oscura, sin tronco a la
+    vista), y abiertas en la orilla, la dehesa de encinas sueltas con su tronco; entre una mancha y otra, el pasto
+    agostado de julio (las lomas eran verdes de primavera), más oscuro debajo del monte, y matas de jara, retama y
+    cantueso, más en la orilla. Las cinco manchas del llano, también así.
+- La cerca (Nico, 4-dic: «la muralla no se ve tan bien. ¿Realmente se veían con los listones cruzados tan marcados?
+  ¿Está bien su escala? ¿Habría vegetación a su alrededor? ¿Enredaderas?»): no. Iba de aparejo toledano de trabajo,
+  cajones de mampostería entre verdugadas de tres hiladas que salían 6 cm y machones cada 2,6 m, de un ladrillo
+  anaranjado: un enrejado de listones. La de Torrelaguna (el torreón de la Montera, fines del XIV: Gil Crespo 2013) es
+  de mampuestos grandes con verdugadas de dos hiladas, sin machones, y en el XV las verdugadas van cada unos 110 cm.
+  Ahora: la mampostería pintada en hiladas toscas, cada piedra de su tono (`Kind.Mamposteria`), con la humedad al pie;
+  cinco verdugadas de dos hiladas que salen 3 cm, de ladrillo gastado; los mechinales del andamio sobre algunas; las
+  almenas más anchas y altas, con su vano más angosto (eran dientes chicos). Y lo verde, de trabajo: la hiedra en
+  manchas, más en los tramos que miran al norte; zarzas, jaras y retamas al pie, por fuera, a trechos; el jaramago, la
+  valeriana, la alcaparra y alguna higuera chica en las juntas, y el jaramago entre las almenas. El alto (6,2 m al
+  adarve, unos 8,5 hasta las almenas) queda: no hay dato del de Torrelaguna.
+- El pie de la cerca (Nico, 4-dic: «¿se vería realmente así el borde entre el piso y la muralla?»): no. El pasto verde
+  llegaba parejo hasta el alambor y lo cortaba en una raya recta. Al pie de un muro así no crece el pasto (el agua que
+  cae del muro, lo que se desmorona, la gente y el ganado que pasan por la ronda): ahora, por fuera, una franja de
+  tierra de 2 a 5 m, de ancho desparejo y borde torcido, con su orilla de hierba pisada, más oscura y húmeda pegada a
+  la piedra y alrededor de cada cubo (`pieDeLaCerca`, `pueblo/muralla.ts`, con los caminos de `pueblo/caminos.ts`), y
+  piedras caídas entre las matas.
+- Los rieles y los bordes rectos (Nico, 4-dic, con el plano del campo: «¿por qué se ven esos rieles en el camino? El
+  límite entre la tierra y el pasto es demasiado recto»):
+  - las rodadas eran dos rayas oscuras de 18 cm, parejas, a 75 cm del eje: rieles. Ahora son huellas de 20 a 40 cm que
+    ondean, más marcadas en unos tramos que en otros y apenas más oscuras que el camino (`caminos`, `material.ts`);
+  - el borde de los caminos y de los suelos se torcía solo en chico (ondas de 2,6 m), y seguía la recta de la línea o
+    del polígono. Ahora también en grande: los caminos, unos 35 cm en ondas de unos 9 m (en el sombreador); los suelos
+    pintados (el atrio, el cementerio), hasta unos 2 m en ondas de 15 a 40 m, horneado en su campo de distancias (el
+    mismo torcido para todos, para que los que se tocan sigan juntos; los huecos, como la iglesia, sin torcer:
+    `torcer`, `pueblo/caminos.ts`); y el borde del suelo de la villa contra el pasto de la maqueta entra hasta casi 5 m,
+    en ondas de 35, 12 y 4 m (`orillaDe`, `barrios.ts`; antes, hasta 2 m en ondas de 2);
+  - las manchas de hierba agostada del atrio eran cilindros de siete lados, y se veían heptágonos: ahora son caras
+    planas de borde torcido, sin costados (`manchaChata`, `mercado.ts`).
+- El alba del prólogo (Nico, 4-dic: «¿cómo crees que se podría manejar en general esta vista?»; entre tres versiones,
+  «la C»). Todo pesaba lo mismo, la luz era de media mañana y el cielo, una franja de un color con los rótulos sobre las
+  lomas. Ahora el plano se arma en cuatro planos de claridad, con una receta de cielo, aire y luz que cualquier plano
+  puede pedir en su luz (`apariencia.ts`, `atmosfera`):
+  - el cielo en degradé (una cúpula detrás de todo): azul arriba, el horizonte cálido del lado del sol y, del lado
+    contrario, la franja rosa del alba y la sombra de la tierra; lo de lejos se aclara hacia el color de ese horizonte;
+  - la neblina baja, a ras del suelo en el llano, de la que salen las lomas y la sierra;
+  - el sol a 7°, cálido, con poco cielo de relleno, y la sombra que abarca toda la villa: las calles en sombra larga, los
+    tejados y las fachadas al este encendidos (y la sombra se separa del suelo lo que mide un píxel de su mapa, para
+    que con el sol bajo el suelo no se sombree en rayas: en todos los planos);
+  - el encuadre: la cámara arranca baja y casi de frente, con el horizonte a un tercio desde arriba; el título cae sobre
+    el cielo y la sierra, y la villa entera abajo; después baja a la plaza como antes.
 
 ### 10.3 Qué se aprovecha y qué se reescribe
 

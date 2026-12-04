@@ -19,10 +19,12 @@ import { arbolVivo } from './viento';
 import { sepultura } from './cementerio';
 import { arbolEntero, armarCopa, armarModelo, armarTronco, modeloDe, plan } from './arboles';
 import { MODELOS } from './modelos';
+import { monte } from './monte';
+import { capas } from './pais';
 import { aLaCerca, construirBarrios, enElArrabal } from './barrios';
 import { TRAZADO } from './trazado';
 import { puente } from './pueblo/calle';
-import { camino, rodadas } from './pueblo/caminos';
+import { camino, rodadas, tierra } from './pueblo/caminos';
 import { fuenteDeCaños } from './pueblo/fuente';
 import { construirAtrio, construirMercado } from './mercado';
 import type { Casa, Frente } from './pueblo/casa';
@@ -127,9 +129,10 @@ const ALDEA: CasaPlaza[] = [];
 export function construirVilla(trazaAtrio: number) {
   // ---------- el suelo ----------
   S.elemento('villa/suelo', 'El suelo de la plaza, el atrio y las calles');
-  box(S, -47, 0, -24, -16.2, 0.04, 22, { color: SUELO_PLAZA, kind: Kind.SueloSerie });                                   // la plaza
+  // la plaza: una cara plana a 4 cm, sin costados (los de la caja de antes, el contorno los repasaba contra el atrio)
+  S.quad(new V3(-47, 0.04, -24), new V3(-16.2, 0.04, -24), new V3(-16.2, 0.04, 22), new V3(-47, 0.04, 22), { color: SUELO_PLAZA, kind: Kind.SueloSerie });
   box(S, -16.2, 0, -16.5, 27, 0.05, 15.5, { color: 0xcdb68c, kind: Kind.Losas, t0: trazaAtrio });   // el atrio enlosado
-  box(S, -14, 0, -24, 22, 0.035, -16.5, { color: 0xb9a57a, kind: Kind.SueloSerie, t0: 1205 });                            // el cementerio, de tierra
+  tierra([[-14.4, -24.4], [22.4, -24.4], [22.4, -16.5], [-14.4, -16.5]], 0xb9a57a);                                       // el cementerio, de tierra (pueblo/caminos.ts)
   // la calle del sur y el camino de la cantera, que sigue: líneas (pueblo/caminos.ts), con las rodadas de los carros
   camino([[-18.5, 24.4], [-6, 23.9], [8, 24.5], [27.5, 24.1]], 4.2);
   const CANTERA: [number, number][] = [[27.5, 24.1], [30.2, 21.3], [34, 20.1], [41, 20]];
@@ -240,64 +243,16 @@ function enseres() {
   for (const [x, z, ang, t0] of [[-22, 19.5, 0.3, 1300], [-44, -10, 1.6, 1350], [24, 21, -0.1, 1200], [-30.5, 9, 2.2, 1420]] as const) carro(new Marco(x, z, ang), { t0 });
 }
 
-// ---------- la sierra de lejos ----------
-// La sierra de verdad, para los planos con horizonte (Nico, 2-dic: el alba del episodio 0, «con la sierra y el cielo
-// arriba»): de la Cabrera a Somosierra y al Guadarrama, al norte y al oeste de Torrelaguna, a kilómetros y unos 800 m más
-// alta. Va a escala por el ángulo con que se ve, no por su distancia: tres filas de cerros en un arco del oessuroeste al
-// estenordeste, más altas y más pálidas cuanto más lejos (el aire de por medio), cada una con su perfil. Una cara en
-// pendiente hacia la villa por cada tramo, para que la luz las distinga.
-const LEJOS = 6000;
-function sierraDeLejos() {
-  const Q = rngOf(1561), rad = Math.PI / 180, A0 = -215, A1 = -15;
-  const CAPAS = [
-    { r: 1900, alto: [35, 100], color: 0x7d8a70, paso: 1.0 },
-    { r: 3100, alto: [110, 250], color: 0x8a94a3, paso: 1.2 },
-    { r: 4600, alto: [260, 470], color: 0x9da5b6, paso: 1.5 },
-  ];
-  for (const c of CAPAS) {
-    const fase = Array.from({ length: 4 }, () => Q() * 6.3), picos = Array.from({ length: 6 }, () => [A0 + Q() * (A1 - A0), 2.5 + Q() * 7, 0.2 + Q() * 0.45]);
-    const alto = (a: number) => {
-      const lado = Math.min(1, (a - A0) / 25, (A1 - a) / 25);
-      const ond = 0.45 + 0.2 * Math.sin(a * 0.09 + fase[0]) + 0.14 * Math.abs(Math.sin(a * 0.23 + fase[1])) + 0.09 * Math.abs(Math.sin(a * 0.61 + fase[2])) + 0.05 * Math.sin(a * 1.7 + fase[3]);
-      const pico = picos.reduce((m, [ap, an, k]) => Math.max(m, k * Math.max(0, 1 - Math.abs(a - ap) / an)), 0);
-      return Math.max(0, lado) * (c.alto[0] + (c.alto[1] - c.alto[0]) * Math.min(1, ond + pico));
-    };
-    // la cara de cada tramo, en dos: del pie a media ladera (que entra o sale, y así se ven los espolones) y de ahí a la cresta
-    const media = (a: number, h: number) => [c.r - h * (0.75 + 0.5 * Math.sin(a * 0.47 + fase[1] * 2)), h * (0.5 + 0.12 * Math.sin(a * 0.71 + fase[2]))] as const;
-    const P = (a: number, r: number, y: number) => new V3(r * Math.cos(a * rad), y, r * Math.sin(a * rad));
-    // el punto de la fila k (0 el pie, 1 media ladera, 2 la cresta) en el ángulo a
-    const F = (a: number, k: number) => { const h = alto(a); if (k === 2) return P(a, c.r, h); if (k === 1) { const [r, y] = media(a, h); return P(a, r, y); } return P(a, c.r - 1.6 * h - 30, -0.6); };
-    // y su normal suave (Nico, 4-dic: «mejora el terreno a lo lejos… más realista y hermoso»: de caras planas se veía de
-    // triángulos), de cara a la villa (material.ts, Lejos se ilumina con la normal de sus vértices)
-    const N = (a: number, k: number) => {
-      const tk = F(a, Math.min(2, k + 1)).sub(F(a, Math.max(0, k - 1))), ta = F(a + 0.4, k).sub(F(a - 0.4, k));
-      const n = new V3().crossVectors(ta, tk).normalize();
-      return n.y < 0 ? n.negate() : n;
-    };
-    for (let a = A0; a < A1 - 1e-6; a += c.paso) {
-      const b = Math.min(A1, a + c.paso), ha = alto(a), hb = alto(b);
-      if (ha < 1 && hb < 1) continue;
-      for (let k = 0; k < 2; k++) {
-        const col = new THREE.Color(c.color), o: Pieza = { kind: Kind.Lejos };   // (de un solo tono cada fila: con la luz suave, el tono de cada cara la rayaba)
-        const v = [[a, k], [b, k + 1], [a, k + 1], [a, k], [b, k], [b, k + 1]] as const, pv = F(a, k);
-        for (const [aa, kk] of v) S.push(F(aa, kk), N(aa, kk), col, o, pv);
-      }
-    }
-  }
-}
-
 // ---------- la tierra de alrededor ----------
 // Lo que hay más allá de la maqueta, hasta 330 m: campos de trigo, de cebada, barbechos, viñas y prados en parcelas, con
 // encinas sueltas y en manchas, y los caminos que siguen. Solo para los episodios (la maqueta del visor sigue siendo una
 // maqueta): sin esto, los planos de lejos muestran el negro de afuera. Lo que se siembra es lo de la tierra de
 // Torrelaguna (cereal y viña, la-tierra-de-toledo.md); el reparto de las parcelas es de trabajo.
 export function construirTierra() {
-  // L: hasta dónde hay campos; LS: hasta dónde llegan el suelo y la sierra (desde el 1-dic, con la cerca de Torrelaguna,
-  // la villa ocupa casi 400 m: la sierra empieza más allá)
+  // L: hasta dónde hay campos; LS: hasta dónde llegan las lomas (desde el 1-dic, con la cerca de Torrelaguna, la villa
+  // ocupa casi 400 m: las lomas empiezan más allá); el suelo, hasta 2·LS, y de ahí al horizonte, el país (pais.ts)
   const T = rngOf(330), L = 330, LS = 460;
-  box(S, -2 * LS, -0.6, -2 * LS, 2 * LS, -0.012, 2 * LS, { color: GRASS_LEJOS, kind: Kind.PastoSerie });   // (más allá de la sierra, para los planos de toda la villa)
-  box(S, -LEJOS, -0.7, -LEJOS, LEJOS, -0.05, LEJOS, { color: 0xa9b679, kind: Kind.PastoSerie });          // y hasta el horizonte (sierraDeLejos)
-  sierraDeLejos();
+  box(S, -2 * LS, -0.6, -2 * LS, 2 * LS, -0.012, 2 * LS, { color: GRASS_LEJOS, kind: Kind.PastoSerie });   // (más allá, hasta el horizonte, el país de lejos: pais.ts)
   // dentro de la villa (la maqueta, o dentro de la cerca de barrios.ts, con unos metros de ronda afuera, o el arrabal)
   const dentro = (x0: number, z0: number, x1: number, z1: number) => (x1 > -52 && x0 < 42 && z1 > -38 && z0 < 38) ||
     [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]].some(([x, z]) => aLaCerca(x, z) > -8 || enElArrabal(x, z, 6));
@@ -315,8 +270,8 @@ export function construirTierra() {
   // la sierra al norte y al oeste (la villa está «al pie de la sierra»), que sube desde los 100 m; cerca, todo llano
   const sm = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   const alto = (x: number, z: number) => {
-    // a escala: las primeras lomas de la sierra, de 20 a 35 m sobre la villa a 200-330 m (la sierra de verdad, con sus
-    // 1.500 m, queda a kilómetros y no entra en el cuadro)
+    // a escala: las primeras lomas de la sierra, de 20 a 35 m sobre la villa a 200-330 m (la sierra de verdad, la de la
+    // Cabrera, queda a 10 km: pais.ts)
     const norte = sm((-z - 250) / 170), oeste = 0.7 * sm((-x - 250) / 150), k = Math.max(norte, oeste);
     if (k <= 0) return 0;
     const borde = sm((LS - Math.abs(x)) / 25) * sm((LS - Math.abs(z)) / 25);
@@ -339,10 +294,17 @@ export function construirTierra() {
     if (!dentro(x0 - 2, z0 - 2, x1 + 2, z1 + 2)) { T(); T(); T(); }
   }
   const lindes = hazas(dentro, alto, (x, z) => aLinea(x, z, TRAZADO.arroyo));
-  // las lomas: una malla con la normal de su ladera en cada vértice, que se ilumina suave (Kind.Ladera), del verde del
-  // monte y con las manchas del pasto; antes, de caras planas de dos verdes al azar, se veía de triángulos. Verde abajo
-  // (encinar y monte), pardo arriba y con la roca clara en lo alto
-  const PASO = 15, e = 1.5;
+  // el monte de las lomas (monte.ts): dónde hay, en manchas de unos cien metros, y nada en lo llano
+  const monteLomas = (x: number, z: number) => {
+    const h = alto(x, z);
+    if (h < 1.5) return 0;
+    const n = capas(x / 140, z / 140, 5, 3) + 0.3 * (capas(x / 45, z / 45, 9, 2) - 0.5);
+    return Math.min(1, Math.max(0, (n - 0.44) / 0.18)) * Math.min(1, (h - 1.5) / 5);
+  };
+  // las lomas: una malla con la normal de su ladera en cada vértice, que se ilumina suave (Kind.Ladera), con las manchas
+  // del pasto; antes, de caras planas de dos verdes al azar, se veía de triángulos. Del pasto agostado de julio, pardo
+  // arriba y con la roca clara en lo alto, y más oscuro y verde debajo del monte (Nico, 4-dic: era verde de primavera)
+  const PASO = 15, e = 1.5, BAJO_MONTE = new THREE.Color(0x6d7a45);
   const normal = (x: number, z: number) => new V3(-(alto(x + e, z) - alto(x - e, z)) / (2 * e), 1, -(alto(x, z + e) - alto(x, z - e)) / (2 * e)).normalize();
   for (let x = -LS; x < LS; x += PASO) for (let z = -LS; z < LS; z += PASO) {
     const h = [alto(x, z), alto(x + PASO, z), alto(x + PASO, z + PASO), alto(x, z + PASO)];
@@ -351,14 +313,14 @@ export function construirTierra() {
     const nv = p.map((q) => normal(q.x, q.z));
     for (const [a, b, c] of [[0, 2, 1], [0, 3, 2]]) {
       const y = (p[a].y + p[b].y + p[c].y) / 3; T();
-      const col = new THREE.Color(y < 26 ? 0x76914c : y < 45 ? 0x83845a : y < 70 ? 0x9c9384 : 0xb8ae9c), pv = p[a].clone().add(p[b]).add(p[c]).divideScalar(3);
+      const pv = p[a].clone().add(p[b]).add(p[c]).divideScalar(3);
+      const col = new THREE.Color(y < 26 ? 0x8f9856 : y < 45 ? 0x9c9862 : y < 70 ? 0xa39a84 : 0xb8ae9c).lerp(BAJO_MONTE, 0.7 * monteLomas(pv.x, pv.z));
       for (const i of [a, b, c]) S.push(p[i], nv[i], col, { kind: Kind.Ladera }, pv);
     }
-    if (h[0] > 1 && T() < 0.5) {                                              // encinas en la falda
-      const xx = x + T() * PASO, zz = z + T() * PASO, yy = alto(xx, zz);
-      arbolEntero(S, plan('encina', 6.5 + T() * 3, Math.round(xx * 3 + zz * 17), true), xx, zz, 'verano', {}, yy - 0.2);
-    }
+    if (h[0] > 1 && T() < 0.5) { T(); T(); T(); }     // (las encinas de antes, una por cuadro: se gasta su azar igual)
   }
+  // y en ellas, el monte: encinas en manchas, la dehesa en su orilla y las matas (monte.ts)
+  monte(S, [-LS, -LS, LS, LS], monteLomas, { alto: (x, z) => alto(x, z) - 0.1, libre: (x, z) => aLinea(x, z, TRAZADO.arroyo) > 7 && aLinea(x, z, CAMINOS) > 4 }, 1561);
   // el arroyo y sus chopos, cada 6 m de cauce
   for (const l of TRAZADO.arroyo) for (let i = 0; i < l.length - 1; i++) {
     const [ax, az] = l[i], [bx, bz] = l[i + 1], Lt = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / Lt, nz = (bx - ax) / Lt;
@@ -407,10 +369,10 @@ export function construirTierra() {
   }
   // en las lindes de las hazas, alguna encina suelta
   for (const [x, z, s] of lindes) encina(x, z, s);
-  // y en manchas, fuera de la cerca y del arrabal
-  for (const [cx, cz] of [[-265, -205], [215, -250], [190, 130], [-200, 165], [60, 235]]) for (let k = 0; k < 40; k++) {
-    const x = cx + (T() - 0.5) * 60, z = cz + (T() - 0.5) * 50, s = 0.9 + T() * 0.4;
-    if (!dentro(x - 3, z - 3, x + 3, z + 3)) encina(x, z, s);
+  // y en manchas de monte, fuera de la cerca y del arrabal: cerradas en el medio, abiertas en la orilla (monte.ts)
+  for (const [cx, cz] of [[-265, -205], [215, -250], [190, 130], [-200, 165], [60, 235]]) {
+    const d = (x: number, z: number) => Math.min(1, Math.max(0, 1.35 * (1 - Math.hypot((x - cx) / 40, (z - cz) / 33)) + 0.5 * (capas(x / 28, z / 28, cx, 2) - 0.5)));
+    monte(S, [cx - 48, cz - 40, cx + 48, cz + 40], d, { alto: () => -0.05, libre: (x, z) => !dentro(x - 3, z - 3, x + 3, z + 3) && !ocupado(x, z, -3) }, Math.round(cx * 7 + cz));
   }
 }
 

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import alegreya from './fuentes/alegreya-500.woff2';
 import sans500 from './fuentes/alegreya-sans-500.woff2';
 import sans700 from './fuentes/alegreya-sans-700.woff2';
+import { COMUNES } from './rotulos';
 
 export const W = 1080, H = 1920, ASPECTO = W / H;
 export const SEGURA = { arriba: Math.round(0.14 * H), abajo: Math.round(0.35 * H), lados: Math.round(0.06 * W) };   // 269, 672, 65
@@ -32,13 +33,17 @@ export const fuentesListas = Promise.all([
   new FontFace('Alegreya Sans', `url(${sans700})`, { weight: '700' }),
 ].map(async (f) => { await f.load(); document.fonts.add(f); }));
 
-// Lo que se escribe en un instante: el título del episodio (arriba, chico), el año (grande) y una línea (debajo). Cada
-// cosa tiene su lugar fijo, para que nada salte cuando otra aparece o se va; `a` es cuánto se ve, de 0 a 1. El llamado
-// es la tarjeta del final, la misma en todos los episodios (LLAMADO).
-export interface Texto { tipo: 'titulo' | 'año' | 'linea' | 'llamado'; txt: string; a: number }
+// Lo que se escribe en un instante: el título del episodio (arriba, chico), el año y una línea que dice lo que pasa.
+// Cada cosa tiene su lugar fijo, para que nada salte cuando otra aparece o se va; `a` es cuánto se ve, de 0 a 1. El
+// llamado es la tarjeta del final, la misma en todos los episodios (LLAMADO).
+// La línea va abajo, como un subtítulo, sobre lo que tapa Instagram (Nico, 4-dic: «que dejen ver lo que se muestra…
+// unos tapan la iglesia completamente en un caso; quizás el año debería ser más pequeño»); `donde: 'arriba'` la sube
+// bajo el año, para los planos en que lo de abajo importa. Sin año (los insertos), arriba siempre.
+export interface Texto { tipo: 'titulo' | 'año' | 'linea' | 'llamado'; txt: string; a: number; donde?: 'arriba' | 'abajo' }
 
 // El llamado a seguir la cuenta, al final de cada episodio (Nico, 23-nov: «siempre al final el mismo call to action»).
-export const LLAMADO = { arriba: 'Sigue la cuenta', abajo: 'Vas a ver construirse una catedral entera, piedra a piedra.' };
+// Su texto se edita en serie/episodios/textos-comunes.md (rotulos.ts)
+export const LLAMADO = { arriba: COMUNES.llamado, abajo: COMUNES.llamadoDebajo };
 
 export const lienzo = document.createElement('canvas');
 lienzo.width = W; lienzo.height = H;
@@ -47,9 +52,12 @@ export const textura = new THREE.CanvasTexture(lienzo);
 textura.minFilter = textura.magFilter = THREE.NearestFilter; textura.generateMipmaps = false;
 
 const X0 = SEGURA.lados, PAD = 30, BARRA = 8, ANCHO_MAX = W - 2 * SEGURA.lados;
-const LUGAR = { titulo: SEGURA.arriba + 20, año: SEGURA.arriba + 96, linea: SEGURA.arriba + 290 };
-const LETRA = { titulo: `700 44px ${SANS}`, año: `500 150px ${SERIF}`, linea: `500 64px ${SANS}`, llamado: `500 104px ${SERIF}` };
-const ALTO_LINEA = 76;
+// (el año era de 150 px y la línea de 64: entre los tres tapaban del 15 al 40 % del alto del cuadro)
+const LUGAR = { titulo: SEGURA.arriba + 20, año: SEGURA.arriba + 96, linea: SEGURA.arriba + 96 + 112 + 16 };
+const LETRA = { titulo: `700 40px ${SANS}`, año: `500 92px ${SERIF}`, linea: `500 54px ${SANS}`, llamado: `500 84px ${SERIF}` };
+const ALTO_LINEA = 66, ALTO_AÑO = 112;
+// la línea de abajo termina donde empieza lo que tapa Instagram, y no entra en la columna de botones
+const ABAJO = H - SEGURA.abajo - 12, ANCHO_ABAJO = BOTONES.x - X0 - 24;
 
 // una placa: el fondo de la pieza casi opaco, sin esquinas redondeadas, con la barra de acento a la izquierda
 function placa(x: number, y: number, w: number, h: number) {
@@ -72,32 +80,35 @@ export function rotular(textos: Texto[]): THREE.CanvasTexture | null {
     ctx.save();
     ctx.globalAlpha = t.a; ctx.font = LETRA[t.tipo]; ctx.textBaseline = 'alphabetic';
     // sin año (los insertos), la línea sube a su lugar: deja más cuadro libre para lo que se explica
-    const lugar = t.tipo === 'linea' && !vivos.some((x) => x.tipo === 'año') ? LUGAR.año : t.tipo === 'llamado' ? 0 : LUGAR[t.tipo];
+    const sinAño = !vivos.some((x) => x.tipo === 'año'), abajo = t.tipo === 'linea' && !sinAño && t.donde !== 'arriba';
+    const lugar = t.tipo === 'linea' && sinAño ? LUGAR.año : t.tipo === 'llamado' ? 0 : LUGAR[t.tipo];
     const y = lugar + (1 - t.a) * 16;                              // entra subiendo un poco
     if (t.tipo === 'llamado') {
-      // una tarjeta al medio de la zona segura: «Sigue la cuenta», grande, y debajo qué se va a ver
-      ctx.font = `500 62px ${SANS}`;
-      const lineas = partir(LLAMADO.abajo, ANCHO_MAX - 2 * 44 - BARRA), alto = 150 + ALTO_LINEA * lineas.length + 50;
-      const y0 = Math.round((SEGURA.arriba + H - SEGURA.abajo) / 2 - alto / 2) + (1 - t.a) * 16;
-      placa(X0, y0, ANCHO_MAX, alto);
-      ctx.font = LETRA.llamado; ctx.fillStyle = ACENTO; ctx.fillText(LLAMADO.arriba, X0 + BARRA + 44, y0 + 128);
-      ctx.font = `500 62px ${SANS}`; ctx.fillStyle = TEXTO;
-      lineas.forEach((l, i) => ctx.fillText(l, X0 + BARRA + 44, y0 + 150 + 62 + ALTO_LINEA * i));
+      // una tarjeta arriba, en el lugar del año (antes, al medio, tapaba lo último que se veía): «Sigue la cuenta» y
+      // debajo qué se va a ver
+      ctx.font = `500 54px ${SANS}`;
+      const lineas = partir(LLAMADO.abajo, ANCHO_ABAJO - 2 * 36 - BARRA), alto = 118 + ALTO_LINEA * lineas.length + 30;
+      const y0 = LUGAR.titulo + (1 - t.a) * 16;
+      placa(X0, y0, ANCHO_ABAJO, alto);
+      ctx.font = LETRA.llamado; ctx.fillStyle = ACENTO; ctx.fillText(LLAMADO.arriba, X0 + BARRA + 36, y0 + 96);
+      ctx.font = `500 54px ${SANS}`; ctx.fillStyle = TEXTO;
+      lineas.forEach((l, i) => ctx.fillText(l, X0 + BARRA + 36, y0 + 118 + 50 + ALTO_LINEA * i));
     } else if (t.tipo === 'titulo') {
       const txt = t.txt.toUpperCase(); ctx.letterSpacing = '3px';
       const w = ctx.measureText(txt).width + 2 * PAD + BARRA;
-      placa(X0, y, w, 66); ctx.fillStyle = SUAVE; ctx.fillText(txt, X0 + BARRA + PAD, y + 48);
+      placa(X0, y, w, 60); ctx.fillStyle = SUAVE; ctx.fillText(txt, X0 + BARRA + PAD, y + 44);
     } else if (t.tipo === 'año') {
       // las cifras en celdas del mismo ancho, para que el año no baile mientras corre
       const celda = Math.max(...'0123456789'.split('').map((d) => ctx.measureText(d).width));
       const w = celda * t.txt.length + 2 * PAD + BARRA;
-      placa(X0, y, w, 178); ctx.fillStyle = ACENTO; ctx.textAlign = 'center';
-      [...t.txt].forEach((d, i) => ctx.fillText(d, X0 + BARRA + PAD + celda * (i + 0.5), y + 132));
+      placa(X0, y, w, ALTO_AÑO); ctx.fillStyle = ACENTO; ctx.textAlign = 'center';
+      [...t.txt].forEach((d, i) => ctx.fillText(d, X0 + BARRA + PAD + celda * (i + 0.5), y + 84));
     } else {
-      const lineas = partir(t.txt, ANCHO_MAX - 2 * PAD - BARRA);
+      const lineas = partir(t.txt, (abajo ? ANCHO_ABAJO : ANCHO_MAX) - 2 * PAD - BARRA), alto = ALTO_LINEA * lineas.length + 32;
       const w = Math.max(...lineas.map((l) => ctx.measureText(l).width)) + 2 * PAD + BARRA;
-      placa(X0, y, w, ALTO_LINEA * lineas.length + 40); ctx.fillStyle = TEXTO;
-      lineas.forEach((l, i) => ctx.fillText(l, X0 + BARRA + PAD, y + 20 + 56 + ALTO_LINEA * i));
+      const yl = abajo ? ABAJO - alto + (1 - t.a) * 16 : y;
+      placa(X0, yl, w, alto); ctx.fillStyle = TEXTO;
+      lineas.forEach((l, i) => ctx.fillText(l, X0 + BARRA + PAD, yl + 16 + 48 + ALTO_LINEA * i));
     }
     ctx.restore();
   }
