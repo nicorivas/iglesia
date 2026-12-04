@@ -159,7 +159,8 @@ const parte: Plano = {
 // preocupado; después, de espaldas, la señala, dice algo y se queda dudando, con las manos atrás
 const [mx, mz] = MAESTRO;
 const maestro = viñeta({ nombre: 'maestro', dur: 2.6, seg: 4.6, año: () => G0 + 0.65, luz: LLUVIA, animo: { lluvia: 1, viento: 0.09 },
-  de: { mira: P(mx, 1.6, mz), ancho: 0.75, az: -121, el: 18, fov: 30 }, a: { mira: P(mx, 1.6, mz), ancho: 0.66, az: -116, el: 20, fov: 30 } });
+  // (la cara un poco más abajo en el cuadro: la línea va arriba, sobre el bonete, y no le tapa la boca)
+  de: { mira: P(mx, 1.6, mz), ancho: 0.75, az: -121, el: 18, fov: 30, centro: [0.48, 0.53] }, a: { mira: P(mx, 1.6, mz), ancho: 0.66, az: -116, el: 20, fov: 30, centro: [0.48, 0.53] } });
 const señala = viñeta({ nombre: 'señala', dur: 3.4, seg: 7.2, año: () => G0 + 0.65, luz: LLUVIA, animo: { lluvia: 1, viento: 0.09 },
   // (lo mirado, más abajo en el cuadro: arriba entra la tarjeta del llamado, y no tiene que tapar la grieta)
   de: { mira: P(-6.0, 2.4, 5.2), ancho: 6.2, az: 64, el: 18, centro: [0.48, 0.56] }, a: { mira: P(-6.0, 2.5, 5.1), ancho: 5.6, az: 68, el: 18, centro: [0.48, 0.56] } });

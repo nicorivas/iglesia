@@ -10,7 +10,7 @@ import { Builder, BOXN, Mx, MxE, cached, meshOf } from '../motor/geometria';
 import { dynamic } from '../motor/render';
 import { rngOf } from '../motor/util';
 import { Aspecto, CARAS, Gesto, PoseP, conParpadeo, crearPersonaje, gesto, hablar, largoPaso, posar } from '../gente/personaje';
-import { CORO } from '../gente/personajes';
+import { CORO, aspecto } from '../gente/personajes';
 import { Lluvia } from './lluvia';
 import { Vivo, calmar, soplar } from './viento';
 import { fluir } from './pueblo/fuente';
@@ -204,10 +204,11 @@ export function armarVida(grieta: number) {
     [vecina(0x8c6f55, { manto: 0x4a3c30 }), [[-24, 0], [-17, 6.3], [-5.2, 6.3], PUERTA, ADENTRO], 3.4],
   ];
   for (const [a, ruta, d] of misa) andante(a, [{ anda: ruta, vel: 1.05 }, { espera: 80 }], { desfase: -d, desde: 1210, solo: 'misa' });
-  // un maestro que vino a ver la pared rajada («que traxiessen maestros que la veyessen», la-grieta.md): mira la grieta,
+  // maestre Lope, que vino de Toledo a ver la pared rajada («que traxiessen maestros que la veyessen», la-grieta.md;
+  // Nico, 4-dic: que sea Lope, el que después traza la iglesia nueva), con su aspecto de la biblia: mira la grieta,
   // la señala, se acerca
   // la señala y se queda mirándola con las manos atrás; de cerca, la cara: primero preocupado, después la duda
-  andante({ altura: 1.66, tunica: 0x5b6e8c, larga: true, calzas: 0x3e3a36, pelo: { color: 0x6a5a4a, forma: 'corto' }, barba: 'corta', sombrero: 'bonete', colorSombrero: 0x2e2a30, manto: 0x46506a, nariz: 'larga' }, [
+  andante(aspecto('lope', 1438), [
     { anda: [[-3, 9], MAESTRO], vel: 0.8 },
     { espera: 4.5, mira: [-6.4, 3.3], pose: (u) => ({ cabeza: [-0.42, 0, u > 0.45 ? 0.08 : 0], brazoD: u > 0.45 ? [-2.0, 0.2, -0.05] : [0.05, 0.06, -0.15], manoD: u > 0.45 ? -0.3 : 0 }),
       cara: (u, s) => u < 0.45 ? { ...CARAS.preocupa, mira: [0, 0.8] } : u < 0.8 ? hablar(s, { ...CARAS.preocupa, mira: [0, 0.8] }, 0.6) : { ...CARAS.duda, asimetria: 0.6, mira: [0, 0.8] } },

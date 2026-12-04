@@ -6,7 +6,10 @@ Lee el `README.md` antes de tocar nada: ahí están la estructura, cómo correrl
 cómo comprobar cambios.
 
 - **La serie (20-nov):** Nico quiere hacer con la iglesia una serie de videos para Instagram, del proceso completo y
-  con personajes, a escala real. Está en diseño en `serie/` (empieza por `serie/README.md`). Lo que se enseña como dato
+  con personajes, a escala real. **Es una serie, no un documental** (Nico, 4-dic: «hay personajes, historias, drama,
+  comedia… la primera serie de reels educativos y novelados, una mezcla rara, también históricos»): los personajes de
+  la biblia, con su nombre y su aspecto, vuelven de un episodio a otro y les pasan cosas; lo que se enseña va dentro de
+  esas historias. Cuando un episodio pide gente, primero se busca quién de la biblia puede ser. Está en diseño en `serie/` (empieza por `serie/README.md`). Lo que se enseña como dato
   (en pantalla o en el post) lleva fuente; lo que solo se ve basta con que sea verosímil. **Es ficción antes que nada**
   (Nico, 23-nov: «No seas tan estricto en pedir documentación de todo. Las campanas pueden balancearse… Queremos
   transportar a la gente a un pequeño mundo pasado y sus tiempos»): no quitar ni frenar algo porque falta un documento.
@@ -36,8 +39,10 @@ cómo comprobar cambios.
   luz que pide el plano (`apariencia.ts`, atmosfera: cieloZenit, franja, neblina, sombraAbarca…), no un color de fondo.
   **Los textos de cada episodio se editan en `serie/episodios/eNN-textos.md`** (Nico, 4-dic: «quiero poder editarlos
   fácilmente»), y el llamado del final en `textos-comunes.md`: el código los lee (`src/serie/rotulos.ts`), no se
-  escriben en él ni se copian en el guion. Dicen lo que se ve en el plano, en presente, sin comentarlo, y no tapan lo
-  que se muestra.
+  escriben en él ni se copian en el guion. Dicen lo que pasa en el mundo, en presente, sin comentarlo y sin hablar de
+  la cámara ni del dibujo; una cosa por línea, sin adelantar ni explicar lo que la imagen muestra; la gente, con su
+  nombre y su oficio (el estilo, con los ejemplos de las correcciones de Nico, en la cabeza de `e00-textos.md`). Y no
+  tapan lo que se muestra.
   **La fuente de la plaza es un lugar al que se vuelve** (Nico, 4-dic: «en distintas micro historias»): `pueblo/fuente.ts`
   y su toma en `LUGARES.fuente`.
   **En modo explicativo** (los insertos del taller en un episodio), la cámara mira desde arriba en diagonal, isométrica

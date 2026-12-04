@@ -2,7 +2,8 @@
 
 El prólogo de la biblia y el primer video de la cuenta. Presenta el lugar antes de la obra: un lunes de julio de 1437,
 del alba al anochecer, en viñetas de la vida de todos los días, con la iglesia románica ya vieja. Ese otoño, con las
-lluvias, la iglesia se raja; un inserto del taller muestra por qué, y llaman a un maestro que la vea. Cierra con el
+lluvias, la iglesia se raja; un inserto del taller muestra por qué, y llaman a maestre Lope, de Toledo, a que la vea
+(el que después trazará la iglesia nueva; Nico, 4-dic). Cierra con el
 llamado a seguir la cuenta. Lo decidió Nico el 23-nov: «mejor que el primer capítulo sea una serie de viñetas de la vida
 cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿por qué se quiebra la iglesia?».
 
@@ -37,7 +38,7 @@ cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿po
 | 51,4–57,6 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | el agua [bartolome1995]; la unión con las sepulturas, criterio |
 | 57,6–65,8 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | cómo asienta [cazzani2017]; la fosa más honda, criterio |
 | 65,8–71,2 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | [cazzani2017] |
-| 71,2–73,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): el maestro la mira, preocupado. | «que traxiessen maestros que la veyessen» [bartolome1995] |
+| 71,2–73,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): maestre Lope, con su aspecto de la biblia, la mira, preocupado. | «que traxiessen maestros que la veyessen» [bartolome1995] |
 | 73,8–77,2 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | |
 | 77,2–81,7 | El llamado | Lo mismo, con la tarjeta. | |
 
@@ -87,7 +88,9 @@ version-final.md §7.1): sin perspectiva no hay horizonte, y el alba es para dec
 > «más largas» (Bonifacio Bartolomé Herrero, «Una visita pastoral a la diócesis de Segovia durante los años 1446 y
 > 1447», *En la España Medieval*, 1995).
 >
-> Lo inventado: la villa y su gente, la iglesia vieja (su forma y sus fechas son de trabajo) y la grieta.
+> Lo inventado: la villa y su gente, maestre Lope, la iglesia vieja (su forma y sus fechas son de trabajo) y la grieta.
+> En la explicación de por qué se raja, la tierra se ve cortada para mirar adentro, y lo que baja el muro está
+> exagerado diez veces para que se vea.
 
 ## Lo que falta
 
