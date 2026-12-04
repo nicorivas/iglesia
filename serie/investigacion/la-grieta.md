@@ -363,7 +363,9 @@ Medidas de la maqueta: la puerta está en x = −4, mide 1,6 m de ancho y 2,6 m 
 - **Cuánto se abre.** Lo de dentro del arco (la jamba oeste y el muro entre la puerta y la grieta) baja 1-3 cm. En la
   parte alta del arco eso se ve como una abertura de ese ancho; en los lados, inclinados, más como un escalón: las
   hiladas de dentro quedan más bajas que las de fuera y ya no casan. Para que se lea en el teléfono: 3-4 cm en lo más
-  abierto y un borde claro, no 10 cm.
+  abierto, no 10 cm. Desde el 2-dic, sin el borde claro y sin negro (Nico: «me molesta que se vea negra»): el pardo de la
+  piedra en sombra, un labio de piedra rota alrededor, fina en las puntas, las esquinas de los sillares desconchadas y
+  la cal de las juntas caída al pie, todo a ras del muro para que no le salga contorno de tinta.
 - **Lo que se mueve con ella.** El arco de la puerta se descompone un poco por el lado oeste (una dovela que baja, una
   junta abierta en la clave), y la puerta de madera roza y no cierra ✓ [burland_dbw, grados 2-3: puertas que rozan y se
   traban]. Puede saltar un poco de mortero de las juntas.

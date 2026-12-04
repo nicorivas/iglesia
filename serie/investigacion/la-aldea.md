@@ -162,7 +162,11 @@ de Madrid de 1444-1446 [punal1994] y, para las aves, el Calendario de Córdoba (
   el corral: sí.
 - **El abrevadero.** El barrio del Arrabal de Torrelaguna creció en torno a la Fuente Gorda o de la Hontanilla, «que
   servía de abrevadero al ganado trashumante» desde la Baja Edad Media [T] [arrabal] ✓ (divulgación, que cita un
-  estudio de la Comunidad de Madrid sin dar la referencia).
+  estudio de la Comunidad de Madrid sin dar la referencia). El arrabal «creció al norte del recinto amurallado, al otro
+  lado del arroyo Matachivos»: se salía por la puerta del Berrueco y se cruzaba el arroyo por un puente; la fuente está
+  en una plazoleta de la calle de la Ontanilla [T] [arrabal] (por resumen). Desde el 1-dic, así en la villa
+  (barrios.ts): unas cuarenta casas sueltas, con más tapia y huerta que en la villa, y la Fuente Gorda con su pilón y el
+  abrevadero largo. Cuánto arrabal había en 1437: ⟨de trabajo⟩.
 - **Una gallina valía.** En Toledo, en el siglo XV, un carnero costaba lo que unos tres pares de gallinas, y un par de
   gallinas casi cuatro veces un arrelde de vaca [N] [izquierdo_precios, p. 21] ✓.
 
@@ -299,13 +303,51 @@ de Madrid de 1444-1446 [punal1994] y, para las aves, el Calendario de Córdoba (
 - **Torrelaguna, a fines del XV:** «totalmente amurallada», con unas **500 casas y unos 2.500 habitantes**; los judíos,
   unos 37 vecinos, un 10% (estimación indirecta, no un censo) [T] [ucm-torrelaguna] ⟨leído en el resumen del buscador:
   falta leer el artículo y anotar autor, título y página⟩.
-- En la maqueta había unas 25 casas: muy pocas. Desde el 24-nov, en los episodios, la cerca con sus puertas y unas 330
-  casas más en manzanas (src/serie/barrios.ts), unas 355 en 1437: la villa crece el resto del siglo. El trazado es de
-  trabajo.
+- En la maqueta había unas 25 casas: muy pocas. Del 24-nov al 1-dic, en los episodios, una cerca y unas 330 casas
+  en una cuadrícula de trabajo, sin plano detrás.
 - Desde el 24-nov, cada casa tiene su corral detrás, entre tapias, y en la villa están los edificios que la serie va a
   usar (src/serie/oficios.ts): la herrería, el horno de poya, la alhóndiga (la de la calle de la Estrella, de los siglos
-  XIV y XV, §3), el mesón del camino real y la sinagoga de la aljama, en el suroeste. Dónde estaban de verdad la judería,
-  el horno y el mesón de Torrelaguna: ⟨por verificar⟩.
+  XIV y XV, §3), el mesón del camino real y la sinagoga de la aljama. Dónde estaban de verdad la judería, el horno y el
+  mesón de Torrelaguna: ⟨por verificar⟩.
+
+### El plano de la villa
+
+Nico, 1-dic: «busca la vista de 1629 y rehaz el plano». Lo que se usó está en `serie/investigacion/plano/`.
+
+- **La vista de hacia 1629** muestra la villa «con sus murallas y puertas»: un recinto cerrado, ovalado, con la iglesia
+  y su torre en medio, una puerta con su torre al frente de donde baja el camino, casas afuera a lo largo de un camino,
+  el arroyo por un costado con árboles en la orilla, viñas y huertas alrededor, una cruz donde se parten los caminos y
+  el convento de San Francisco afuera (que es de fines del XV: no va en 1437) [T] [cipripedia2016] (la imagen; de dónde
+  sale el dibujo, la página no lo dice; la guía de castillos de la Comunidad de Madrid la llama vista pintada).
+  De lejos y sin calles: sirve para la forma y lo de afuera, no para el trazado. Herrera Casado dice que en ella la
+  muralla es «muy difícil de localizar» [T] [hc2024].
+- **La cerca**: del siglo XIV, rehecha desde 1390 por el arzobispo Pedro Tenorio, la «circuyó por completo»; aparejo
+  alcalaíno, de piedra con verdugadas de ladrillo; unos 2 m de grueso en la puerta de Burgos [T] [hc2024] (por
+  resumen). El trazado, del plano «Trazado de sus murallas y señales de sus puertas» de la misma entrada, calzado sobre
+  las calles de hoy y sobre los restos de OSM (la calle de la Muralla, al norte): **unas 7,8 ha y 1,1 km** (la cerca de
+  trabajo de antes tenía 3,6 ha). El arroyo Matachivos la acompaña por el este.
+- **Las puertas** [T] [hc2024]: la de **Malacuera** o del Sol, al sur, donde arranca la calle mayor; la del **Cristo de
+  Burgos** o de Uceda, al este (la única que queda; en 1437, de Uceda, que el Cristo de Burgos es posterior ⟨criterio⟩);
+  la **Montera**, con su torre de ladrillo y caliza; la de **Buitrago** o del visitador, al norte, en la embocadura de la
+  calle de la Estrella; la de **Santa Fe**, al oeste; la del **Berrueco**, de la que no da el lugar (aquí, al noreste,
+  hacia el arrabal y su puente, por la página del Arrabal); y un **postigo** al suroeste.
+- **Las calles**: las de hoy dentro del recinto, de OpenStreetMap [osm], que en un casco así siguen el trazado medieval
+  ⟨criterio: alguna puede ser abierta después⟩. Anchos de trabajo: 7 m las que llevan a las puertas, 5 las demás, 3,4
+  las travesías y rinconadas; una plazuela adentro de cada puerta.
+- **Cuántas casas, ahora**: en cada manzana, por los lados que dan a la calle, casas pegadas, tapias de corral con su
+  portón y solares; salen unas 370 casas entre la villa y el arrabal, más las de la maqueta: cerca de las 355 de 1437.
+  En 7,8 ha, con unas 1.700 personas, son unas 220 por hectárea; Madrid, hacia 1530, tenía unas 130-140 ⟨leído en un
+  resumen de búsqueda, sin abrir el estudio⟩.
+- **Las casas** (el motor de casas, `src/serie/pueblo/casas/recetas.ts`): en Torrelaguna quedan casas de piedra y
+  ladrillo de estilo «mudéjar-toledano» (de los siglos XVII y XVIII) y las cuevas-bodegas eran «muy frecuentes» en el
+  casco [T] [folleto-torrelaguna] (por resumen); quedan casas populares con estructuras de madera [T] [comunidad-cha]
+  (por resumen); el tapial se reforzaba con mampostería (Granada, XV-XVI, como comparación) [C] [granada-materiales]
+  (por resumen). Lo demás es de oficio ⟨de trabajo⟩: en el XV, pocos huecos y chicos; la madera sin pintar; el piso
+  alto en saledizo; casas de una pieza; el pajar ciego con su bocín. Los postigos de colores y las macetas son de
+  pueblo blanco de después: se quitaron.
+- **Lo que queda de trabajo**: la maqueta (la plaza y la iglesia) queda donde está la de verdad, pero con su forma, y
+  con una calle alrededor; la plaza de verdad está al suroeste de la iglesia, no al oeste. Lo de afuera (eras,
+  palomares, los caminos, que van a ojo sobre OSM) es de trabajo.
 
 ### La misa, las procesiones y el cura
 
@@ -552,6 +594,12 @@ Duración total: 46 s. Se puede alargar a 55 con una viñeta de reserva.
 | Clave | Referencia | Cómo se leyó | URL |
 |---|---|---|---|
 | arrabal | «Barrio del Arrabal» (Torrelaguna), *Todo sobre Madrid* (divulgación; cita un estudio de la Comunidad de Madrid sin referencia) | por resumen de la herramienta | https://todosobremadrid.com/que-hacer/barrio-del-arrabal/ |
+| cipripedia2016 | «La visita del académico: Ponz en la villa de Torrelaguna», *Cipripedia*, 29-jul-2016 (blog; trae el dibujo de la villa «con sus murallas y puertas», h. 1629, sin decir de dónde sale) | la imagen, y el pie por resumen | https://cipripedia.com/2016/07/29/la-visita-del-academico-ponz-en-la-villa-de-torrelaguna/ |
+| comunidad-cha | «El conjunto histórico artístico de la villa de Torrelaguna», Comunidad de Madrid | por resumen de búsqueda | https://www.comunidad.madrid/node/76055 |
+| folleto-torrelaguna | Folleto turístico y cultural de Torrelaguna, Ayuntamiento, 2020 | por resumen de búsqueda | https://turismo.torrelaguna.es/wp-content/uploads/2020/12/folleto-turístico-y-cultural.pdf |
+| granada-materiales | «Materiales y sistemas constructivos de la provincia de Granada en los siglos XV y XVI», Patronato de la Alhambra | por resumen de búsqueda | https://www.alhambra-patronato.es/ria/bitstream/handle/10514/149/materiales%20y%20sistemas%20constructivos%20de%20la%20provincia%20de%20Granada%20en%20los%20siglos%20XV%20y%20XVI.pdf?sequence=3 |
+| hc2024 | Herrera Casado, Antonio, «Torrelaguna sobre el Jarama», blog, 15-mar-2024, con el plano «Trazado de sus murallas y señales de sus puertas» | por resumen de la herramienta; el plano, visto | https://www.herreracasado.com/2024/03/15/torrelaguna-sobre-el-jarama/ |
+| osm | OpenStreetMap, calles, muralla y arroyo de Torrelaguna, por Overpass, 1-dic-2026 (© OpenStreetMap contributors, ODbL) | los datos (serie/investigacion/plano/torrelaguna-osm.json) | https://www.openstreetmap.org/ |
 | arronada | Arroñada, Silvia Nora, «La infancia en la España medieval», Universidad Católica Argentina, hacia 2011 (repaso historiográfico) | partes citadas | https://repositorio.uca.edu.ar/bitstream/123456789/10508/1/infancia-espana-medieval-arronada.pdf |
 | cantera1982 | Cantera Montenegro, Enrique, «Judíos y conversos de Torrelaguna (Madrid) en tiempos de la expulsión», *En la España Medieval* II, 1982, 233-252 (ya en *toledo*) | partes citadas | https://revistas.ucm.es/index.php/ELEM/article/download/ELEM8282120233A/25329/26490 |
 | cayetano1994 | Cayetano Martín, María del Carmen, «La ciudad medieval y el derecho: el urbanismo en Las Partidas», *Anales de Historia del Arte* 4 (Homenaje a J. M. de Azcárate), 1994 | partes citadas | https://revistas.ucm.es/index.php/ANHA/article/download/ANHA9394110065A/31736/32897 |
