@@ -24,6 +24,7 @@ import { S } from '../../obra/escena';
 import { GOLD } from '../../obra/paleta';
 import { Marco } from './marco';
 import { mata } from './calle';
+import { HILADA, JUNTA, verdugada } from './aparejo';
 
 type P2 = [number, number];
 type Azar = () => number;
@@ -49,11 +50,12 @@ export function lienzo(a: P2, b: P2, o: Pieza, R: Azar) {
   m.caja(0, L, 0, ALTO, -G / 2, G / 2, piedra);
   // el alambor: el talud del pie, afuera, de 1,5 m de alto y 70 cm de vuelo
   S.quad(m.P(0, 0, -G / 2 - 0.7), m.P(0, 1.5, -G / 2 + 0.01), m.P(L, 1.5, -G / 2 + 0.01), m.P(L, 0, -G / 2 - 0.7), piedra);
-  // el aparejo, en las dos caras: las verdugadas (3 cm afuera) y los machones (2 cm), que arman los cajones
-  for (const lado of [-1, 1]) {
+  // el aparejo, en las dos caras: las verdugadas, de tres hiladas que salen 6 cm con sus juntas metidas (aparejo.ts), y
+  // los machones (4,5 cm), que arman los cajones
+  for (const lado of [-1, 1] as const) {
     const cara = lado * G / 2, v = (k: number) => lado < 0 ? [cara - k, cara + 0.01] as const : [cara - 0.01, cara + k] as const;
-    for (const y of [...VERDUGADAS, ALTO - 0.22]) m.caja(0, L, y, y + 0.2, ...v(0.03), ladrillo);
-    for (let u = 1.3; u < L - 0.2; u += 2.6) m.caja(u - 0.17, u + 0.17, lado < 0 ? 1.5 : 0, ALTO - 0.22, ...v(0.02), ladrillo);
+    for (const y of [...VERDUGADAS, ALTO - 0.26]) verdugada(m, 0, L, y, cara, lado, ladrillo, 3);
+    for (let u = 1.3; u < L - 0.2; u += 2.6) m.caja(u - 0.17, u + 0.17, lado < 0 ? 1.5 : 0, ALTO - 0.26, ...v(0.045), ladrillo);
   }
   // arriba: el antepecho y las almenas hacia afuera, y el pretil hacia adentro
   m.caja(0, L, ALTO, ALTO + 0.9, -G / 2, -G / 2 + 0.55, piedra);
@@ -74,7 +76,10 @@ export function cubo(x: number, z: number, r: number, afuera: number, o: Pieza) 
   const cil = (r0: number, r1: number, y0: number, y1: number, p: Pieza) => S.add(new THREE.CylinderGeometry(r0, r1, y1 - y0, 16), Mx(x, (y0 + y1) / 2, z), p);
   cil(r, r + 0.75, 0, 1.5, piedra);                              // el alambor
   cil(r, r, 0, H, piedra);                                       // el tambor
-  for (const y of [...VERDUGADAS, ALTO - 0.22]) cil(r + 0.03, r + 0.03, y, y + 0.2, { ...o, color: LADRILLO });
+  for (const y of [...VERDUGADAS, ALTO - 0.26]) for (let k = 0; k < 3; k++) {    // las verdugadas: tres hiladas con sus juntas
+    const y0 = y + k * (HILADA + JUNTA), rr = r + 0.06 - (k % 2) * 0.01;
+    cil(rr, rr, y0, y0 + HILADA, { ...o, color: LADRILLO });
+  }
   cil(r + 0.14, r + 0.14, ALTO + 0.02, ALTO + 0.2, { ...o, color: CLARA });   // el cordón
   // las saeteras, hacia afuera
   for (const da of [-0.7, 0, 0.7]) {
@@ -118,7 +123,7 @@ export function puerta(m: Marco, o: Pieza, imagen = true) {
     }
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) m.caja(s < 0 ? -luz - 0.5 : luz, s < 0 ? -luz : luz + 0.5, k * 0.9, k * 0.9 + 0.88, Math.min(v, v + sale), Math.max(v, v + sale), clara);
     // las verdugadas de las caras, a los lados del arco
-    for (const y of VERDUGADAS) for (const s of [-1, 1]) if (y < Y0 - 0.1) m.caja(s < 0 ? -W / 2 : luz + 0.5, s < 0 ? -luz - 0.5 : W / 2, y, y + 0.2, Math.min(v, v + sale * 0.75), Math.max(v, v + sale * 0.75), ladrillo);
+    for (const y of VERDUGADAS) for (const s of [-1, 1]) if (y < Y0 - 0.1) verdugada(m, s < 0 ? -W / 2 : luz + 0.5, s < 0 ? -luz - 0.5 : W / 2, y, v, sale < 0 ? -1 : 1, ladrillo, 3);
   }
   // el suelo del paso: el camino, gastado
   m.caja(-luz, luz, 0, 0.05, -D / 2, D / 2, { ...o, color: 0xcbb48a });
@@ -136,7 +141,7 @@ export function puerta(m: Marco, o: Pieza, imagen = true) {
   };
   corona(-W / 2, W / 2, -D / 2, -1, 'u'); corona(-W / 2, W / 2, D / 2, 1, 'u');
   corona(-D / 2 + 0.55, D / 2 - 0.55, -W / 2, -1, 'v'); corona(-D / 2 + 0.55, D / 2 - 0.55, W / 2, 1, 'v');
-  for (const y of [...VERDUGADAS.map((y) => y + 4.6), H - 0.22]) for (const v of [-D / 2 - 0.03, D / 2]) m.caja(-W / 2, W / 2, y, y + 0.2, v, v + 0.03, ladrillo);
+  for (const y of [...VERDUGADAS.map((y) => y + 4.6), H - 0.26]) for (const s of [-1, 1] as const) verdugada(m, -W / 2, W / 2, y, s * D / 2, s, ladrillo, 3);
   // afuera, sobre el arco: el escudo y el matacán en sus ménsulas, con sus troneras
   const vf = -D / 2;
   m.caja(-0.45, 0.45, YA + 0.45, YA + 1.5, vf - 0.1, vf + 0.01, { ...o, color: 0xb33a2c });

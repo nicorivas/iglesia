@@ -38,12 +38,17 @@ function ejes(az: number, el: number) {
   return { atras, der, arriba: atras.clone().cross(der).normalize() };
 }
 
-// lo que cabe de la escena, hacia adelante y atrás del punto mirado, para ajustar near y far a cada cuadro
+// lo que cabe de la escena, hacia adelante y atrás del punto mirado, para ajustar near y far a cada cuadro (en los planos
+// de toda la villa, que desde el 1-dic mide casi 400 m, más: lo que cabe en el cuadro)
 const RADIO = 320;
 export function poner(cam: THREE.PerspectiveCamera, k: Toma) {
   const fov = k.fov ?? lente(k.ancho), d = k.ancho / ASPECTO / 2 / Math.tan(fov * rad / 2);
   cam.fov = fov; cam.aspect = ASPECTO;
-  cam.near = Math.max(d - RADIO, d * 0.04, 0.02); cam.far = d + RADIO;
+  const radio = Math.max(RADIO, k.ancho * 1.6);
+  // con el horizonte en el cuadro (o cerca), el fondo llega a la sierra de lejos (villa.ts): hasta donde el rayo de arriba
+  // del cuadro toca el suelo, o 9 km
+  const H = d * Math.sin(k.el * rad), arriba = (k.el - fov / 2) * rad;
+  cam.near = Math.max(d - radio, d * 0.04, 0.02); cam.far = Math.max(d + radio, arriba > 0.015 ? Math.min(9000, H / Math.sin(arriba) * 1.15) : 9000);
   // la cámara apunta a un punto corrido, para que lo mirado quede en `centro` y no en el medio del cuadro
   const [cx, cy] = k.centro ?? [CENTRO.x, CENTRO.y], e = ejes(k.az, k.el);
   const apunta = k.mira.clone().addScaledVector(e.der, (0.5 - cx) * k.ancho).addScaledVector(e.arriba, (cy - 0.5) * k.ancho / ASPECTO);

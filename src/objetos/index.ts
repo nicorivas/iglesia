@@ -7,6 +7,7 @@ import { ARBOLES } from './arboles';
 import { PERSONAJES } from './personajes';
 import { ROSTROS } from './rostros';
 import { ASIENTO } from './asiento';
+import { CASAS } from './casas';
 import type { Objeto } from './tipos';
 
-export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA, GRIETA_OBJ, ASIENTO, ARBOLES, PERSONAJES, ROSTROS];
+export const OBJETOS: Objeto[] = [MURO, VENTANA, DOVELA, GRIETA_OBJ, ASIENTO, ARBOLES, CASAS, PERSONAJES, ROSTROS];

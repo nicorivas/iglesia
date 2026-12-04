@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // ---------- render ----------
-import { nmat } from './material';
+import { U, nmat } from './material';
 import { V3 } from './util';
 
 import { E } from '../estado';
@@ -53,8 +53,10 @@ export const INK = { k: 0.78, g: 1.68 };           // tinta = color^g · k (en s
 // siempre, y la gradación (exposición, contraste, saturación, calidez) solo corre con grado en 1: la web no la prende.
 // Los contornos (este, el de perspectiva del visor y el del video) comparten estos mismos objetos.
 export const GR = { inkK: { value: INK.k }, inkG: { value: INK.g }, fSil: { value: 1 }, fPlieg: { value: 0.8 }, plieg: { value: 0.6 },
-  grado: { value: 0 }, expo: { value: 1 }, contr: { value: 1 }, satu: { value: 1 }, calid: { value: 0 } };
-export const GR_GLSL = `uniform float fSil; uniform float fPlieg; uniform float plieg;
+  grado: { value: 0 }, expo: { value: 1 }, contr: { value: 1 }, satu: { value: 1 }, calid: { value: 0 },
+  niebla: U.uNiebla };                              // la atmósfera (material.ts): el contorno se apaga con ella
+export const GR_GLSL = `uniform float fSil; uniform float fPlieg; uniform float plieg; uniform vec4 niebla;
+float neblina(float w){ return niebla.w > 0.5 ? niebla.z * (1.0 - exp(-max(0.0, w - niebla.x) / niebla.y)) : 0.0; }
 uniform float grado; uniform float expo; uniform float contr; uniform float satu; uniform float calid;
 vec3 gradar(vec3 s){
   if (grado < 0.5) return s;
@@ -87,7 +89,7 @@ float edge(vec2 uv){
     vec4 h = S(uv + o * 0.5 * texel);
     if (h.w < 1e4 && dot(c.xyz, h.xyz) < plieg && abs(h.w - c.w) < 3.0) e = max(e, fPlieg);
   }
-  return e;
+  return e * (1.0 - neblina(c.w));
 }
 vec3 toS(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main(){
@@ -104,13 +106,23 @@ void main(){
 export const post = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edgeMat); q.frustumCulled = false; post.add(q); }
 
+// Lo que se dibuja sin contorno de tinta (la lluvia: Nico, 2-dic, «a veces parpadea y se ve rara»): hilos de un píxel o
+// dos que el contorno oscurecía enteros y que, al moverse, aparecían y desaparecían). En la pasada de normales se esconden.
+export const SIN_TINTA: THREE.Object3D[] = [];
+export function pasadaDeNormales(dibujar: () => void) {
+  const antes = SIN_TINTA.map((o) => o.visible);
+  for (const o of SIN_TINTA) o.visible = false;
+  dibujar();
+  SIN_TINTA.forEach((o, i) => { o.visible = antes[i]; });
+}
+
 // color de fondo de la página, que la escena usa al limpiar
 export const BG = new THREE.Color();
 // tres pasadas: normales y profundidad para el contorno, la escena con sus sombras, y la composición con el trazo
 export function render() {
   renderer.shadowMap.autoUpdate = false;
   scene.overrideMaterial = nmat;
-  renderer.setRenderTarget(rtN); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(rtN); renderer.setClearColor(0x000000, 0); renderer.clear(); pasadaDeNormales(() => renderer.render(scene, camera));
   scene.overrideMaterial = null; renderer.shadowMap.autoUpdate = true;
   renderer.setRenderTarget(rtC); renderer.setClearColor(BG, 1); renderer.clear(); renderer.render(scene, camera);
   edgeMat.uniforms.pxw.value = (camera.top - camera.bottom) / camera.zoom / rtN.height; edgeMat.uniforms.on.value = E.edgesOn ? 1 : 0;

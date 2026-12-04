@@ -10,7 +10,7 @@ import { poner } from '../serie/camara';
 import { guiaPNG, lienzo, rotular } from '../serie/cuadro';
 import { verGente } from '../serie/gente';
 import { quieto, vida, vivir } from '../serie/vida';
-import { LUZ, aplicarAspecto, leerLuz } from '../serie/apariencia';
+import { LUZ, aplicarAspecto, atmosfera, leerLuz, sombraFija, sombraPara } from '../serie/apariencia';
 import { renderPersp } from './perspectiva';
 import { Builder } from '../motor/geometria';
 import { dynamic, scene } from '../motor/render';
@@ -97,7 +97,7 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
       vida.visible = v;
       const tierra = iglesia.userData.tierra as THREE.Object3D | undefined; if (tierra) tierra.visible = v;
       if (v) { o.alEntrar(); BG.copy(o.cielo); base = leerLuz(); luzDe = null; armarPista(); }
-      else { setCorre(false); quieto(); luz(null); if (enInserto) { inserto(enInserto).m.visible = false; enInserto = ''; } iglesia.visible = dynamic.visible = true; U.uPocheTinte.value = 0; U.uSecPieza.value = 0; BG.copy(o.fondo); }
+      else { setCorre(false); quieto(); luz(null); sombraFija(); atmosfera(cam, cam.position, 0, null); if (enInserto) { inserto(enInserto).m.visible = false; enInserto = ''; } iglesia.visible = dynamic.visible = true; U.uPocheTinte.value = 0; U.uSecPieza.value = 0; BG.copy(o.fondo); }
       o.resize();
     },
     elegir(ep) { if (!EPISODIOS[ep]) return; V.ep = ep; sel.value = ep; V.t = 0; armarPista(); },
@@ -129,9 +129,10 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
       escena(p); luz(p);
       if (p.luz?.fondo) BG.set(p.luz.fondo as string); else if (enInserto) BG.copy(o.fondo); else BG.copy(o.cielo);   // un inserto puede pedir su fondo
       U.uTime.value = año; U.uCut.value = 0; U.uSec.value = 0;
-      if (enInserto) inserto(enInserto).o.animar?.(año, seg);
+      if (enInserto) inserto(enInserto).o.animar?.(año, seg, p.lluvia?.(s));
       else { verGente(año, ['niños']); vivir(seg, año, p.animo); }
-      poner(cam, p.camara(s));
+      const k = p.camara(s); poner(cam, k); sombraPara(k.mira, k.ancho);
+      atmosfera(cam, k.mira, k.ancho, !enInserto && (p.escena ?? 'obra') === 'maqueta' ? BG : null);
       rotular(p.textos?.(s) ?? []);
       sesgo(); renderPersp(cam);
       $('v-hora').textContent = `${V.t.toFixed(1)} s de ${dur().toFixed(0)} · ${p.nombre}${enInserto ? '' : ' · ' + Math.floor(año)}`;

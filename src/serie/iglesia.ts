@@ -26,10 +26,12 @@ import { cimbra } from '../obra/cimbra';
 import { ALERO_Z, CUMBRE_Y, MURO_Y, TiemposArmadura, armaduraTramo, tejaY } from '../obra/armadura';
 import { scaffold } from '../obra/andamios';
 import { construirTierra, construirVilla } from './villa';
+import { hornearCaminos } from './pueblo/caminos';
 import { armarVida, campana } from './vida';
 import { FOSA_1437, cementerioViejo, fosa } from './cementerio';
 import { apuntado, arista, bolas, canecillos, carpanel, faldon, gargola, marco, medioPunto, nido, pinaculo as pinaculoRico, roseton, sobre, traceria } from './adorno';
 import { BELL } from '../obra/torre';
+const GORRON = new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8).rotateX(Math.PI / 2);   // el eje de una campana, a lo largo de z
 import { DARKWIN, DUG, EARTH, FOUND, GOLD, GRASS, PLEM, TILE_D, WOOD, WOOD2 } from '../obra/paleta';
 
 // ---------- el plan de obra, en años (1446.5 es mediados de 1446) ----------
@@ -354,7 +356,7 @@ export function construirIglesia() {
 
   // ---------- el terreno, la plaza y el atrio ----------
   box(S, -50, -3.4, -36, 40, -0.45, 36, { color: EARTH, kind: Kind.Tierra });
-  box(S, -50, -0.45, -36, 40, 0, 36, { color: GRASS, kind: Kind.Pasto });
+  box(S, -50, -0.45, -36, 40, 0, 36, { color: GRASS, kind: Kind.PastoSerie });
 
   // ---------- la iglesia vieja: románica, chica, hecha hacia 1200, en uso hasta 1496, adentro de la nave nueva ----------
   // Una nave con tejado de madera, el ábside semicircular, la puerta al sur y la espadaña a los pies. Sube hilada a
@@ -383,8 +385,20 @@ export function construirIglesia() {
     tri([-12.5, 12.4, -2.0], [-12.5, 12.4, 2.0], [-12.5, 13.4, 0], vieja(dv + 0.1, { kind: Kind.Liso, t0: V.espadana[1] }));
     for (const z of [-0.95, 0.95]) {
       for (const x of [-13.5, -12.5]) sobre(medioPunto(1.0, 0.5), new V3(x, 11.0, z), new V3(x < -13 ? -1 : 1, 0, 0), 0.01, 0.04, { color: DARKWIN, t0: cE(0, 0, 11.3), t1: dv + 0.1 });
-      // la campana cuelga de su yugo, a 10,6 m, y voltea de través al muro cuando tañe (vida.ts)
-      campana(new V3(-13.0, 10.6, z), 'z', (b) => b.add(new THREE.LatheGeometry(BELL, 10), Mx(0, -0.6, 0, 0.45, 0.45, 0.45), { color: 0xcb8f3f, t0: V.espadana[1] + 0.3, t1: dv + 0.05 }));
+      // la campana cuelga de su yugo, a 10,6 m, y voltea de través al muro cuando tañe (vida.ts). El yugo, de madera,
+      // con sus abrazaderas de hierro, gira con ella sobre dos gorrones metidos en las jambas del vano (Nico, 4-dic: «las
+      // campanas, que hoy están volando»: colgaban del aire, sin yugo)
+      const tc: Pieza = { t0: V.espadana[1] + 0.3, t1: dv + 0.05 };
+      campana(new V3(-13.0, 10.6, z), 'z', (b) => {
+        b.add(new THREE.LatheGeometry(BELL, 10), Mx(0, -0.6, 0, 0.45, 0.45, 0.45), { ...tc, color: 0xcb8f3f });
+        b.add(BOXN, Mx(0, 0.11, 0, 0.34, 0.26, 0.84), { ...tc, color: 0x6b4c34, kind: Kind.Madera });          // el yugo
+        b.add(BOXN, Mx(0, 0.28, 0, 0.26, 0.1, 0.6), { ...tc, color: 0x6b4c34, kind: Kind.Madera });           // su lomo
+        for (const s of [-1, 1]) {
+          b.add(BOXN, Mx(0, 0.04, s * 0.13, 0.36, 0.2, 0.035), { ...tc, color: 0x3d3833 });                  // las abrazaderas
+          b.add(GORRON, Mx(0, 0, s * 0.49, 1, 1, 1), { ...tc, color: 0x3d3833 });                            // los gorrones
+        }
+      });
+      for (const s of [-1, 1]) box(S, -13.12, 10.5, z + s * 0.5 - 0.02, -12.88, 10.66, z + s * 0.5 + 0.02, { color: 0x3d3833, t0: tc.t0, t1: tc.t1 });   // sus quicios
     }
     // el tejado: los pares (más abajo), las tablas encima y la teja después
     const tT = V.tejado;
@@ -501,7 +515,12 @@ export function construirIglesia() {
     // La grieta del muro sur (ep. 0 y 1), en el otoño de 1437, con las lluvias. Es la de un asiento del cimiento al oeste
     // de la puerta, en tierra removida por las sepulturas y mojada por el agua del alero (la-grieta.md, §4): un arco (∩)
     // que nace en el arranque oeste de la portada, sube en escalera por las juntas hasta 1,8 m sobre la puerta y baja al
-    // zócalo unos 3 m al oeste; crece desde la puerta. Se dibuja de 3,5 cm con un borde claro (lo real, de 1 a 3 cm).
+    // zócalo unos 3 m al oeste; crece desde la puerta.
+    // Cómo se dibuja (Nico, 2-dic: «me molesta que se vea negra»): no una raya negra con borde blanco, sino la sombra de
+    // la propia piedra. Adentro, un pardo hondo; alrededor, el labio de la piedra rota, más oscuro que el muro; más ancha
+    // arriba, donde más se abrió (4 cm), y fina como un pelo en las puntas; las esquinas de los sillares desconchadas, más
+    // claras; unas ramitas finas, y al pie la cal de las juntas que se cayó. Todo a ras del muro (2 mm): lo que sobresalía
+    // (3 cm) se dibujaba con su contorno de tinta, y ese contorno era lo que la hacía negra.
     {
       const P0: [number, number] = [-5.6, 1.9], CL: [number, number] = [-6.4, 4.5], P1: [number, number] = [-7.7, 0.4];
       const RG = rngOf(1437), pts: [number, number][] = [];
@@ -515,14 +534,36 @@ export function construirIglesia() {
         }
       };
       subir(P0, CL); subir(CL, P1);
-      for (let i = 0; i < pts.length - 1; i++) {
+      const Z = 3.3, lado = new V3(0, 0, 1), n = pts.length - 1, t1 = dv + 0.3;
+      // (los tonos, del de la piedra, VIEJA: la grieta a dos tercios de su luz y el labio a nueve décimos. Más oscura, con la
+      // luz gris de la lluvia, se ve negra)
+      const HONDO = 0x8b765c, LABIO = 0xb3a07e, DESCONCHE = 0xe2d2ae, CAL = 0xd8ccb0;
+      const ancho = (i: number) => 0.008 + 0.034 * Math.pow(Math.sin(Math.PI * Math.min(1, (i + 0.5) / n * 1.15)), 0.8);   // más ancha hacia la clave
+      const cuando = (i: number) => V.grieta + 0.5 * i / pts.length;
+      for (let i = 0; i < n; i++) {
         const [xa, ya] = pts[i], [xb, yb] = pts[i + 1];
         if (Math.hypot(xb - xa, yb - ya) < 0.01) continue;
-        const t0 = V.grieta + 0.5 * i / pts.length, horiz = Math.abs(yb - ya) < 0.01, ext = horiz ? 0.02 * Math.sign(xb - xa) : 0;
+        const t0 = cuando(i), w = ancho(i), horiz = Math.abs(yb - ya) < 0.01, ext = horiz ? (w / 2 + 0.004) * Math.sign(xb - xa) : 0;
         // (en beam, el primer grueso va según `side`, hacia afuera del muro, y el segundo es el ancho que se ve)
-        const a = new V3(xa - ext, ya, 3.33), b = new V3(xb + ext, yb, 3.33), lado = new V3(0, 0, 1);
-        beam(S, a, b, 0.03, 0.035, { color: 0x3a302a, t0, t1: dv + 0.3, side: lado, mode: Mode.DeGolpe });
-        beam(S, a.clone().setZ(3.31), b.clone().setZ(3.31), 0.02, 0.075, { color: 0xe6d6b4, t0, t1: dv + 0.3, side: lado, mode: Mode.DeGolpe });   // el borde claro
+        const a = new V3(xa - ext, ya, Z + 0.004), b = new V3(xb + ext, yb, Z + 0.004);
+        beam(S, a, b, 0.002, w, { color: HONDO, t0, t1, side: lado, mode: Mode.DeGolpe });
+        beam(S, a.clone().setZ(Z + 0.0015), b.clone().setZ(Z + 0.0015), 0.002, w + 0.026, { color: LABIO, t0, t1, side: lado, mode: Mode.DeGolpe });   // el labio
+        // un desconche: la esquina de un sillar que saltó, a un lado de la grieta
+        if (RG() < 0.55) {
+          const u = RG(), s = RG() < 0.5 ? -1 : 1, x = xa + (xb - xa) * u, y = ya + (yb - ya) * u, dw = 0.04 + RG() * 0.06, dh = 0.03 + RG() * 0.05;
+          const dx = horiz ? 0 : s * (w / 2 + 0.013 + dw / 2), dy = horiz ? s * (w / 2 + 0.013 + dh / 2) : 0;
+          box(S, x + dx - dw / 2, y + dy - dh / 2, Z, x + dx + dw / 2, y + dy + dh / 2, Z + 0.0035, { color: DESCONCHE, jitter: 0.04, t0, t1, mode: Mode.DeGolpe });
+        }
+      }
+      // las ramitas: grietas finas que salen de la principal, cortas, hacia arriba y afuera
+      for (let k = 0; k < 4; k++) {
+        const i = 2 + Math.floor(RG() * (n - 4)), [x, y] = pts[i], ang = (RG() < 0.5 ? 0.4 : Math.PI - 0.4) + (RG() - 0.5) * 0.6, L = 0.12 + RG() * 0.2;
+        beam(S, new V3(x, y, Z + 0.004), new V3(x + Math.cos(ang) * L, y + Math.sin(ang) * L, Z + 0.004), 0.002, 0.007, { color: HONDO, t0: cuando(i) + 0.1, t1, side: lado, mode: Mode.DeGolpe });
+      }
+      // la cal que se cayó de las juntas, al pie del muro, bajo la puerta y bajo la punta oeste
+      for (const [x0, t0] of [[P0[0], cuando(2)], [P1[0], cuando(n - 1)]] as const) for (let k = 0; k < 7; k++) {
+        const x = x0 + (RG() - 0.5) * 0.5, z = Z + 0.06 + RG() * 0.3, e = 0.02 + RG() * 0.035;
+        box(S, x - e, 0, z - e, x + e, e * 0.9, z + e, { color: CAL, jitter: 0.05, t0, t1, mode: Mode.DeGolpe });
       }
     }
     // el cementerio alrededor de la iglesia vieja, con su pretil y las sepulturas en filas al sur (cementerio.ts); la
@@ -896,6 +937,7 @@ export function construirIglesia() {
   S.elemento('tierra', 'La tierra de alrededor');
   construirTierra();
   S.elemento('');
+  hornearCaminos();                                                // los caminos que se pidieron, al suelo (pueblo/caminos.ts)
 
   const malla = S.malla(); scene.add(malla);
   const tierra = malla.children.find((m) => m.userData.elemento === 'tierra');

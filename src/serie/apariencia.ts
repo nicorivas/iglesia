@@ -2,8 +2,9 @@
 // Artifact el 22-nov-2026 (colección `aspectos`). Lo usan el visor (src/visor/ajustes.ts, como sus valores de partida)
 // y el video (src/serie/main.ts). La web no lo usa: sigue con los valores de src/motor/render.ts.
 // Cada valor dice lo que cambia respecto de la web; lo que no está aquí queda como en la web.
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { GR, fill, scene, sun } from '../motor/render';
+import { U } from '../motor/material';
 
 export type Valor = number | string | boolean;
 export const ELEGIDO: Record<string, Valor> = {
@@ -28,7 +29,7 @@ export function aplicarAspecto(id: string, v: any): boolean {
     case 'solColor': sun.color.set(v); break;
     case 'solRumbo': case 'solAltura': {
       if (id === 'solRumbo') sol.az = rad(v); else sol.el = rad(v);
-      sun.position.set(R * Math.cos(sol.el) * Math.cos(sol.az), R * Math.sin(sol.el), R * Math.cos(sol.el) * Math.sin(sol.az)); break;
+      sun.position.copy(sun.target.position).add(haciaSol(R)); break;
     }
     case 'cieloFuerza': cielo().intensity = v; break;
     case 'cieloArriba': cielo().color.set(v); break;
@@ -51,6 +52,31 @@ export function aplicarAspecto(id: string, v: any): boolean {
   return true;
 }
 
+const haciaSol = (r: number) => new THREE.Vector3(r * Math.cos(sol.el) * Math.cos(sol.az), r * Math.sin(sol.el), r * Math.cos(sol.el) * Math.sin(sol.az));
+
+// La sombra sigue al cuadro (2-dic). Antes la cámara de sombras del sol era fija: 128 m alrededor de la iglesia y 250 m
+// de fondo. Con la villa de Torrelaguna (casi 400 m) los planos lejos de la iglesia quedaban sin sombras, y con el sol
+// bajo del alba y del ocaso (11° y 8°) el fondo no alcanzaba: la sombra larga de cada casa se cortaba o no estaba. Ahora,
+// en los episodios, se centra en lo que mira la toma, abarca su ancho (nunca menos de los 128 m de antes) y su fondo
+// alcanza para el sol que haya. El sesgo se escala con el fondo, para que en metros sea el de antes.
+const FIJA = { ext: 64, near: 10, far: 260, bias: -0.0004 };
+export function sombraPara(mira: THREE.Vector3, ancho: number) {
+  const ext = Math.max(FIJA.ext, ancho * 1.3), se = Math.max(Math.sin(sol.el), 0.1);
+  const hondo = ext * Math.sqrt(1 - se * se) / se + ext + 40;            // lo que cubre la caja, a lo largo del rayo de sol
+  sun.target.position.set(mira.x, 0, mira.z); sun.target.updateMatrixWorld();
+  sun.position.copy(sun.target.position).add(haciaSol(hondo));
+  Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 2 * hondo });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = FIJA.bias * (FIJA.far - FIJA.near) / (2 * hondo - 1);
+}
+// la de siempre, la de la maqueta del visor y la web
+export function sombraFija() {
+  sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
+  sun.position.copy(haciaSol(R));
+  Object.assign(sun.shadow.camera, { left: -FIJA.ext, right: FIJA.ext, top: FIJA.ext, bottom: -FIJA.ext, near: FIJA.near, far: FIJA.far });
+  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = FIJA.bias;
+}
+
 // La luz de un plano (episodios: el alba, el mediodía, el anochecer, la lluvia): lo que se puede cambiar de un plano a
 // otro, y cómo leer lo que está puesto, para volver a ello. `fondo` es el color del cielo de fondo; lo pone quien dibuja.
 export const LUZ = ['solFuerza', 'solColor', 'solRumbo', 'solAltura', 'cieloFuerza', 'cieloArriba', 'cieloSuelo', 'relleno', 'expo', 'contr', 'satu', 'calid'] as const;
@@ -61,4 +87,19 @@ export function leerLuz(): Record<string, Valor> {
     cieloFuerza: c.intensity, cieloArriba: '#' + c.color.getHexString(), cieloSuelo: '#' + c.groundColor.getHexString(), relleno: fill.intensity,
     expo: GR.expo.value, contr: GR.contr.value, satu: GR.satu.value, calid: GR.calid.value,
   };
+}
+
+// ---------- la atmósfera ----------
+// Las vistas lejanas (Nico, 4-dic: «agrega atmósfera para las vistas lejanas»): lo que queda más allá de lo que mira la
+// toma se aclara hacia el color del cielo con la distancia, y su contorno se apaga con él (material.ts y los contornos,
+// neblina). Es un tinte plano, no un desenfoque (version-final.md, 9.1). Empieza a unos metros detrás del punto que mira
+// la toma (lo de adelante queda limpio) y crece con la distancia: a un kilómetro, algo más de un tercio; la sierra
+// del fondo, a cuatro, casi toda, salvo que la sierra toma la mitad (ya es pálida). Sin cielo (los insertos), nada.
+export const ATMOSFERA = { escala: 2400, tope: 0.8 };
+export function atmosfera(cam: THREE.Camera, mira: THREE.Vector3, ancho: number, cielo: THREE.Color | null) {
+  const u = U.uNiebla.value;
+  if (!cielo) { u.w = 0; return; }
+  const d = cam.position.distanceTo(mira);
+  u.set(d + Math.max(25, ancho * 0.5), ATMOSFERA.escala, ATMOSFERA.tope, 1);
+  U.uNieblaColor.value.set(cielo.r, cielo.g, cielo.b);
 }

@@ -1,8 +1,8 @@
 // Los edificios de la villa que la serie va a usar como escenario (Nico, 24-nov: «así lo usemos como escenario constante
 // para distintos capítulos»), cada uno con lo suyo a la vista: la herrería de maestre Farax (episodios 24 y 45), el horno
 // de poya, el mesón del camino real, la alhóndiga del grano (Diego Ruiz trata en grano) y la sinagoga de la aljama (Don
-// Samuel, episodios 57 y 58). Cada uno tiene su lugar reservado en una manzana (RESERVAS): barrios.ts arma las casas
-// alrededor, y lugares.ts sabe dónde mirarlo.
+// Samuel, episodios 57 y 58). Cada uno tiene su lugar reservado en el trazado (RESERVAS: el lado de manzana que da a la
+// calle más cerca de un punto): barrios.ts arma las casas alrededor, y lugares.ts sabe dónde mirarlo.
 //
 // Lo que se apoya en una fuente: en la tierra de Madrid el herrero era casi siempre moro, con título de maestre (biblia,
 // maestre Farax); el horno, del concejo o del señor, arrendado a un hornero que cobraba en pan, la poya (la-aldea.md §1);
@@ -23,17 +23,12 @@ import { Tapias, type Solar } from './pueblo/corral';
 import { mata } from './pueblo/calle';
 
 type Azar = () => number;
-export type Lado = 'n' | 's' | 'o' | 'e';
 // lo que deja un edificio en su lado de la manzana: su casa (para lo de la puerta) y lo que va en su solar de atrás
 export interface Hecho { frente: Frente; patio?: (s: Solar, R: Azar) => void; sinSolar?: boolean }
-// un edificio en la manzana [i, j], en el lado que da a la calle ('n': la de z menor; 'o': la de x menor), con su medio en
-// `centro` (x en los lados n y s, z en o y e), w de frente y d de fondo
-export interface ReservaLado { id: string; nombre: string; i: number; j: number; lado: Lado; centro: number; w: number; d?: number;
+// un edificio con su frente en la calle más cerca de `en` (x, z), w de frente y d de fondo; `fondo`: hasta dónde llega
+// su solar, si lo quiere más largo que el de las casas
+export interface Reserva { id: string; nombre: string; en: [number, number]; w: number; d?: number; fondo?: number;
   hacer: (x: number, z: number, ang: number, w: number, d: number, R: Azar) => Hecho }
-// o la manzana entera (x0..x1, z0..z1, sin las calles)
-export interface ReservaManzana { id: string; nombre: string; i: number; j: number; lado: 'toda'; frente: { x: number; z: number; ang: number };
-  manzana: (x0: number, z0: number, x1: number, z1: number, R: Azar) => void }
-export type Reserva = ReservaLado | ReservaManzana;
 
 const madera = (o: Pieza, color = 0x8a6446): Pieza => ({ ...o, color, kind: Kind.Madera });
 const PIEDRA = 0xcdbb97, HIERRO = 0x3a3430;
@@ -156,14 +151,12 @@ function sinagoga(x: number, z: number, ang: number, w: number, d: number, R: Az
 }
 
 // ---------- el mesón ----------
-// Una manzana entera, en el camino real que baja de la puerta del sur: la casa del mesón, de dos pisos, mirando al
-// camino, con la puerta carretera, el ramo colgado (la señal de que se vende vino) y un pilón para las bestias; detrás,
-// el corral grande, entre tapias altas, con las cuadras y sus pesebres, el pozo, los carros, el almiar y la otra puerta,
-// a la calle de atrás.
-const MESON = { w: 15, d: 8 };
-function meson(x0: number, z0: number, x1: number, z1: number, R: Azar) {
-  const t0 = 1395, zc = (z0 + z1) / 2, hw = MESON.w / 2, o: Pieza = { t0: t0 + 0.5 };
-  const fr = casa({ x: x0, z: zc, ang: -Math.PI / 2, w: MESON.w, d: MESON.d, pisos: 2, puerta: 'carretera', puertaEn: -2.2, balcon: true, t0, chimenea: 1, muro: 0xf4ead6 }, R);
+// En el camino real, la calle que sube de la puerta de Malacuera, por donde entra el camino de Madrid: la casa del
+// mesón, de dos pisos, con la puerta carretera, el ramo colgado (la señal de que se vende vino) y un pilón para las
+// bestias; detrás, el corral grande con las cuadras y sus pesebres, el pozo, los carros, el almiar y la ropa tendida.
+function meson(x: number, z: number, ang: number, w: number, d: number, R: Azar): Hecho {
+  const t0 = 1395, hw = w / 2, o: Pieza = { t0: t0 + 0.5 };
+  const fr = casa({ x, z, ang, w, d, pisos: 2, puerta: 'carretera', puertaEn: -2.2, balcon: true, t0, chimenea: 1, muro: 0xf4ead6 }, R);
   const m = fr.m;
   // el ramo: un manojo verde colgado de un hierro sobre la puerta
   m.viga([-0.4, 3.05, 0.02], [-0.4, 3.05, 0.75], 0.03, 0.03, { ...o, color: HIERRO });
@@ -171,39 +164,34 @@ function meson(x0: number, z0: number, x1: number, z1: number, R: Azar) {
   m.pon(ICO0, -0.4, 2.55, 0.7, 0.28, 0.32, 0.26, { ...o, color: 0x6f9a45 });
   banco(m.hijo(1.2, 0.02), o, 2.2);
   abrevadero(m.hijo(hw - 2.0, 1.5), o, 3.2);
-  // el corral: las tapias (altas) alrededor de todo lo que no es la casa
-  const T = new Tapias({ t0: t0 }, 2.5), xb = x0 + MESON.d, za = zc - hw, zb = zc + hw;
-  T.tramo(x0, z0, x0, za); T.tramo(x0, zb, x0, z1);
-  T.tramo(x0, z0, x1 - 6.5, z0); T.tramo(x1 - 3.5, z0, x1, z0);        // al norte, con la puerta de atrás
-  T.tramo(x0, z1, x1, z1); T.tramo(x1, z0, x1, z1);
-  T.levantar();
-  for (const xx of [x1 - 6.5, x1 - 3.5]) { const p = new Marco(xx, z0, 0); p.caja(-0.3, 0.3, 0, 2.9, -0.3, 0.3, { ...o, color: PIEDRA, kind: Kind.Silleria }); }
-  const pt = new Marco(x1 - 6.5, z0, 0);                         // las hojas, abiertas hacia adentro
-  pt.caja(0.3, 0.38, 0.05, 2.5, 0.3, 1.7, madera(o, 0x6e4630));
-  pt.caja(2.62, 2.7, 0.05, 2.5, 0.3, 1.7, madera(o, 0x7a5236));
-  // las cuadras: una tejavana larga contra la tapia del este, con los pesebres
-  const largo = z1 - z0 - 3, cu = new Marco(x1 - 0.25, (z0 + z1) / 2 + 0.5, -Math.PI / 2);
-  cobertizo(cu, o, largo, 3.6, 3.0, 2.4);
-  cu.caja(-largo / 2 + 0.3, largo / 2 - 0.3, 0.55, 0.95, 0.15, 0.75, madera(o, 0x7a5a3c));          // el pesebre corrido
-  for (let u = -largo / 2 + 1.5; u < largo / 2 - 1; u += 3.2) cu.caja(u - 0.05, u + 0.05, 0, 1.4, 0.15, 2.4, madera(o, 0x8a6446));   // las tablas que separan
-  // en el medio: el pozo, el pilón, dos carros, el almiar, el estercolero, las gallinas y la ropa
-  const ym = new Marco((xb + x1 - 3.6) / 2, zc, 0);
-  pozo(ym.hijo(0, -1.5), o, 'polea');
-  abrevadero(ym.hijo(0, 0.4, Math.PI / 2), o, 2.6);
-  carro(ym.hijo(-1.2, 5.5, 0.3), o);
-  carro(ym.hijo(0.5, -6.0, -0.2), o);
-  almiar(new Marco(x1 - 5.2, z1 - 2.6, 0), o, 2.6);
-  estercolero(new Marco(x1 - 5.4, z0 + 5.2, 0), o, R);
-  gallinero(new Marco(xb + 2.2, z1 - 0.25, Math.PI), o, R);
-  tendedero(new Marco(xb + 2.4, za - 1.5, Math.PI / 2), o, 3, R);
-  haces(new Marco(xb - 4, z0 + 0.25, 0), o, 6, R);
+  return { frente: fr, patio: (s, Q) => {
+    const k = s.m, A = s.ancho, F = s.fondo;
+    // las cuadras: una tejavana larga contra la tapia del fondo, con el pesebre corrido y las tablas que separan
+    if (F > 8) {
+      const largo = A - 1.0, cu = k.hijo(0, F - 0.25, Math.PI);
+      cobertizo(cu, o, largo, 3.6, 3.0, 2.4);
+      cu.caja(-largo / 2 + 0.3, largo / 2 - 0.3, 0.55, 0.95, 0.15, 0.75, madera(o, 0x7a5a3c));
+      for (let u = -largo / 2 + 1.5; u < largo / 2 - 1; u += 3.2) cu.caja(u - 0.05, u + 0.05, 0, 1.4, 0.15, 2.4, madera(o, 0x8a6446));
+    }
+    const vm = Math.min(F - 4.5, Math.max(3, F / 2 - 1));
+    pozo(k.hijo(-A / 4, vm), o, 'polea');
+    abrevadero(k.hijo(-A / 4 + 2.2, vm, Math.PI / 2), o, 2.6);
+    carro(k.hijo(A / 4, Math.max(2.6, vm - 1.5), 0.3), o);
+    if (F > 14) carro(k.hijo(-A / 4 + 0.5, vm + 3.5, -0.2), o);
+    if (A > 11 && F > 10) almiar(k.hijo(A / 2 - 2.6, vm + 2.0), o, 2.6);
+    estercolero(k.hijo(A / 2 - 1.8, 1.8), o, Q);
+    gallinero(k.hijo(-A / 2 + 0.25, 2.4, Math.PI / 2), o, Q);
+    tendedero(k.hijo(0, 1.4), o, 3, Q);
+    haces(k.hijo(A / 2 - 0.25, vm, -Math.PI / 2), o, 6, Q);
+  } };
 }
 
 // ---------- dónde va cada uno ----------
+// (dónde, en el trazado de Torrelaguna, ⟨de trabajo⟩ salvo la alhóndiga, en la calle de la Estrella)
 export const RESERVAS: Reserva[] = [
-  { id: 'herreria', nombre: 'La herrería', i: 3, j: 1, lado: 'e', centro: -56.5, w: 9, hacer: herreria },
-  { id: 'horno', nombre: 'El horno de poya', i: 4, j: 1, lado: 's', centro: -12, w: 8, hacer: hornoDePoya },
-  { id: 'alhondiga', nombre: 'La alhóndiga', i: 2, j: 3, lado: 'n', centro: -72, w: 13, hacer: alhondiga },
-  { id: 'sinagoga', nombre: 'La sinagoga', i: 1, j: 4, lado: 'n', centro: -106, w: 10, d: 13, hacer: sinagoga },
-  { id: 'meson', nombre: 'El mesón', i: 5, j: 4, lado: 'toda', frente: { x: 8, z: 56, ang: -Math.PI / 2 }, manzana: meson },
+  { id: 'herreria', nombre: 'La herrería', en: [-128, -44], w: 9, hacer: herreria },
+  { id: 'horno', nombre: 'El horno de poya', en: [-58, -12], w: 8, hacer: hornoDePoya },
+  { id: 'alhondiga', nombre: 'La alhóndiga', en: [-118, -94], w: 13, hacer: alhondiga },
+  { id: 'sinagoga', nombre: 'La sinagoga', en: [-22, -104], w: 10, d: 13, hacer: sinagoga },
+  { id: 'meson', nombre: 'El mesón', en: [-14, 100], w: 15, d: 8, fondo: 22, hacer: meson },
 ];

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 // Tipos: 0 liso · 1 sillería · 2 madera · 3 teja · 4 vidriera · 5 pasto · 6 tierra · 7 fuego · 8 pizarra
 //        9 sillar suelto (junta en cada borde) · 10 dovela (junta solo en los extremos)
 //        11, 12, 13 y 14, solo de la serie: sillería en hiladas de 40 cm, hiladas de teja, losas de suelo y vidrio blanco
+//        15 lejos · 16 agua · 17 y 18, solo de la serie: pasto y tierra pisada con manchas · 19 copa de árbol · 20 campo
 // Cómo aparece (aMode): 0 crece desde su base · 1 baja colgado, como un sillar que se asienta · 2 aparece de golpe.
 // Los modos 3, 4 y 5 son los mismos, pero corren con el reloj de un detalle (uTime2) en vez del de la obra.
 // Lo que empieza o termina antes de uSettle no se anima: así, al detener la obra para mirar de cerca, nada queda a medio caer.
@@ -14,11 +15,23 @@ import * as THREE from 'three';
 // 400 + h, pieza que el detalle del tejado reemplaza y que, fuera de él, la vista interior corta a la altura h.
 // uHide dice qué detalle está reemplazando sus piezas: 1 la bóveda, 2 el tejado.
 // Los mismos números, con nombre, para escribirlos en las piezas.
-export const Kind = { Liso: 0, Silleria: 1, Madera: 2, Teja: 3, Vidriera: 4, Pasto: 5, Tierra: 6, Fuego: 7, Pizarra: 8, Sillar: 9, Dovela: 10, SilleriaSerie: 11, TejaSerie: 12, Losas: 13, VidrioBlanco: 14 } as const;
+export const Kind = { Liso: 0, Silleria: 1, Madera: 2, Teja: 3, Vidriera: 4, Pasto: 5, Tierra: 6, Fuego: 7, Pizarra: 8, Sillar: 9, Dovela: 10, SilleriaSerie: 11, TejaSerie: 12, Losas: 13, VidrioBlanco: 14, Lejos: 15, Agua: 16, PastoSerie: 17, SueloSerie: 18, Copa: 19, Campo: 20, Ladera: 21 } as const;   // Lejos: la sierra del horizonte; Agua: la lluvia. Las dos, casi sin sombra propia (el aire de por medio; un hilo de agua no tiene cara a la sombra)
+// PastoSerie y SueloSerie: el pasto y la tierra pisada de la serie, con sus manchas (la web sigue con Pasto y Tierra, lisos)
+// Copa: el follaje de los árboles de la serie, que se ilumina con la normal de sus vértices (no la de la cara) y en bandas
+// Campo: una haza de la tierra de alrededor, con sus surcos o su rastrojo en rayas; la dirección y el paso de las rayas
+// van en la normal de sus vértices (que el campo, plano, no usa para la luz): (cos a, paso, sin a)
+// Ladera: las lomas de la tierra de alrededor, con las manchas del pasto y la luz suave de la normal de sus vértices
 export const Mode = { Crece: 0, Cuelga: 1, DeGolpe: 2, DetalleCrece: 3, DetalleCuelga: 4, DetalleDeGolpe: 5 } as const;
 export const Cut = { recorte: (h: number) => 100 + h, Reemplazada: 200, Eje: 300, tejado: (h: number) => 400 + h } as const;
+const VACIA = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VACIA.needsUpdate = true;
 export const U = { uTime: { value: 0 }, uCut: { value: 0 }, uSettle: { value: -1e9 }, uTime2: { value: 0 }, uDet: { value: 0 }, uHide: { value: 0 }, uZCut: { value: 1e5 },
-  uSec: { value: 0 }, uSecN: { value: new THREE.Vector2(0, 1) }, uSecD: { value: 0 }, uPoche: { value: 0 }, uPocheTinte: { value: 0 }, uSecPieza: { value: 0 }, uSesgo: { value: 0 } };
+  uSec: { value: 0 }, uSecN: { value: new THREE.Vector2(0, 1) }, uSecD: { value: 0 }, uPoche: { value: 0 }, uPocheTinte: { value: 0 }, uSecPieza: { value: 0 }, uSesgo: { value: 0 },
+  // la atmósfera (apariencia.ts, atmosfera): desde dónde, en cuántos metros, hasta cuánto y si está; y su color
+  uNiebla: { value: new THREE.Vector4(0, 1, 0, 0) }, uNieblaColor: { value: new THREE.Vector3(1, 1, 1) },
+  // los caminos (serie/pueblo/caminos.ts): el campo de distancias fino (la maqueta) y el grueso (todo), dónde está cada
+  // uno, cuántos metros cubre su codificación, si están, y el color de la tierra de los caminos sobre el pasto
+  uCamF: { value: VACIA }, uCamG: { value: VACIA }, uCamFB: { value: new THREE.Vector4(0, 0, 1, 1) }, uCamGB: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uCamR: { value: new THREE.Vector2(2, 4) }, uCamOn: { value: 0 }, uSenda: { value: new THREE.Vector3(0.6, 0.5, 0.3) } };
 // El orden fijo de las caras que se pisan (solo la serie; la web lo deja en 0). Dos caras de piezas distintas en el mismo
 // plano pelean por el píxel, y al mover la cámara se ve una y otra alternándose. Cada pieza trae su número (aPieza, del
 // Builder) y se acerca a la cámara (pieza mod 16) escalones de uSesgo, medidos en el búfer de profundidad (como el
@@ -35,7 +48,7 @@ export const HEAD_V = `
 attribute float aKind; attribute vec2 aT; attribute vec3 aPivot; attribute float aCut; attribute float aMode; attribute vec3 aLocal; attribute vec3 aSize; attribute float aPieza;
 uniform float uSesgo; uniform float uSecPieza; uniform vec2 uSecN;
 uniform float uTime; uniform float uCut; uniform float uSettle; uniform float uTime2; uniform float uDet; uniform float uHide; uniform float uZCut; uniform float uSec; uniform float uSecD; uniform float uPoche;
-varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize; varying float vSec; varying float vPoche;
+varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize; varying float vSec; varying float vPoche; varying float vVista;
 float eob(float x){ float c1 = 1.70158; float c3 = c1 + 1.0; return 1.0 + c3*pow(x-1.0,3.0) + c1*pow(x-1.0,2.0); }
 `;
 export const BEGIN_V = `
@@ -81,10 +94,30 @@ const SESGO = 'gl_Position.z -= escalon * uSesgo * gl_Position.w;';
 // Cuando se vuelven más finos que unos pocos píxeles se apagan, para que de lejos no hagan muaré.
 export const HEAD_F = `
 varying vec3 vWorld; varying vec3 vWN; varying float vKind; varying float vCutT; varying float vZC; varying vec3 vLocal; varying vec3 vSize; varying float vSec; varying float vPoche; uniform vec2 uSecN; uniform float uPocheTinte;
+varying float vVista; uniform vec4 uNiebla; uniform vec3 uNieblaColor;
+uniform sampler2D uCamF; uniform sampler2D uCamG; uniform vec4 uCamFB; uniform vec4 uCamGB; uniform vec2 uCamR; uniform float uCamOn; uniform vec3 uSenda;
 float h13(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float lineAA(float c, float wd){ float fw = max(fwidth(c), 1e-4); float d = abs(fract(c + 0.5) - 0.5); return 1.0 - smoothstep(wd*0.5 - fw*0.6, wd*0.5 + fw*0.6, d); }
 float bandAA(float f, float a, float b, float fw){ return smoothstep(a - fw, a + fw, f) * (1.0 - smoothstep(b - fw, b + fw, f)); }
 float near(float c){ return 1.0 - smoothstep(0.16, 0.34, fwidth(c)); }
+// Las manchas del suelo de la serie (Nico, 3-dic, con un mapa ilustrado de referencia: «lo que más tendríamos que
+// mejorar es la textura de los pastos y las calles»): un ruido suave en el plano, cortado en tres tonos planos de borde
+// nítido, como manchas de acuarela recortadas; nada de degradé. Cada escala se apaga cuando de lejos una mancha ocupa
+// pocos píxeles (lejos), para que no hierva.
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h13(vec3(i, 41.0)), h13(vec3(i + vec2(1.0, 0.0), 41.0)), f.x), mix(h13(vec3(i + vec2(0.0, 1.0), 41.0)), h13(vec3(i + 1.0, 41.0)), f.x), f.y); }
+float fbm(vec2 p){ return 0.6 * vn(p) + 0.28 * vn(p * 2.3 + 17.7) + 0.12 * vn(p * 5.1 - 9.3); }
+float lejos(vec2 q){ vec2 d = fwidth(q); return 1.0 - smoothstep(0.08, 0.22, max(d.x, d.y)); }
+vec3 tonos(float v, float a, float b, vec3 osc, vec3 cla){ float fw = max(fwidth(v), 1e-4) * 0.7;
+  return mix(mix(osc, vec3(1.0), smoothstep(a - fw, a + fw, v)), cla, smoothstep(b - fw, b + fw, v)); }
+float mancha(float v, float a){ float fw = max(fwidth(v), 1e-4) * 0.7; return smoothstep(a - fw, a + fw, v); }
+// La luz de las copas (Nico, 3-dic: «los árboles no funcionan tan bien con polígonos tan marcados… que se vean algo como
+// la ilustración: con sombras y luces y un borde marcado»): con la normal suave de cada vértice (la del racimo mezclada
+// con la de la copa entera, arboles.ts) y en tres bandas planas de borde nítido, como un dibujo: lo que da al sol, el medio
+// tono y lo que queda a la sombra.
+bool esCopa(){ return vKind > 18.5 && vKind < 19.5; }
+bool esSuave(){ return esCopa() || (vKind > 20.5 && vKind < 21.5) || (vKind > 14.5 && vKind < 15.5); }
+float bandas(float x){ float fw = clamp(fwidth(x), 1e-3, 0.08); return 0.42 * smoothstep(0.06 - fw, 0.06 + fw, x) + 0.58 * smoothstep(0.38 - fw, 0.38 + fw, x); }
 vec3 pat(vec3 w, vec3 n, float k){
   vec3 an = abs(n);
   vec3 tg = normalize(vec3(-n.z, 0.0, n.x) + vec3(1e-4, 0.0, 0.0));
@@ -155,6 +188,34 @@ vec3 pat(vec3 w, vec3 n, float k){
     float s1 = smoothstep(-0.95 - fw, -0.95 + fw, w.y), s2 = smoothstep(-2.1 - fw, -2.1 + fw, w.y);
     return vec3(mix(0.74, mix(0.87, 1.0, s1), s2));
   }
+  if (k > 19.5 && k < 20.5) {                                 // campo: rayas (surcos, rastrojo, hileras) y manchas grandes
+    if (an.y < 0.7) return vec3(1.0);
+    float paso = vWN.y / max(length(vWN.xz), 1e-3);
+    vec2 dir = normalize(vWN.xz + vec2(1e-5, 0.0));
+    float sr = dot(w.xz, dir) / paso, raya = lineAA(sr, 0.34) * near(sr);
+    vec2 q1 = w.xz / 26.0 + 11.0;
+    vec3 c = mix(vec3(1.0), tonos(fbm(q1), 0.36, 0.66, vec3(0.88, 0.86, 0.84), vec3(1.08, 1.07, 1.02)), lejos(q1));
+    return c * (1.0 - 0.16 * raya);
+  }
+  if (k > 18.5 && k < 19.5) return vec3(1.0);                 // copa: sin dibujo (la luz la hace en bandas)
+  if ((k > 16.5 && k < 17.5) || (k > 20.5 && k < 21.5)) {    // pasto de la serie (y las laderas): manchas grandes de lo más verde y lo
+    if (an.y < 0.7) return vec3(1.0);                         // agostado, otras chicas encima y las matas, de medio metro
+    vec2 q1 = w.xz / 34.0, q2 = w.xz / 6.0 + 23.0, q3 = w.xz / 0.9 + 71.0;
+    vec3 c = mix(vec3(1.0), tonos(fbm(q1), 0.40, 0.62, vec3(0.70, 0.82, 0.66), vec3(1.18, 1.10, 0.78)), lejos(q1));
+    c *= mix(vec3(1.0), tonos(fbm(q2), 0.34, 0.70, vec3(0.84, 0.90, 0.84), vec3(1.09, 1.07, 0.92)), lejos(q2));
+    c *= 1.0 - 0.2 * lejos(q3) * mancha(vn(q3), 0.76);
+    return c;
+  }
+  if (k > 17.5 && k < 18.5) {                                 // tierra pisada de la serie: manchas de tierra más apretada
+    if (an.y < 0.7) return vec3(1.0);                         // y más suelta, y las piedrecitas, claras u oscuras
+    vec2 q1 = w.xz / 6.0 + 3.0, q = w.xz / 0.4, id = floor(q), f = fract(q) - 0.5;
+    vec3 c = mix(vec3(1.0), tonos(fbm(q1), 0.36, 0.66, vec3(0.86, 0.84, 0.82), vec3(1.10, 1.08, 1.05)), lejos(q1));
+    float h = h13(vec3(id, 51.0)), r = 0.07 + 0.1 * h13(vec3(id, 54.0));
+    vec2 o = (vec2(h13(vec3(id, 52.0)), h13(vec3(id, 53.0))) - 0.5) * (0.9 - 2.0 * r);
+    float d = length(f - o) - r, fw = max(fwidth(d), 1e-4) * 0.7;
+    float canto = (1.0 - smoothstep(-fw, fw, d)) * step(h, 0.4) * lejos(q * 0.5);
+    return c * mix(1.0, h < 0.17 ? 1.22 : 0.74, canto);
+  }
   if (k > 9.5) {                                              // dovela: junta solo en sus dos extremos
     float jd = (0.5 - abs(vLocal.x)) * vSize.x, fw = fwidth(jd);
     float j = 1.0 - smoothstep(0.026 - fw * 0.6, 0.026 + fw * 0.6, jd);
@@ -174,14 +235,60 @@ vec3 pat(vec3 w, vec3 n, float k){
   }
   return vec3(1.0);
 }
+// Los caminos (serie/pueblo/caminos.ts; Nico, 4-dic: «los caminos todavía son polígonos muy rectos… que un camino se
+// pueda especificar como una línea»): cada uno es una línea con su ancho, y aquí se pintan sobre el pasto, el campo y la
+// tierra pisada desde un campo de distancias (r: caminos y calles; g: lo gastado, más claro; b: la distancia al eje de
+// los que tienen rodadas; a: lo mojado). El borde, a la distancia cero, se tuerce con ruido en dos escalas: así sale
+// irregular, y donde dos caminos se juntan se funden solos. Sobre el pasto, una orilla de hierba pisada y seca.
+vec4 campoDeCaminos(vec2 xz, out float rango){
+  vec2 uf = (xz - uCamFB.xy) * uCamFB.zw;
+  if (uf.x > 0.003 && uf.y > 0.003 && uf.x < 0.997 && uf.y < 0.997) { rango = uCamR.x; return texture2D(uCamF, uf); }
+  vec2 ug = (xz - uCamGB.xy) * uCamGB.zw; rango = uCamR.y;
+  if (ug.x < 0.0 || ug.y < 0.0 || ug.x > 1.0 || ug.y > 1.0) return vec4(1.0);
+  return texture2D(uCamG, ug);
+}
+float dentroAA(float d){ float fw = clamp(fwidth(d), 1e-4, 0.5) * 0.7; return 1.0 - smoothstep(-fw, fw, d); }
+vec3 caminos(vec3 c, vec3 w, vec3 n, float k){
+  if (abs(n.y) < 0.7) return c;
+  float rango; vec4 t = campoDeCaminos(w.xz, rango);
+  float n1 = (fbm(w.xz / 2.6 + 7.0) - 0.5) * 2.0, n2 = (vn(w.xz / 0.42 + 3.0) - 0.5) * 2.0;
+  float dR = (t.r - 0.5) * 2.0 * rango + 0.4 * n1 + 0.09 * n2;
+  float dG = (t.g - 0.5) * 2.0 * rango + 0.3 * n1 + 0.07 * n2;
+  float dA = (t.a - 0.5) * 2.0 * rango + 0.45 * n1 + 0.1 * n2;
+  float dB = abs(t.b * 2.5 - 0.75) - 0.09 + 0.025 * n2;
+  float eR = dentroAA(dR), eG = dentroAA(dG), eA = dentroAA(dA), eB = dentroAA(dB) * max(eR, eG);
+  if (k < 17.5 || k > 19.5) {                                 // pasto y campo: la tierra del camino, con su orilla
+    float orilla = dentroAA(dR - 0.5) * (1.0 - eR);
+    c = mix(c, c * vec3(1.12, 1.04, 0.72), orilla * 0.85);
+    vec3 suelo = uSenda * pat(w, n, 18.0);
+    c = mix(c, suelo, eR);
+    c = mix(c, suelo * 1.06, eG * (1.0 - eR));
+    c *= mix(vec3(1.0), vec3(0.88, 0.92, 0.84), eA);
+  } else {                                                    // tierra pisada: el medio, más oscuro; lo gastado, más claro
+    c *= mix(vec3(1.0), vec3(0.9, 0.86, 0.78), eR);           // (los mismos tonos que tenían las tiras de antes)
+    c *= mix(vec3(1.0), vec3(1.16, 1.2, 1.3), eG);
+    c *= mix(vec3(1.0), vec3(0.7, 0.68, 0.66), eA);
+  }
+  return c * mix(vec3(1.0), vec3(0.72, 0.68, 0.6), eB);
+}
 `;
 export const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
 mat.onBeforeCompile = (s) => {
   Object.assign(s.uniforms, U);
-  s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', BEGIN_V).replace('#include <project_vertex>', '#include <project_vertex>\n' + SESGO);
+  // la copa busca su sombra medio metro afuera, a lo largo de su normal suave: si no, las caras del lado del sol que
+  // miran un poco para otro lado se tapan con las de al lado en el mapa de sombras y salen triángulos oscuros
+  s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', BEGIN_V).replace('#include <project_vertex>', '#include <project_vertex>\n vVista = -mvPosition.z;\n' + SESGO)
+    .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias',
+      'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + ( aKind > 18.5 && aKind < 19.5 ? 0.5 : 0.0 ) )'));
   s.fragmentShader = HEAD_F + s.fragmentShader
-    .replace('#include <color_fragment>', '#include <color_fragment>\n if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;\n diffuseColor.rgb *= pat(vWorld, normalize(cross(dFdx(vWorld), dFdy(vWorld))), vKind);')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vPoche > 0.5 && !gl_FrontFacing) { totalEmissiveRadiance = mix(vec3(0.30, 0.17, 0.085), diffuseColor.rgb * 0.58, uPocheTinte); diffuseColor.rgb = vec3(0.0); }\n if (vKind > 3.5 && vKind < 4.5) totalEmissiveRadiance += diffuseColor.rgb * 0.5;\n if (vKind > 13.5 && vKind < 14.5) totalEmissiveRadiance += diffuseColor.rgb * 0.3;\n if (vKind > 6.5 && vKind < 7.5) totalEmissiveRadiance += diffuseColor.rgb * 1.4;');
+    .replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+      'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n if (esCopa()) dotNL = bandas(dotNL);'))
+    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (esSuave()) normal = normalize((viewMatrix * vec4(vWN, 0.0)).xyz);')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;\n vec3 nCara = normalize(cross(dFdx(vWorld), dFdy(vWorld)));\n diffuseColor.rgb *= pat(vWorld, nCara, vKind);\n if (uCamOn > 0.5 && vKind > 16.5 && vKind < 20.5 && (vKind < 18.5 || vKind > 19.5)) diffuseColor.rgb = caminos(diffuseColor.rgb, vWorld, nCara, vKind);')
+    // la atmósfera: lo que queda más allá de lo que mira la toma se aclara hacia el color del cielo (la sierra, menos:
+    // ya es pálida)
+    .replace('#include <fog_fragment>', '#include <fog_fragment>\n if (uNiebla.w > 0.5) { float fN = uNiebla.z * (1.0 - exp(-max(0.0, vVista - uNiebla.x) / uNiebla.y)); if (vKind > 14.5 && vKind < 15.5) fN *= 0.5; gl_FragColor.rgb = mix(gl_FragColor.rgb, uNieblaColor, fN); }')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vPoche > 0.5 && !gl_FrontFacing) { totalEmissiveRadiance = mix(vec3(0.30, 0.17, 0.085), diffuseColor.rgb * 0.58, uPocheTinte); diffuseColor.rgb = vec3(0.0); }\n if (vKind > 3.5 && vKind < 4.5) totalEmissiveRadiance += diffuseColor.rgb * 0.5;\n if (vKind > 13.5 && vKind < 14.5) totalEmissiveRadiance += diffuseColor.rgb * 0.3;\n if (vKind > 6.5 && vKind < 7.5) totalEmissiveRadiance += diffuseColor.rgb * 1.4;\n if (vKind > 14.5 && vKind < 16.5) totalEmissiveRadiance += diffuseColor.rgb * 0.7;');
 };
 export const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
 depthMat.onBeforeCompile = (s) => {
@@ -207,9 +314,12 @@ ${BEGIN_V}
   vVP = mv.xyz; gl_Position = projectionMatrix * mv;
   ${SESGO}
 }`,
-  fragmentShader: `varying vec3 vWorld; varying float vCutT; varying float vZC; varying vec3 vVP; varying float vSec; uniform vec2 uSecN;
+  fragmentShader: `varying vec3 vWorld; varying float vCutT; varying float vZC; varying vec3 vVP; varying float vSec; uniform vec2 uSecN; varying vec3 vWN; varying float vKind;
 void main(){
   if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;
-  gl_FragColor = vec4(normalize(cross(dFdx(vVP), dFdy(vVP))), -vVP.z);
+  vec3 n = normalize(cross(dFdx(vVP), dFdy(vVP)));
+  // la copa, con su normal suave: así el contorno no repasa los pliegues entre sus caras, solo el borde de cada bulto
+  if (vKind > 18.5 && vKind < 19.5) n = normalize((viewMatrix * vec4(vWN, 0.0)).xyz);
+  gl_FragColor = vec4(n, -vVP.z);
 }`,
 });

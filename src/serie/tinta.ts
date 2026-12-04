@@ -8,7 +8,7 @@
 // piezas (ids) y la regla de línea por tipo (cambios 3 y 4) esperan al catálogo.
 import * as THREE from 'three';
 import { nmat } from '../motor/material';
-import { BG, GR, GR_GLSL, renderer, scene } from '../motor/render';
+import { BG, GR, GR_GLSL, pasadaDeNormales, renderer, scene } from '../motor/render';
 
 export const ANCHO = 1080, ALTO = 1920, SUPER = 2, ASPECTO = ANCHO / ALTO;
 const W2 = ANCHO * SUPER, H2 = ALTO * SUPER;
@@ -41,7 +41,7 @@ float edge(vec2 uv){
     vec4 h = S(uv + o * 0.5 * texel);
     if (h.w < 1e4 && dot(c.xyz, h.xyz) < plieg && abs(h.w - c.w) < 3.0) e = max(e, fPlieg);
   }
-  return e;
+  return e * (1.0 - neblina(c.w));
 }
 vec3 toS(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main(){
@@ -76,7 +76,7 @@ export function dibujarCuadro(cam: THREE.PerspectiveCamera, textos: THREE.Textur
   reducir.uniforms.tT.value = textos ?? vacia; reducir.uniforms.uT.value = textos ? 1 : 0;
   renderer.shadowMap.autoUpdate = false;
   scene.overrideMaterial = nmat;
-  renderer.setRenderTarget(rtN); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);
+  renderer.setRenderTarget(rtN); renderer.setClearColor(0x000000, 0); renderer.clear(); pasadaDeNormales(() => renderer.render(scene, cam));
   scene.overrideMaterial = null; renderer.shadowMap.autoUpdate = true;
   renderer.setRenderTarget(rtC); renderer.setClearColor(BG, 1); renderer.clear(); renderer.render(scene, cam);
   const th = Math.tan(cam.fov * Math.PI / 360);

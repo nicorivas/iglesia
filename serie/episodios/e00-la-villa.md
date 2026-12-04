@@ -15,30 +15,31 @@ cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿po
   mira solo en el taller, «Por qué se raja la iglesia vieja»).
 - **Las fuentes:** `serie/investigacion/la-aldea.md` (las viñetas, su §5) y `serie/investigacion/la-grieta.md` (la
   causa y cómo se ve, su §4).
-- **Dura 80 s**, veinte más que el tope de la biblia (el plano y contraplano del mercado y el maestro de cerca, del
-  23-nov; el porqué en tres planos, del 24-nov). Si sobra, se puede quitar la fuente (5 s) o el campo (5 s).
+- **Dura 82 s**, veintidós más que el tope de la biblia (el plano y contraplano del mercado y el maestro de cerca, del
+  23-nov; el porqué en tres planos, del 24-nov; el alba, dos segundos más larga desde el 2-dic, para entrar desde afuera
+  con el horizonte). Si sobra, se puede quitar la fuente (5 s) o el campo (5 s).
 
 ## El guion
 
 | Segundo | Viñeta | Qué se ve | Texto | Respaldo |
 |---|---|---|---|---|
-| 0–5 | El alba | La villa entera en su tierra, con luz de amanecer y el humo de los hogares. | Prólogo · La villa; «Castilla, un lunes de julio de 1437.» | |
-| 5–9,5 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
-| 9,5–12,9 | El mercado | Una mujer cruza la plaza y llega al puesto del toldo rojo; el hortelano levanta la vista. | «Los lunes hay mercado.» | mercado franco los lunes, 1407 [jarama2001] |
-| 12,9–15,5 | La compra | De cerca, de tres cuartos: ella señala, pregunta y sonríe. | | |
-| 15,5–17,9 | El hortelano | Contraplano: él le contesta, cobra, le da lo suyo y se ríe. | | |
-| 17,9–22,9 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | | no se lava en la fuente [delval2008] |
-| 22,9–27,9 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | «Alrededor, trigo y viñas.» | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
-| 27,9–33,4 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | «En la espadaña anidan las cigüeñas.» | [cordoba961], [covarrubias1611] |
-| 33,4–38,4 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | «Alrededor de la iglesia, el cementerio.» | treinta pasadas alrededor, por las Partidas [cayetano1994] |
-| 38,4–43,4 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «La villa creció. La iglesia, de hace dos siglos, se quedó chica.» | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
-| 43,4–49,4 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | «Ese otoño, con las lluvias, el muro del sur se raja.» | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
-| 49,4–55,6 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | «Junto a la puerta se entierra a los muertos: la tierra queda removida.» «Y el agua del alero cae justo ahí.» | el agua [bartolome1995]; la unión con las sepulturas, criterio |
-| 55,6–63,8 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | «De lado, en corte: el cimiento, y pegada a él, la fosa, más honda.» «El agua se mete por la tierra suelta y empapa la de debajo del cimiento.» «La tierra empapada cede: el muro baja y se ladea (aquí, diez veces más).» | cómo asienta [cazzani2017]; la fosa más honda, criterio |
-| 63,8–69,2 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | «La tierra, cortada por la fosa: es más honda que el cimiento.» «La tierra empapada se aprieta: el tramo baja y el muro se parte.» | [cazzani2017] |
-| 69,2–71,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): el maestro la mira, preocupado. | «Llaman a un maestro para que la vea.» | «que traxiessen maestros que la veyessen» [bartolome1995] |
-| 71,8–75,2 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | | |
-| 75,2–79,7 | El llamado | Lo mismo, con la tarjeta. | «Sigue la cuenta. Vas a ver construirse una catedral entera, piedra a piedra.» | |
+| 0–7 | El alba | Desde afuera y bajo, la villa entera en su tierra: los campos, la cerca, los tejados, la iglesia chica en medio, las lomas con encinas, la sierra de lejos y el cielo; con luz de amanecer, que deja las sombras largas, y el humo de los hogares. La cámara entra por encima de la cerca y baja hasta la plaza; por la calle del Hospital salen los labradores con sus mulas, y el pastor con el rebaño. | Prólogo · La villa; «Castilla, un lunes de julio de 1437.» | |
+| 7–11,5 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
+| 11,5–14,9 | El mercado | Una mujer cruza la plaza y llega al puesto del toldo rojo; el hortelano levanta la vista. | «Los lunes hay mercado.» | mercado franco los lunes, 1407 [jarama2001] |
+| 14,9–17,5 | La compra | De cerca, de tres cuartos: ella señala, pregunta y sonríe. | | |
+| 17,5–19,9 | El hortelano | Contraplano: él le contesta, cobra, le da lo suyo y se ríe. | | |
+| 19,9–24,9 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | | no se lava en la fuente [delval2008] |
+| 24,9–29,9 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | «Alrededor, trigo y viñas.» | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
+| 29,9–35,4 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | «En la espadaña anidan las cigüeñas.» | [cordoba961], [covarrubias1611] |
+| 35,4–40,4 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | «Alrededor de la iglesia, el cementerio.» | treinta pasadas alrededor, por las Partidas [cayetano1994] |
+| 40,4–45,4 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «La villa creció. La iglesia, de hace dos siglos, se quedó chica.» | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
+| 45,4–51,4 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | «Ese otoño, con las lluvias, el muro del sur se raja.» | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
+| 51,4–57,6 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | «Junto a la puerta se entierra a los muertos: la tierra queda removida.» «Y el agua del alero cae justo ahí.» | el agua [bartolome1995]; la unión con las sepulturas, criterio |
+| 57,6–65,8 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | «De lado, en corte: el cimiento, y pegada a él, la fosa, más honda.» «El agua se mete por la tierra suelta y empapa la de debajo del cimiento.» «La tierra empapada cede: el muro baja y se ladea (aquí, diez veces más).» | cómo asienta [cazzani2017]; la fosa más honda, criterio |
+| 65,8–71,2 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | «La tierra, cortada por la fosa: es más honda que el cimiento.» «La tierra empapada se aprieta: el tramo baja y el muro se parte.» | [cazzani2017] |
+| 71,2–73,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): el maestro la mira, preocupado. | «Llaman a un maestro para que la vea.» | «que traxiessen maestros que la veyessen» [bartolome1995] |
+| 73,8–77,2 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | | |
+| 77,2–81,7 | El llamado | Lo mismo, con la tarjeta. | «Sigue la cuenta. Vas a ver construirse una catedral entera, piedra a piedra.» | |
 
 ## El llamado
 
@@ -49,7 +50,12 @@ Al final de todos los episodios va la misma tarjeta (`LLAMADO` en `src/serie/cua
 
 Cada viñeta trae su luz (`luz` del plano, con los nombres del panel «Render»): el alba, baja y fría desde el
 estenordeste; la mañana; el mediodía, la elegida; el ocaso, baja y tibia desde el oesnoroeste; la lluvia, gris y sin
-sol.
+sol. Desde el 2-dic la sombra del sol sigue a cada toma (`sombraPara`, en `src/serie/apariencia.ts`): antes cubría
+128 m alrededor de la iglesia con un fondo fijo, y con el sol bajo del alba y del ocaso se perdían casi todas las
+sombras largas.
+
+El alba es el único plano panorámico con su propia lente (40°, no la casi ortográfica de los panorámicos,
+version-final.md §7.1): sin perspectiva no hay horizonte, y el alba es para decir dónde estamos.
 
 ## El texto del post (borrador)
 

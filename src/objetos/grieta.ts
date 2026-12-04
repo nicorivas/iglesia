@@ -43,7 +43,8 @@ const D = { muro: [0, 8], sepulturas: [8, u(1430)], agua: [u(1430), u(1437.7)], 
 const DURACION = u(1438.6);
 const asiento = (t: number) => BAJA * Math.min(1, Math.max(0, (t - D.grieta[0]) / (D.grieta[1] - D.grieta[0]))) ** 1.5;
 const LLUVIAS = Array.from({ length: 8 }, (_, k) => u(1430.75 + k)).concat([u(1437.95)]);   // los otoños
-const llueve = (t: number) => LLUVIAS.some((a) => t >= a && t < a + 0.9);
+// cuánto llueve: cada otoño, con una subida y una bajada de un octavo de estación (no de golpe)
+const llueve = (t: number) => LLUVIAS.reduce((m, a) => Math.max(m, Math.min(1, (t - a) / 0.12, (a + 0.9 - t) / 0.12)), 0);
 
 const PASOS: Paso[] = [
   { nombre: 'El muro', desde: D.muro[0], hasta: D.muro[1],
@@ -140,7 +141,9 @@ function cimiento(b: Builder, x0: number, x1: number) {
   box(b, x0, -CIM, -T / 2 - CIM_SALE, x1, -0.02, T / 2 + CIM_SALE, { color: 0xa8957a, jitter: 0.05 });
 }
 
-// ---------- la grieta dibujada: oscura, con borde claro, a lo largo del borde del tramo, desde la puerta ----------
+// ---------- la grieta dibujada: oscura, a lo largo del borde del tramo, desde la puerta ----------
+// Oscura, pero del pardo de la piedra en sombra, no negra (Nico, 2-dic: «me molesta que se vea negra»); el hueco que se
+// abre, un poco más hondo que la raya.
 // En cada hilada, el borde entre lo de adentro y lo de afuera; se arma en orden desde la puerta, así crece desde ahí.
 function lineaGrieta(b: Builder) {
   const seg: [number, number, number, number][] = [];       // x0, y0, x1, y1
@@ -166,7 +169,7 @@ function lineaGrieta(b: Builder) {
     // (en beam, el primer grueso va hacia afuera del muro y el segundo es el ancho que se ve)
     const a = new V3(x0, y0, T / 2 + 0.012), c = new V3(x1, y1, T / 2 + 0.012);
     // (sin el borde claro de la maqueta: con el asiento exagerado, quedaría flotando sobre el hueco)
-    beam(b, a, c, 0.016, 0.035, { color: 0x2e2622, t0, side: lado, mode: Mode.DeGolpe });
+    beam(b, a, c, 0.016, 0.035, { color: 0x6e5a45, t0, side: lado, mode: Mode.DeGolpe });
   });
 }
 
@@ -302,12 +305,14 @@ const flechaTierra = meshOf(FLECHA); flechaTierra.castShadow = false; flechaTier
 const mancha = meshOf(cached('grieta-mancha', (b) => box(b, X0 + 0.1, 0, T / 2 + 0.003, PX - PR - 0.05, 1, T / 2 + 0.008, { color: 0x8f7a58 })));
 const agua = new THREE.Group();
 // la lluvia (lluvia.ts): la de todo el cuadro y la cortina que chorrea del alero, sobre las sepulturas
-const LLUVIA = new Lluvia({ n: 260, x0: X0, x1: X1, z0: -1.5, z1: 0.45, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 11 });
-const DELANTE = new Lluvia({ n: 380, x0: X0, x1: X1, z0: 0.75, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 13 });
+// sobre el gris del inserto, la lluvia algo más azul que la de la maqueta: blanca, casi no se veía
+const AZUL = 0x8aaad0;
+const LLUVIA = new Lluvia({ n: 260, x0: X0, x1: X1, z0: -1.5, z1: 0.45, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, color: AZUL, semilla: 11 });
+const DELANTE = new Lluvia({ n: 380, x0: X0, x1: X1, z0: 0.75, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, color: AZUL, semilla: 13 });
 const CORTINA = new Lluvia({ n: 220, x0: X0, x1: X1, z0: T / 2 + 0.4, z1: T / 2 + 0.48, alto: H + 0.1, vel: 6.5, viento: 0, largo: 0.5, ancho: 0.012, color: 0xd4e0ee, semilla: 12 });
 // mientras se mira el corte, sin la esquina de delante de la puerta: la lluvia y la cortina, solo al oeste de la fosa (y
 // la de delante, lejos del muro, donde el suelo no baja y la salpicadura cae en él)
-const DELANTE_O = new Lluvia({ n: 200, x0: X0, x1: FX, z0: 1.6, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, semilla: 14 });
+const DELANTE_O = new Lluvia({ n: 200, x0: X0, x1: FX, z0: 1.6, z1: 4.5, alto: 9, vel: 8.5, viento: 0.14, largo: 0.7, color: AZUL, semilla: 14 });
 const CORTINA_O = new Lluvia({ n: 140, x0: X0, x1: FX, z0: T / 2 + 0.4, z1: T / 2 + 0.48, alto: H + 0.1, vel: 6.5, viento: 0, largo: 0.5, ancho: 0.012, color: 0xd4e0ee, semilla: 15 });
 agua.add(LLUVIA.grupo, DELANTE.grupo, CORTINA.grupo, DELANTE_O.grupo, CORTINA_O.grupo);
 // el suelo de delante: los dos bloques de tierra, las sepulturas y la de 1437, que baja y se ladea con la tierra
@@ -360,11 +365,11 @@ export const GRIETA_OBJ: Objeto = {
       if (p.lado) continue;
       let libres: [number, number][] = [[p.x0, p.x1]];
       for (const q of BAJO) if (Math.abs(q.y0 - p.y1) < 1e-6) libres = libres.flatMap(([a, c]) => q.x1 <= a || q.x0 >= c ? [[a, c]] : ([[a, q.x0], [q.x1, c]] as [number, number][]).filter(([m, n]) => n - m > 0.01));
-      for (const [a, c] of libres) box(b, a, p.y1 - BAJA, -T / 2 + 0.04, c, p.y1 + 0.004, T / 2 - 0.012, { color: 0x2e2622, t0: D.grieta[0] });
+      for (const [a, c] of libres) box(b, a, p.y1 - BAJA, -T / 2 + 0.04, c, p.y1 + 0.004, T / 2 - 0.012, { color: 0x76624b, t0: D.grieta[0] });
     }
   },
   partes: () => [tramo, tramoMarcado, ...flechas, flechaTierra, mancha, agua, oeste.m, este.m, tumbas, tumba37, antes, maestro],
-  animar(t: number, seg = t) {
+  animar(t: number, seg = t, lluvia?: number) {
     const marca = t >= D.grieta[0] - 0.3 && t < D.maestro[0];
     tramo.visible = !marca; tramoMarcado.visible = marca;
     const a = asiento(t);
@@ -379,9 +384,10 @@ export const GRIETA_OBJ: Objeto = {
     const corte = t >= CORTE[0] && t < CORTE[1];                       // sin la esquina de delante de la puerta
     este.m.visible = nueva.visible = !corte; mitad.visible = antes.visible = corte;
     flechaTierra.visible = marca && corte; flechaTierra.position.set((FX + PX - PR) / 2 + 0.05, -0.75 - a, Z0 + CIM_SALE + 0.25);
-    agua.visible = llueve(t);
-    LLUVIA.cuadro(seg, 1); DELANTE.cuadro(seg, corte ? 0 : 1); CORTINA.cuadro(seg, corte ? 0 : 1);
-    DELANTE_O.cuadro(seg, corte ? 1 : 0); CORTINA_O.cuadro(seg, corte ? 1 : 0, false);
+    const f = Math.max(0, Math.min(1, lluvia ?? llueve(t)));
+    agua.visible = f > 0.01;
+    LLUVIA.cuadro(seg, f); DELANTE.cuadro(seg, corte ? 0 : f); CORTINA.cuadro(seg, corte ? 0 : f);
+    DELANTE_O.cuadro(seg, corte ? f : 0); CORTINA_O.cuadro(seg, corte ? f : 0, false);
     for (const g of FILTRAS) {
       const v = ((seg * 0.45 + g.f) % 1 + 1) % 1, y = -0.1 - 2.1 * v;
       g.m.visible = corte; g.m.position.set(FX + 0.15, y - hunde(a, FX, y, g.z), g.z);

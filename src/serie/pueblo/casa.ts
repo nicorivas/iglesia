@@ -1,3 +1,6 @@
+// Desde el 1-dic, las casas de la villa salen del motor de casas (casas/: recetas por tipo, planear y armar), y desde el
+// 2-dic también las de la plaza de la maqueta; ésta queda para los edificios de oficios.ts.
+//
 // La casa de la villa: una sola para toda la serie, de la plaza a la última calle (Nico, 24-nov: «la serie entera sucede
 // en el pueblo, por lo que tiene sentido que todo tenga un nivel de detalle similar»). Antes había dos: la de la
 // maqueta, con su teja, sus postigos y su soportal, y una sencilla «para de lejos» en el resto de la villa. Ahora todas

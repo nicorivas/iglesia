@@ -5,8 +5,9 @@
 // es función del segundo, así un cuadro sale igual pida quien lo pida (el video).
 //
 // Lo usan el taller («Los árboles») y la maqueta en los episodios (vida.ts). Cuánto se mueve, a escala: con viento
-// moderado, la punta de un olmo de 15 m se recuesta y va y viene alrededor de un metro; en una racha, casi dos; las hojas
-// tiemblan unos 10 a 20 cm. Algo exagerado, para que se lea en un teléfono.
+// fuerte, la punta de un olmo de 15 m va y viene unos 30 cm y en una racha se recuesta hasta algo más de un metro; las
+// hojas tiemblan unos 5 a 10 cm. Antes era la mitad más y bastante más rápido (hasta 2,6 m/s la punta; ahora 1,1), «para
+// que se lea en un teléfono»; Nico, 3-dic: «el viento debería ser un poco más tenue y lento en los árboles».
 import * as THREE from 'three';
 import { Builder, meshOf } from '../motor/geometria';
 import { Kind } from '../motor/material';
@@ -45,14 +46,14 @@ const DIR = new THREE.Vector2(1, 0.3).normalize();        // de oeste a este, al
 // un teléfono se vea (Nico, 23-nov: «no veo el efecto del viento»).
 export function soplar(v: Vivo, seg: number, fuerza: number) {
   const t = seg - v.x0 / 7;                                // la racha cruza a unos 7 m/s
-  const w = fuerza * racha(t);
-  const om = 2 * Math.PI * 0.45 / Math.sqrt(v.alto / 10);  // los árboles altos van más lento
-  const recuesta = w * v.alto * 0.05 * v.flex;
-  const vaiven = w * Math.sin(t * om + v.fase) * v.alto * 0.04 * v.flex;
+  const w = fuerza * racha(t * 0.7);                       // (las rachas, un tercio más lentas)
+  const om = 2 * Math.PI * 0.3 / Math.sqrt(v.alto / 10);   // los árboles altos van más lento
+  const recuesta = w * v.alto * 0.035 * v.flex;
+  const vaiven = w * Math.sin(t * om + v.fase) * v.alto * 0.027 * v.flex;
   const { base, pos, h, r, ph, hoja } = v, n = h.length, A = v.alto;
   for (let i = 0; i < n; i++) {
-    const cabecea = w * v.flex * r[i] * A * 0.12 * Math.sin(t * 2.3 + ph[i] * 0.35);
-    const tiembla = hoja[i] ? w * (0.08 + 0.1 * r[i]) * Math.sin(t * 6.1 + ph[i]) : 0;
+    const cabecea = w * v.flex * r[i] * A * 0.08 * Math.sin(t * 1.5 + ph[i] * 0.35);
+    const tiembla = hoja[i] ? w * (0.05 + 0.06 * r[i]) * Math.sin(t * 4.0 + ph[i]) : 0;
     const d = (recuesta + vaiven) * h[i] + cabecea * h[i];
     pos[3 * i] = base[3 * i] + DIR.x * d + tiembla * 0.7;
     pos[3 * i + 1] = base[3 * i + 1] - 0.5 * d * d / Math.max(4, A * (0.3 + base[3 * i + 1] / A)) + tiembla * 0.4;

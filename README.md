@@ -98,6 +98,14 @@ calle; lo nuevo que se agregue al pueblo va ahí como pieza, para que lo usen to
 necesitan (la herrería, el horno, la alhóndiga, la sinagoga, el mesón) están en `oficios.ts`, y dónde mirar cada lugar,
 en `lugares.ts`. En el visor, Video y «La villa, lugar por lugar» (`?video=villa`) los recorre uno por uno.
 
+**El plano es el de Torrelaguna** (Nico, 1-dic: «busca la vista de 1629 y rehaz el plano»): las calles de dentro del
+recinto salen de OpenStreetMap y la cerca, con sus seis puertas y el postigo, del plano de Herrera Casado; las fuentes y
+la vista de 1629, en `serie/investigacion/plano/`. `scripts/plano/trazado.py` los junta y escribe `src/serie/trazado.ts`
+(generado: no se edita a mano); para correrlo, la `.venv` del proyecto con shapely y matplotlib
+(`python3 -m venv .venv && .venv/bin/pip install shapely matplotlib`), y `.venv/bin/python scripts/plano/trazado.py
+--dibujo plano.png` deja además un dibujo del plano. Las calles son de OSM (© OpenStreetMap contributors, ODbL): si una
+imagen de la villa se publica como mapa, va con esa atribución.
+
 **El visor de la serie** (`visor.html`): con `npm run dev`, en http://localhost:5290/visor.html. Muestra la iglesia
 de la serie de 1190 (la románica que se levanta) a 1500 (abre en 1500, terminada), con la línea de tiempo en años y los episodios de la biblia marcados (los lee de
 `serie/biblia.md` al abrir). Se reproduce y se salta de episodio en episodio. «Ver adentro» (C) pasa por la planta (un
@@ -137,6 +145,8 @@ pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cos
   los de la biblia en 1460, al medio cómo envejecen, atrás los vecinos con sus variaciones; el reloj pasa por las poses
   (de pie, caminando, hablando, señalando, trabajando), con la respiración, los parpadeos y la boca. Al caminar se
   ponen de perfil, en el lugar. En el taller se puede acercar hasta una cara (`controls.maxZoom` 160; afuera, 12).
+  `casas.ts`: el muestrario del motor de casas (`src/serie/pueblo/casas/`), una fila por tipo y una calle de casas
+  pegadas, para iterarlo (`?taller=casas`).
   `rostros.ts`: once caras de cerca, en dos filas (`?taller=rostros`); el reloj pasa por las caras con nombre (neutra,
   miran, sonríe, ríe, habla, sorpresa, enojo, pena, duda, miedo, sueño), las mismas que usan los episodios. Para agregar uno: un archivo que
   exporte un `Objeto` (`tipos.ts`) y sumarlo a `OBJETOS` en `src/objetos/index.ts`. Para iterarlo, abrir
@@ -194,8 +204,12 @@ src/
   interfaz.ts         rótulos, ficha, barra, teclas y tamaño de la página
   camara.ts           la cámara de cada etapa y la de los detalles
   motor/
-    render.ts         renderer, luces y sombras, y el contorno de tinta (pasada de normales y composición)
-    material.ts       el sombreador común: tiempos por vértice, tipos de superficie, cortes; Kind, Mode y Cut
+    render.ts         renderer, luces y sombras, y el contorno de tinta (pasada de normales y composición); SIN_TINTA,
+                      lo que se dibuja sin contorno (la lluvia)
+    material.ts       el sombreador común: tiempos por vértice, tipos de superficie, cortes; Kind, Mode y Cut. Las
+                      manchas del pasto y la tierra pisada de la serie (PastoSerie, SueloSerie), la luz suave y en
+                      bandas de las copas de los árboles (Copa), las rayas de las hazas (Campo), las lomas (Ladera),
+                      los caminos que se pintan sobre el suelo y la atmósfera (uNiebla)
     geometria.ts      Builder (la malla con sus atributos, partida en elementos si se pide), cajas, vigas, arcos y mallas sueltas
     util.ts           vectores, interpolación y el azar con semilla
   obra/               la iglesia y su entorno, una parte por archivo; index.ts las arma en orden
@@ -224,15 +238,19 @@ src/
   serie/              el video de la serie (entra por serie.html; no se publica)
     main.ts           arma la misma escena que la web y dibuja el cuadro que se le pide
     tinta.ts          las pasadas al doble, el contorno medido en perspectiva y la reducción a 1080×1920
-    apariencia.ts     el aspecto que Nico eligió en el visor (luz, sombra, contorno), para el visor y el video
+    apariencia.ts     el aspecto que Nico eligió en el visor (luz, sombra, contorno), para el visor y el video; y la
+                      sombra que sigue a cada toma en los episodios (sombraPara; sombraFija, la de la maqueta); y la
+                      atmósfera de las vistas lejanas (atmosfera: lo de más allá se aclara hacia el cielo)
     camara.ts         la cámara en perspectiva, la lente que sigue al ancho de cuadro, el acercamiento y los recorridos;
-                      lo mirado cae en el centro de lo que Instagram deja libre
+                      lo mirado cae en el centro de lo que Instagram deja libre; con el horizonte en el cuadro, el
+                      fondo llega a la sierra de lejos
     cuadro.ts         el cuadro de Instagram: sus zonas, los textos encima (Alegreya, en fuentes/) y la guía con la app
     episodios.ts      cada episodio como lista de planos, en función del segundo del plano; también las fotos de la maqueta
     plano.ts          el plano (la unidad de un episodio) y el final común con el llamado a seguir la cuenta
     e0.ts             el episodio 0, «La villa»: las viñetas de la villa en 1437 y la grieta
     vida.ts           la vida en segundos: el viento en los árboles (viento.ts), el humo, las campanas, la gente que
-                      anda, los pájaros, la lluvia y las ovejas (solo en los episodios)
+                      anda, los labradores que salen al campo con sus mulas y el rebaño, los pájaros, la lluvia y las
+                      ovejas (solo en los episodios)
     iglesia.ts        la iglesia de la serie con su plan de obra en años: la vieja (con su andamio, los pares del tejado,
                       la portada de tres arquivoltas sobre su cimbra, el zócalo, las esquinas, la cornisa, el ábside
                       con semicolumnas y canecillos, las ventanas con su arco, la espadaña con sus vanos, las
@@ -245,17 +263,38 @@ src/
     pueblo/           las piezas del pueblo, las mismas en toda la villa (Nico, 24-nov: «que todo tenga un nivel de
                       detalle similar»); villa.ts, barrios.ts y oficios.ts dicen dónde va cada una:
       marco.ts        un marco local en planta (u a lo largo, v hacia adelante): cajas, piezas y vigas sin pensar en el giro
-      casa.ts         la casa: zócalo, muros (de cal o de piedra), puerta sencilla, partida, de dovelas o carretera,
-                      ventanas con alféizar, reja o postigos, la tienda abierta a la calle, soportal, entramado, balcón,
-                      esquinas de sillería, zarceras, tejado de teja, chimenea y humo; devuelve su Frente
+      casa.ts         la casa de antes, solo para los edificios de oficios.ts: zócalo, muros (de cal o de
+                      piedra), puerta sencilla, partida, de dovelas o carretera, ventanas con alféizar, reja o
+                      postigos, la tienda abierta a la calle, soportal, entramado, balcón, esquinas de sillería,
+                      zarceras, tejado de teja, chimenea y humo; devuelve su Frente
+      casas/          el motor de casas, para toda la villa y la plaza (Nico, 1-dic: «un motor procedural, generativo, de
+                      casas»): recetas.ts, los tipos (la casa pobre, la de labor, la del oficio, la de la tienda, la
+                      principal y el pajar) con cómo se reparte en cada uno lo que varía, los colores y qué tipo toca
+                      en cada calle; planear.ts sortea una casa como datos (PlanCasa: pisos, muros, huecos sin
+                      cuadrícula, tejado, chimenea); armar.ts la levanta (tapial, adobe, mampostería, aparejo
+                      toledano, entramado, cal; saledizo sobre canes, solana; tejado con limatesa o con el hastial a
+                      la calle; en la plaza, el soportal y las armas del concejo, que se piden con Pide). Se itera en
+                      el muestrario: ?taller=casas
       enseres.ts      lo que hay a la puerta y en los corrales: poyo, leña, tinaja, cántaro, banco, haces, macetas,
                       carro, pozo de cigüeñal o de polea, horno, gallinas y gallinero, tejavana, almiar, huerto, parra,
                       estercolero, arado, trillo, ropa tendida, colmenas, cubas, adobes, pilón, sacos, zarceras y la
                       choza del viñadero; y las piezas sueltas que comparten (cestas, cántaros, sacos)
-      calle.ts        el suelo de las calles: la huella del medio, las rodadas o la reguera, cantos, hierba seca al pie
-                      de las paredes y guardacantones
+      calle.ts        el suelo de las calles: el medio y las rodadas (como caminos), cantos, hierba seca al pie de las
+                      paredes y guardacantones; y el puente de piedra donde un camino cruza el arroyo
+      caminos.ts      los caminos como líneas (camino, mancha, rodadas): no tienen geometría; al armar la villa se
+                      hornean en un campo de distancias (fino en la maqueta, grueso en todo) y el sombreador del suelo
+                      los pinta con el borde irregular; clases senda, gastado y mojado
+      fuente.ts       la fuente de caños de la plaza: pilón ochavado con brocal, grada y enlosado, el pilar con sus
+                      mascarones, caños y remate, los chorros y sus ondas (fluir, cada cuadro), el rebosadero, el
+                      abrevadero, la reguera al sumidero, la tierra mojada y los cántaros
       corral.ts       el corral de una casa, con lo de su oficio (labrador, hortelano, vino, casa, pobre), acomodado
-                      donde quepa; y las tapias, juntadas por línea para que dos vecinos no levanten dos en el mismo sitio
+                      donde quepa, sobre su suelo pardo con paja, estiércol y hierba; las tapias, juntadas por línea
+                      para que dos vecinos no levanten dos en el mismo sitio (en cualquier dirección) y levantadas en
+                      trozos de cada dueño, casi todas con lomo de barro; y el portón de un corral a la calle
+      poligono.ts     lo de repartir una manzana torcida: adentro, distancia al borde, rayos, rectángulos que se
+                      pisan y el suelo de un polígono
+      aparejo.ts      el ladrillo del aparejo toledano, con volumen: la verdugada (hiladas que salen 6 cm, con la junta
+                      metida) y el machón dentellado; lo usan las casas y la cerca
       muralla.ts      la cerca: el lienzo de aparejo toledano (cajones de mampostería entre verdugadas y machones de
                       ladrillo) con su alambor, el adarve, las almenas con remate y saeteras y el pretil; el cubo con su
                       corona; la puerta, una torre con el paso abovedado, las hojas abiertas, el matacán con el escudo y
@@ -263,13 +302,22 @@ src/
     villa.ts          la maqueta de la villa: la plaza con soportales, sus casas (elementos con nombre), el rollo, la
                       fuente, el mercado, el atrio con su cementerio, el olmo, el crucero, el campo y los corrales de
                       detrás de tres filas; las casas bajas de la aldea, que se derriban cuando en su lugar se levanta
-                      una de la villa; los enseres de las puertas y los carros; y la tierra de alrededor, hasta 330 m,
-                      que solo se ve en los episodios: parcelas con surcos, paredes de piedra y chozas de viñadero, la
-                      sierra al norte y al oeste, el arroyo con sus chopos, las eras con almiares y dos palomares
-    barrios.ts        la villa entera, solo en los episodios: la cerca (dónde va cada lienzo, cubo, puerta, postigo y
-                      escalera; las piezas, en muralla.ts), con cuatro puertas donde llegan los caminos, las calles con lo suyo, y en cada manzana unas casas pegadas que dan a la calle
-                      (con tiendas en las calles reales) y, adentro, un corral por casa entre tapias; unas 330 casas
-    oficios.ts        los edificios que los episodios van a usar, cada uno en su lugar reservado de una manzana: la
+                      una de la villa; los enseres de las puertas y los carros; y la tierra de alrededor, que solo se
+                      ve en los episodios: las hazas hasta 1,5 km (un mosaico de parcelas torcidas con sus lindes, en
+                      los colores de julio, con las rayas del material Campo, hileras de viña, paredes de piedra y
+                      chozas de viñadero), las lomas de la sierra al norte y al oeste (material Ladera), el arroyo
+                      Matachivos con sus chopos y sus puentes, los caminos que salen de las puertas, las eras con
+                      almiares y dos palomares; y la sierra de lejos, para los planos con horizonte (tres filas de
+                      cerros en arco, con el material Lejos y la luz suave)
+    barrios.ts        la villa entera, solo en los episodios, sobre el trazado de Torrelaguna (trazado.ts): la cerca
+                      (dónde va cada lienzo, cubo, puerta, postigo y escalera; las piezas, en muralla.ts) con sus seis
+                      puertas, las calles con lo suyo, y en cada manzana, por los lados que dan a la calle, casas
+                      pegadas (con tiendas en las calles reales), tapias de corral con su portón y solares, con un
+                      corral detrás de cada una y huertas en el medio; el arrabal de la Ontanilla con la Fuente Gorda;
+                      unas 370 casas
+    trazado.ts        GENERADO por scripts/plano/trazado.py: la cerca, las puertas, las calles, las manzanas, el
+                      arrabal, el arroyo, los caminos y los puentes, en metros de la escena
+    oficios.ts        los edificios que los episodios van a usar, cada uno en su lugar reservado del trazado: la
                       herrería con su fragua y el potro de herrar, el horno de poya, la alhóndiga, la sinagoga y el
                       mesón del camino real con sus cuadras
     lugares.ts        dónde está cada lugar de la villa y una toma para mirarlo (LUGARES.herreria.toma…); el
@@ -306,6 +354,8 @@ src/
     ventana.ts        un muro con su ventana: alféizar en tres piezas, jambas con derrame, cimbras, arco de siete dovelas y
                       arco abocinado, esperas, tracería en siete piezas, hierros, vidrio blanco y red
     dovela.ts         labrar una dovela: la montea, la plantilla, el cajeado, el marcado y el corte, con regla, cercha y baivel
+    casas.ts          el muestrario del motor de casas: una fila por tipo, siete casas sueltas de cada uno, y una calle
+                      de casas pegadas como salen en la villa (?taller=casas)
     grieta.ts         por qué se raja la iglesia vieja (serie/investigacion/la-grieta.md): las sepulturas junto a la
                       puerta, el agua del alero, la humedad que sube, el tramo que asienta y la grieta en arco por las
                       juntas, y el maestro que la ve. Lo que se mueve va en `partes` y `animar` (tipos.ts), y un
@@ -322,7 +372,8 @@ serie.html            la página del video
 visor.html            el visor de la serie
 scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación, video.mjs (el video),
                       pisadas.mjs (las caras que se pisan en el visor), mirar.mjs (fotos del visor en una dirección),
-                      modelos.mjs (los modelos de Blender, con los guiones de blender/),
+                      modelos.mjs (los modelos de Blender, con los guiones de blender/), plano/trazado.py (el plano de
+                      la villa, de OSM y de la cerca de Herrera Casado),
                       visor-web.mjs (el visor en un solo HTML) y
                       sitio-visor.mjs (el visor como pieza del sitio) y publicar-visor.mjs (sube solo esa pieza)
 serie/                la serie de videos para Instagram (en diseño): biblia, investigación y la versión final; su README

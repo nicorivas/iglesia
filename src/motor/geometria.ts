@@ -9,6 +9,16 @@ export interface Pieza {
   pivot?: THREE.Vector3;                                // desde dónde crece
   side?: THREE.Vector3; geom?: THREE.BufferGeometry;    // solo para beam: hacia dónde mira su ancho, y otra pieza en vez de caja
   bone?: number;                                        // solo para la gente: a qué hueso del esqueleto va pegada
+  bulto?: Bulto;                                        // solo para las copas de los árboles (Kind.Copa): ver Bulto
+}
+// La copa entera como un volumen (centro y semiejes, en el mundo): la normal de cada vértice de un racimo se mezcla, en la
+// medida k, con la de ese elipsoide, para que la luz caiga en la copa como en una sola masa con bultos (material.ts, Copa)
+export interface Bulto { c: THREE.Vector3; r: THREE.Vector3; k: number }
+// la normal de n mezclada con la del bulto en p (n queda cambiada)
+export function alBulto(n: THREE.Vector3, p: THREE.Vector3, B: Bulto) {
+  const e = new THREE.Vector3((p.x - B.c.x) / (B.r.x * B.r.x), (p.y - B.c.y) / (B.r.y * B.r.y), (p.z - B.c.z) / (B.r.z * B.r.z));
+  if (e.lengthSq() < 1e-12) return n;
+  return n.multiplyScalar(1 - B.k).add(e.normalize().multiplyScalar(B.k)).normalize();
 }
 import { Kind, depthMat, mat } from './material';
 import { V2, V3, rnd } from './util';
@@ -61,6 +71,7 @@ export class Builder {
     const n = new V3(), sill = o.kind === Kind.Sillar || o.kind === Kind.Dovela, sz = sill ? new V3().setFromMatrixScale(m) : ZERO3, lc = new V3();
     for (let i = 0; i < pa.count; i++) {
       n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize();
+      if (o.bulto) alBulto(n, pts[i], o.bulto);
       if (sill) lc.fromBufferAttribute(pa, i);
       this.push(pts[i], n, c, o, pv, sill ? lc : ZERO3, sz);
     }

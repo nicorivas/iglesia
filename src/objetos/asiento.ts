@@ -24,6 +24,10 @@ const CIM = 1.3, CIM_SALE = 0.25, FOSA = [0.75, 1.5, -1.95] as const, VIEJA = [1
 const BAJA = 0.35, LADEO = 0.035;                       // exagerado diez veces
 const PIVOTE = new V3(0, -CIM, -T / 2 - CIM_SALE);        // el borde de adentro del cimiento: gira sobre él
 const SUELO = { z0: -2.6, z1: 3.4, y0: -3.4 };
+// Lo que está en el corte va un poco por delante de lo que tiene detrás, nunca en el mismo plano (Nico, 2-dic: «hay
+// efectos de superficies en el mismo lugar… que parpadean»): el muro y el cimiento, 12 mm delante de la tierra cortada;
+// la tierra pisada de arriba, 4 mm; el relleno del muro, 6 mm delante de la cal de las juntas
+const ADELANTE = 0.012;
 
 // ---------- el reloj: segundos ----------
 const D = { corte: [0, 2.5], agua: [2.5, 6], cede: [6, 9], queda: [9, 10.5] } as const;
@@ -60,8 +64,8 @@ function muro(b: Builder, marcado = false) {
     // las dos hojas: un sillar por hilada en el corte, de 30 a 34 cm de tizón
     for (const [z0, z1] of [[T / 2 - 0.3 - R() * 0.04, T / 2], [-T / 2, -T / 2 + 0.3 + R() * 0.04]]) box(b, -S, y0 + J / 2, z0 + J / 2, S, y1 - J / 2, z1 - J / 2, { _c: c(tono(PIEDRA)), kind: Kind.Sillar });
   }
-  box(b, -S + 0.004, 0, -T / 2 + 0.01, S - 0.004, H, T / 2 - 0.01, { color: MORTAR });
-  box(b, -S + 0.002, 0.02, -T / 2 + 0.33, S - 0.002, H - 0.02, T / 2 - 0.33, { color: RELLENO, kind: Kind.Tierra });
+  box(b, -S + 0.012, 0, -T / 2 + 0.01, S - 0.012, H, T / 2 - 0.01, { color: MORTAR });
+  box(b, -S + 0.006, 0.02, -T / 2 + 0.33, S - 0.006, H - 0.02, T / 2 - 0.33, { color: RELLENO, kind: Kind.Tierra });
   for (let k = 0; k < 40; k++) {                                // las piedras del relleno, que asoman en el corte
     const y = 0.15 + R() * (H - 0.3), z = -T / 2 + 0.38 + R() * (T - 0.76);
     b.add(ICO, new THREE.Matrix4().compose(new V3(-S - 0.005, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 3, R() * 3, R() * 3)), new V3(0.03, 0.07 + R() * 0.05, 0.06 + R() * 0.05)), { _c: tono(0xb8a888) });
@@ -78,11 +82,13 @@ function muro(b: Builder, marcado = false) {
 }
 const tramo = new THREE.Group(), pared = meshOf(cached('asiento-muro', (b) => muro(b))), marcada = meshOf(cached('asiento-muro-marcado', (b) => muro(b, true)));
 for (const m of [pared, marcada]) { m.position.copy(PIVOTE).negate(); tramo.add(m); }
-tramo.position.copy(PIVOTE);
+tramo.position.copy(PIVOTE); tramo.position.x -= ADELANTE;
 
 // ---------- el agua: la lluvia, el chorro del alero y lo que se mete por la fosa ----------
 const agua = new THREE.Group();
-const LLUVIA = new Lluvia({ n: 140, x0: -S - 0.3, x1: S, z0: -2.4, z1: 3.3, alto: 8.5, vel: 8.5, viento: 0.1, largo: 0.6, semilla: 21 });
+// sobre el gris del inserto, la lluvia algo más azul que la de la maqueta: blanca, casi no se veía
+const AZUL = 0x8aaad0;
+const LLUVIA = new Lluvia({ n: 140, x0: -S - 0.3, x1: S, z0: -2.4, z1: 3.3, alto: 8.5, vel: 8.5, viento: 0.1, largo: 0.6, color: AZUL, semilla: 21 });
 const CHORRO = new Lluvia({ n: 90, x0: -S, x1: S, z0: T / 2 + 0.42, z1: T / 2 + 0.5, alto: H + 0.1, vel: 6.5, viento: 0, largo: 0.45, ancho: 0.014, color: 0xd4e0ee, semilla: 22 });
 agua.add(LLUVIA.grupo, CHORRO.grupo);
 // las gotas que bajan por la tierra suelta de la fosa y se corren bajo el cimiento
@@ -139,20 +145,21 @@ export const ASIENTO: Objeto = {
       box(b, S - 0.12, 0.7, zc - 0.27, S - 0.04, 0.78, zc + 0.27, { color: 0x6a4a30, kind: Kind.Madera });
     }
     // el suelo de arriba, de tierra pisada como el atrio de la maqueta (mercado.ts)
-    for (const [z0, z1] of [[-T / 2 - 0.02, FOSA[0]], [FOSA[1], VIEJA[0]], [VIEJA[1], SUELO.z1]]) box(b, -S, -0.02, z0, S, 0.004, z1, { color: 0xcbb48a });
+    for (const [z0, z1] of [[-T / 2 - 0.02, FOSA[0]], [FOSA[1], VIEJA[0]], [VIEJA[1], SUELO.z1]]) box(b, -S - 0.004, -0.02, z0, S, 0.004, z1, { color: 0xcbb48a });
   },
   partes: () => [tramo, agua, barro, ...flechas, antes],
-  animar(t: number, seg = t) {
+  animar(t: number, seg = t, lluvia?: number) {
     const c = cede(t), e = empapa(t);
     tramo.rotation.x = LADEO * c;                                  // se ladea hacia afuera (la fosa)
     marcada.visible = t >= D.cede[0]; pared.visible = !marcada.visible;   // lo que baja, marcado
-    tramo.position.set(PIVOTE.x, PIVOTE.y - BAJA * c, PIVOTE.z);
-    const llueve = t >= D.agua[0] && t < D.cede[1];
-    agua.visible = llueve;
-    LLUVIA.cuadro(seg, 1); CHORRO.cuadro(seg, 1);
-    for (const g of GOTAS) gota(g, seg, llueve ? Math.min(1, (t - D.agua[0]) / 1.2) : 0);
+    tramo.position.set(PIVOTE.x - ADELANTE, PIVOTE.y - BAJA * c, PIVOTE.z);
+    // la lluvia empieza y termina en medio segundo, no de golpe
+    const ll = Math.max(0, Math.min(1, lluvia ?? Math.min((t - D.agua[0]) / 0.5, (D.cede[1] - t) / 0.5)));
+    agua.visible = ll > 0.01;
+    LLUVIA.cuadro(seg, ll); CHORRO.cuadro(seg, ll);
+    for (const g of GOTAS) gota(g, seg, ll > 0.01 ? Math.min(ll, (t - D.agua[0]) / 1.2) : 0);
     barro.visible = e > 0.01;
-    barro.position.set(-S - 0.015, -CIM - 0.45 - 0.1 * c, 0);
+    barro.position.set(-S - 0.02, -CIM - 0.45 - 0.1 * c, 0);
     barro.scale.set(1, Math.max(0.01, e * (1 - 0.35 * c)), Math.max(0.01, 0.4 + 0.6 * e + 0.12 * c));
     const f = t >= D.cede[0] && t < D.queda[1];
     for (const m of flechas) { m.visible = f; m.position.y = -CIM - 0.55 - BAJA * c; }

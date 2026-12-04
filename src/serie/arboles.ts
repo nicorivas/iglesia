@@ -3,6 +3,10 @@
 // algo deformes, de dos o tres verdes, más claros arriba, donde da el sol). Se miran y se iteran en el taller, «Los
 // árboles» (src/objetos/arboles.ts), con las cuatro estaciones.
 //
+// La copa no se ve de polígonos (Nico, 3-dic: «los árboles no funcionan tan bien con polígonos tan marcados»): se
+// ilumina con la normal de cada vértice, la del racimo mezclada con la de la copa entera (Bulto, motor/geometria.ts), en
+// bandas planas (Kind.Copa, motor/material.ts); y el contorno repasa solo el borde de cada bulto.
+//
 // Un árbol se arma en dos partes: el tronco (fijo, en la maqueta) y la copa con sus ramas (en su malla, para que el
 // viento la meza: vida.ts, copa()). Lejos, con menos racimos.
 import * as THREE from 'three';
@@ -58,7 +62,11 @@ function racimoGeo(r: () => number, cerca: boolean) {
       if (!corr.has(k)) corr.set(k, 0.82 + rr() * 0.36);
       const f = corr.get(k)!; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
     }
-    g.computeVertexNormals(); lista.push(g);
+    // la normal de cada vértice, la de la esfera de antes de deformarlo (la deformación es a lo largo del radio): el
+    // racimo se ilumina redondo (material.ts, Copa)
+    const nr = g.attributes.normal, d = new V3();
+    for (let i = 0; i < p.count; i++) { d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); nr.setXYZ(i, d.x, d.y, d.z); }
+    lista.push(g);
   }
   return lista[Math.floor(r() * lista.length)];
 }
@@ -137,12 +145,16 @@ export function armarCopa(b: Builder, P: Plan, o0: THREE.Vector3, est: Estacion 
   // lejos, los racimos de veinte caras; de cerca, de ochenta (antes se decidía por cuántos racimos tenía el árbol, y una
   // encina de lejos, con once, salía con los de cerca: la tierra de alrededor pesaba el doble)
   const cerca = !P.lejos;
+  // la copa entera como un bulto: la caja de sus racimos (geometria.ts, Bulto)
+  const caja = new THREE.Box3();
+  for (const c of P.racimos) { caja.expandByPoint(c.p.clone().add(c.s)); caja.expandByPoint(c.p.clone().sub(c.s)); }
+  const bulto = { c: caja.getCenter(new V3()).add(o0), r: caja.getSize(new V3()).multiplyScalar(0.5), k: 0.5 };
   for (const c of P.racimos) {
     // en primavera el almendro, en flor: la mayoría de los racimos, blancos; algunos todavía verdes
     const lista = est === 'primavera' && F.flor && c.k < 0.25 ? F.verde : colores;
     const col = new THREE.Color(lista[Math.floor(c.k * lista.length) % lista.length]).offsetHSL(0, 0, (c.luz - 0.5) * 0.12);
     const geo = racimoGeo(() => c.k, cerca);
-    b.add(geo, new THREE.Matrix4().compose(c.p.clone().add(o0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, c.rot, 0)), c.s), { _c: col, ...o });
+    b.add(geo, new THREE.Matrix4().compose(c.p.clone().add(o0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, c.rot, 0)), c.s), { _c: col, kind: Kind.Copa, ...o, bulto });
   }
 }
 // un árbol entero en un solo constructor (lejos, o en el taller): el pie en (x, z)
@@ -164,11 +176,10 @@ export function armarModelo(b: Builder, nombre: string, especie: Especie, x: num
   if (parte !== 'copa') meterMalla(b, M.tronco, m, () => corteza, { kind: Kind.Madera, ...o }, pie);
   if (parte === 'tronco' || (est === 'invierno' && F.otoño)) return;
   const lista = est === 'otoño' && F.otoño ? F.otoño : est === 'primavera' && F.flor ? F.flor : est === 'primavera' && F.primavera ? F.primavera : F.verde;
-  const tl = M.copa.tl ?? [];
-  meterMalla(b, M.copa, m, (c) => {
-    const tono = tl[2 * c] ?? 0.5, luz = tl[2 * c + 1] ?? 0.5;
-    return new THREE.Color(lista[Math.floor(tono * lista.length) % lista.length]).offsetHSL(0, 0, (luz - 0.5) * 0.16);
-  }, o, parte === 'copa' ? pie : pie.clone().setY(y + M.cruz[1] * escala));
+  // un solo verde por copa (Nico, 3-dic: con el tono y la luz de cada cara, la copa se veía de triángulos): lo claro y lo
+  // oscuro los pone la luz, en bandas (material.ts, Copa). El tono, por el giro, para que dos iguales no sean del mismo verde
+  const verde = new THREE.Color(lista[Math.floor(((giro * 7.13) % 1 + 1) % 1 * lista.length) % lista.length]);
+  meterMalla(b, M.copa, m, () => verde, { kind: Kind.Copa, ...o }, parte === 'copa' ? pie : pie.clone().setY(y + M.cruz[1] * escala), true);
 }
 // un modelo de Blender de esa especie (de los hechos, o el joven), elegido por la semilla; ninguno si no hay
 export function modeloDe(especie: Especie, semilla: number, joven = false): string | undefined {

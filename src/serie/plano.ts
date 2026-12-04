@@ -19,6 +19,8 @@ export interface Plano {
   camara: (s: number) => Toma;
   textos?: (s: number) => Texto[]; // lo que se escribe encima (cuadro.ts)
   animo?: Animo;                   // en la maqueta: el viento, la lluvia y cuándo tañen las campanas (vida.ts), en el reloj de la gente
+  lluvia?: (s: number) => number;  // en un inserto: cuánto llueve (0 a 1), si no se deja al reloj del objeto (que, corriendo años en
+                                   // segundos, hacía llover un cuadro o dos por otoño: parpadeaba)
   luz?: Record<string, string | number>;   // la luz de este plano (apariencia.ts, LUZ), y `fondo`, el color del cielo
 }
 export const cuadros = (p: Plano) => Math.round(p.dur * FPS);

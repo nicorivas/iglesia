@@ -15,7 +15,7 @@ import { construirBoveda } from '../cerca/boveda';
 import { construirTejadoDetalle } from '../cerca/tejado';
 import { poner } from './camara';
 import { ASPECTO, dibujarCuadro, tinta } from './tinta';
-import { ELEGIDO, LUZ, aplicarAspecto, leerLuz } from './apariencia';
+import { ELEGIDO, LUZ, aplicarAspecto, atmosfera, leerLuz, sombraPara } from './apariencia';
 import { EPISODIOS, Escena, FPS, Plano, cuadros } from './episodios';
 import { construirIglesia } from './iglesia';
 import { verGente } from './gente';
@@ -77,11 +77,12 @@ function estado(p: Plano, s: number) {
     if (id && !insertos.has(id)) { const o = OBJETOS.find((x) => x.id === id)!; const b = new Builder(); o.construir(b); const m = b.mesh(); if (o.partes) m.add(...o.partes()); scene.add(m); insertos.set(id, { o, m }); }
     if (maqueta) maqueta.visible = !id;
     dynamic.visible = !id; BG.set((p.luz?.fondo as string) ?? (id ? '#1e1e2e' : '#d6e2ec')); U.uPocheTinte.value = id ? 1 : 0; U.uSecPieza.value = id ? 1 : 0;
-    if (id) insertos.get(id)!.o.animar?.(t, a);
+    if (id) insertos.get(id)!.o.animar?.(t, a, p.lluvia?.(s));
     else { verGente(t, ['niños']); vivir(a, t, p.animo); }
   }
   for (const k of LUZ) aplicarAspecto(k, (p.luz as any)?.[k] ?? BASE_LUZ[k]);   // la luz del plano, sobre la elegida
-  poner(cam, p.camara(s));
+  const k = p.camara(s); poner(cam, k); sombraPara(k.mira, k.ancho);
+  atmosfera(cam, k.mira, k.ancho, (p.escena ?? 'obra') === 'maqueta' ? BG : null);
 }
 
 // La grúa de la web suaviza el paso de sus hombres con el cuadro anterior. Para que el cuadro n salga siempre igual,

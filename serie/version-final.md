@@ -883,10 +883,14 @@ Colores planos; nada borroso ni sucio; el detalle sale de la luz, la sombra y la
 cada cosa, no negro; algo de dibujo animado. Paleta Catppuccin en la interfaz. En el video, eso se traduce en:
 
 - Sin texturas, ruido, oclusión ambiental en pantalla, brillos ni desenfoques. La variación de color es por pieza (sale
-  de su id y de su lote), como hoy.
+  de su id y de su lote), como hoy. La excepción es el suelo (Nico, 3-dic, con un mapa ilustrado de referencia: «aunque
+  no sea realista, este estilo me gusta… lo que más tendríamos que mejorar es la textura de los pastos y las calles»):
+  el pasto y la tierra pisada llevan manchas, pero de tonos planos y borde nítido, no grano (`Kind.PastoSerie` y
+  `Kind.SueloSerie`, `motor/material.ts`).
 - La piedra recién labrada, más clara que la piel de cantera (4.3).
-- Para separar lo de adelante del fondo sin desenfocar: aclarar el fondo hacia el color del cielo con la distancia, con
-  la niebla lineal de three. Es un tinte plano, no un desenfoque. Lo pruebo en el primer entregable.
+- Para separar lo de adelante del fondo sin desenfocar: aclarar el fondo hacia el color del cielo con la distancia. Es
+  un tinte plano, no un desenfoque. Hecho el 4-dic para los episodios (`atmosfera`, `apariencia.ts`): exponencial desde
+  un poco detrás de lo que mira la toma, y el contorno se apaga con él.
 - Lo de dibujo animado: anticipación y rebote al llegar (el `easeOB` de hoy), un leve aplastamiento del cuerpo en los
   impactos, arcos exagerados en las esquirlas, parpadeos, la ropa que sigue con retraso. Se puede probar animar a la
   gente de a dos cuadros, como en el dibujo animado, y comparar.
@@ -1287,6 +1291,114 @@ románica; menos negro alrededor; y por qué se quiebra la iglesia, también en 
   con el hueco pintado), los arcos de dovelas, las hojas abiertas contra los costados, el matacán con el escudo afuera y
   la hornacina con la Virgen adentro; dos postigos y una escalera al adarve junto a cada puerta. En el recorrido de la
   villa, dos lugares más: la cerca por fuera y la puerta del sur desde el camino real.
+- El plano de Torrelaguna (Nico, 1-dic: «¿es realista la villa?», y después «busca la vista de 1629 y rehaz el plano»).
+  La cuadrícula de antes no lo era: una villa que creció sola tiene calles torcidas, de anchos distintos, y manzanas de
+  todas las formas. La vista de hacia 1629 muestra el recinto entero pero de lejos, sin calles; el trazado sale de las
+  calles de hoy dentro del recinto (OpenStreetMap) y de la cerca del plano de Herrera Casado (2024), calzada sobre
+  ellas: 7,8 ha y 1,1 km (antes, 3,6 ha), con seis puertas con su nombre (Malacuera, Uceda, Montera, Berrueco,
+  Buitrago, Santa Fe) y el postigo. `scripts/plano/trazado.py` escribe `src/serie/trazado.ts`; `barrios.ts` reparte cada
+  manzana torcida en casas, tapias de corral con portón y solares por los lados que dan a la calle, con un corral detrás
+  y huertas en el medio. Afuera, el arrabal de la Ontanilla al otro lado del arroyo, con la Fuente Gorda, los puentes y
+  los caminos de cada puerta. Las casas, más variadas: más de un piso de tapial o adobe sin revocar, menos chimeneas.
+  Salen unas 370 casas (en 1437, unas 355). La villa pesa más: 5,7 millones de vértices (antes 3,15) y tarda unos 4 s en
+  armarse. Detalle en la-aldea.md, «El plano de la villa».
+- El motor de casas (Nico, 1-dic: «¿las casas tienen la variabilidad y estilo correcto?»; no: una sola casa con
+  interruptores, ventanas en cuadrícula, postigos pintados de colores y macetas, casi todo de cal; y después «quizás
+  deberías hacer un motor procedural, generativo, de casas»). `src/serie/pueblo/casas/`: seis tipos (la casa pobre,
+  la de labor, la del oficio, la de la tienda, la principal, el pajar) con sus recetas; cada casa se sortea como datos
+  y se levanta con las piezas. Los huecos van donde caen, pocos y chicos; la madera, sin pintar; los muros, de tapial,
+  adobe, mampostería, aparejo toledano o cal, y el piso alto a veces de entramado, en saledizo sobre canes o con
+  solana; los tejados, de pendientes y tejas distintas, con limatesa en un costado libre o el hastial a la calle. El
+  tipo depende de la calle (en las reales, tiendas y casas principales; en el arrabal, casas pobres y pajares). Se
+  itera en el muestrario del taller (`?taller=casas`). La plaza de la maqueta sigue con la casa de antes (cambiarla
+  cambia el episodio 0).
+- El relieve del ladrillo (Nico, 2-dic: «las rayas horizontales se ven un poco planas… ¿un ridge?»): las verdugadas
+  del aparejo toledano son hiladas que salen 6 cm del muro, con la junta metida, y los machones van dentellados; las
+  mismas piezas (`pueblo/aparejo.ts`) en las casas y en la cerca.
+- La vista panorámica del alba (Nico, 2-dic: «¿qué crees que le falta?»; «dale, en ese orden»):
+  - la plaza pasa al motor de casas: el soportal (el bajo metido 2,3 m, el alto sobre pies derechos, o sobre columnas
+    de piedra en la casa principal) y las armas del concejo pintadas son peticiones de la plaza (`Pide`, en
+    `planear.ts`); las casas que no piden nada salen igual que antes;
+  - el alba entra desde afuera y bajo, con su propia lente de 40°: los campos, la cerca, la villa, las lomas, la sierra
+    de lejos (`sierraDeLejos`, en `villa.ts`: tres filas de cerros en arco, más pálidas cuanto más lejos, con el material
+    `Lejos`, casi sin luz propia) y el cielo, y baja hasta la plaza; el episodio dura 82 s;
+  - la sombra sigue a la toma (`sombraPara`, en `apariencia.ts`): antes la caja de sombras era fija, 128 m alrededor de
+    la iglesia y 250 m de fondo, y con el sol bajo del alba y del ocaso se perdían casi todas las sombras largas;
+  - el suelo: la calle con el medio pisado más oscuro y las rodadas, la plaza más clara, el corral más pardo con paja,
+    estiércol y hierba seca; las tapias en trozos de cada dueño, de su alto y su tierra, con lomo de barro y solo una de
+    cada cuatro con teja; más árboles en los corrales; tejas viejas, pardas y grises;
+  - la vida del alba: tres labradores con sus mulas cargadas y el pastor con el rebaño salen por la calle del Hospital
+    hacia la puerta de Uceda; el humo, una columna delgada que se tuerce con el viento.
+  La villa pesa 6,35 millones de vértices (antes 5,92) y tarda unos 3,6 s en armarse.
+- La grieta del muro sur (Nico, 2-dic: «mejora la rajadura… me molesta que se vea negra»): era una raya casi negra de
+  3,5 cm que sobresalía 3 cm del muro, con un borde blanco detrás; lo que sobresalía se dibujaba con contorno de tinta, y
+  con la luz gris de la lluvia todo se veía negro. Ahora va a ras del muro, del pardo de la piedra en sombra (dos
+  tercios de su luz), con un labio más claro, más ancha arriba y fina en las puntas, desconches, ramitas y la cal caída al
+  pie. En el inserto (`objetos/grieta.ts`), la raya y el hueco que se abre, pardos en vez de negros.
+- Los insertos de la grieta (Nico, 2-dic: «la lluvia a veces parpadea y se ve rara»; «hay efectos de superficies en el
+  mismo lugar en la muralla mirada de lado, que parpadean»):
+  - la lluvia parpadeaba porque el inserto la prendía cada otoño de su reloj, y en «Por qué» ese reloj corre once años
+    en tres segundos: llovía un cuadro o dos por otoño. Ahora el plano dice cuánto llueve (`lluvia`, en `plano.ts`, que
+    el objeto recibe en `animar`): en «Por qué», solo desde «Y el agua del alero…»; en «Se parte», de principio a fin
+    (antes paraba de golpe a media toma). Solo, el reloj del objeto sube y baja la lluvia, no la prende de golpe;
+  - la lluvia ya no lleva contorno de tinta (`SIN_TINTA`, en `motor/render.ts`): los hilos de uno o dos píxeles salían
+    oscuros enteros y, al caer, aparecían y desaparecían. Y casi no tiene cara a la sombra (`Kind.Agua`): se ve clara
+    sobre el muro mojado; en los insertos, algo azul sobre el gris;
+  - en el corte de lado (`objetos/asiento.ts`), el muro y el cimiento estaban en el mismo plano que la tierra cortada,
+    y la tierra pisada de arriba también: la placa gráfica dibujaba a ratos una y a ratos la otra. Ahora lo de delante va
+    unos milímetros delante (el muro y el cimiento, 12 mm; la tierra de arriba, 4; el relleno, 6 delante de la cal).
+- El pasto y las calles (Nico, 3-dic, con un mapa ilustrado de referencia: «lo que más tendríamos que mejorar es la
+  textura de los pastos y las calles»): eran de un color liso. Ahora el sombreador les pinta manchas en el plano, un
+  ruido suave cortado en tres tonos planos de borde nítido (`Kind.PastoSerie` y `Kind.SueloSerie`, `motor/material.ts`):
+  - el pasto, en tres escalas: manchas de unos 30 m de lo más verde y lo agostado, otras de 5 o 6 m encima, y las matas,
+    de medio metro, más oscuras;
+  - la tierra pisada (las calles, la plaza, el atrio viejo, los corrales, los caminos de afuera, las eras y el
+    barbecho): manchas de 6 m de tierra más apretada y más suelta, y piedrecitas claras u oscuras de 3 a 7 cm;
+  - cada escala se apaga cuando, de lejos, ya no cabe en unos cuantos píxeles, para que no hierva. La web sigue con
+    `Pasto` y `Tierra`, lisos.
+- Las copas de los árboles (Nico, 3-dic: «no funcionan tan bien con polígonos tan marcados… que se vean algo como la
+  ilustración, con sombras y luces y un borde marcado»): se iluminaban cara por cara y cada cara de las de Blender traía
+  su tono y su luz, así que se veían de triángulos. Ahora (`Kind.Copa`, `motor/material.ts`):
+  - cada vértice lleva una normal suave: en los racimos del motor, la de la esfera; en las copas de Blender, el promedio
+    de las de sus caras. Y se mezcla con la de la copa entera, como un elipsoide (`Bulto`, `motor/geometria.ts`), para
+    que la luz caiga en la copa como en una sola masa con bultos;
+  - la luz del sol va en tres bandas planas de borde nítido: lo que le da de frente, un medio tono y la sombra;
+  - las copas de Blender, de un solo verde por árbol (el tono, por su giro); lo claro y lo oscuro lo pone la luz;
+  - el contorno usa la misma normal suave: ya no repasa los pliegues entre caras, solo el borde de cada bulto;
+  - la copa busca su sombra medio metro afuera, a lo largo de esa normal: si no, las caras del lado del sol se tapaban
+    con las vecinas en el mapa de sombras y salían triángulos oscuros.
+  El borde de la copa sigue siendo de polígonos (la malla de Blender tiene unas 1.700 caras); se nota menos.
+- El viento en los árboles (Nico, 3-dic: «debería ser un poco más tenue y lento»): un tercio menos de vaivén, de
+  cabeceo y de temblor de las hojas, y todo más lento (el vaivén, de 0,45 a 0,3 vueltas por segundo en un árbol de 10 m;
+  las rachas, un tercio más lentas). La punta del olmo, con viento fuerte: va y viene unos 30 cm (antes 50) y llega a
+  1,2 m en una racha (antes 1,7), a 1,1 m/s como mucho (antes 2,6) (`serie/viento.ts`).
+- La tierra de lejos, la atmósfera, la fuente, las campanas y los caminos (Nico, 4-dic: «mejora el terreno a lo lejos,
+  de la primera vista. Más realista y hermoso. Mejora la fuente… Las campanas, que hoy están volando. Agrega atmósfera
+  para las vistas lejanas. Los caminos todavía son polígonos muy rectos»):
+  - las hazas: antes, rectángulos iguales en cuadrícula hasta 330 m, de colores de primavera. Ahora un mosaico de
+    parcelas torcidas que comparten sus esquinas, muchas partidas en hazas largas, con la linde de hierba entre una y otra,
+    hasta 1,5 km; en los colores de julio (rastrojo, trigo sin segar, barbecho, arado, legumbre, viña), con las rayas
+    del rastrojo y los surcos pintadas por el sombreador (`Kind.Campo`) y las hileras de las viñas cercanas de verdad.
+    Alrededor de la cerca queda el ejido, de pasto;
+  - las lomas de la sierra, con la normal de su ladera en cada vértice (`Kind.Ladera`) y las manchas del pasto: antes se
+    veían de triángulos de dos verdes. La sierra de lejos, también con la luz suave y de un solo tono cada fila;
+  - la atmósfera (`atmosfera`, `apariencia.ts`): lo que queda más allá de lo que mira la toma se aclara hacia el color del
+    cielo, de forma exponencial (a un kilómetro, algo más de un tercio; hasta el 80 %), y el contorno se apaga con ella;
+    la sierra de lejos toma la mitad. Los insertos, sin;
+  - la fuente de la plaza (`pueblo/fuente.ts`): un pilón ochavado de losas con brocal, sobre grada y enlosado; el pilar
+    con cuatro mascarones y caños de bronce, cornisa, remate con bola y cruz de hierro; los chorros en arco y las ondas
+    donde caen (se mueven: `fluir`); el rebosadero al abrevadero, la reguera empedrada al sumidero y la tierra mojada
+    alrededor. El abrevadero de antes (una caja maciza, con el agua adentro, que no se veía) es ahora el suyo. La mujer
+    que va por agua llega al caño del sur rodeándolo;
+  - las campanas de la espadaña colgaban del aire: ahora cuelgan de su yugo de madera con abrazaderas, que voltea con
+    ellas sobre dos gorrones metidos en las jambas;
+  - los caminos son líneas (`pueblo/caminos.ts`): sin geometría, se hornean en un campo de distancias (8 cm en la
+    maqueta, 50 cm en todo) y el sombreador los pinta sobre el pasto, las hazas y la tierra pisada, con el borde torcido
+    por ruido en dos escalas; donde se juntan se funden. Sobre el pasto llevan una orilla de hierba pisada y seca. Así
+    están las calles (su medio y las rodadas), los pasos de la plaza, el camino gastado del atrio (que ahora sigue por el
+    pasto hasta la calle del sur), la calle del sur, el camino de la cantera y los que salen de las puertas. La reguera
+    de las calles comunes, que no cabe en la textura gruesa, ya no se dibuja. Es la técnica de los caminos de los juegos
+    de mundo abierto: la distancia a la línea horneada en una textura de mezcla, con ruido en el borde.
 
 ### 10.3 Qué se aprovecha y qué se reescribe
 

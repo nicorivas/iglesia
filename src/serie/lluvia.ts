@@ -4,6 +4,8 @@
 // Todo es función del segundo: un cuadro sale igual pida quien lo pida.
 import * as THREE from 'three';
 import { Builder, meshOf } from '../motor/geometria';
+import { Kind } from '../motor/material';
+import { SIN_TINTA } from '../motor/render';
 import { rngOf } from '../motor/util';
 
 // muchas copias de una figura chica, que se ponen una por una en cada cuadro (o se esconden, aplastadas en un punto)
@@ -34,15 +36,15 @@ class Enjambre {
 // un hilo de agua: dos planos cruzados, de `largo` hacia abajo desde el origen
 const hilo = (largo: number, ancho: number) => (b: Builder) => {
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  b.quad(V(-ancho, 0, 0), V(ancho, 0, 0), V(ancho, -largo, 0), V(-ancho, -largo, 0), { color: 0xffffff });
-  b.quad(V(0, 0, -ancho), V(0, 0, ancho), V(0, -largo, ancho), V(0, -largo, -ancho), { color: 0xffffff });
+  b.quad(V(-ancho, 0, 0), V(ancho, 0, 0), V(ancho, -largo, 0), V(-ancho, -largo, 0), { color: 0xffffff, kind: Kind.Agua });
+  b.quad(V(0, 0, -ancho), V(0, 0, ancho), V(0, -largo, ancho), V(0, -largo, -ancho), { color: 0xffffff, kind: Kind.Agua });
 };
 // un anillo chato de seis lados, de radio 1
 const anillo = (b: Builder) => {
   for (let k = 0; k < 6; k++) {
     const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2;
     const p = (a: number, r: number, y: number) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-    b.quad(p(a0, 0.6, 0), p(a1, 0.6, 0), p(a1, 1, 0.12), p(a0, 1, 0.12), { color: 0xffffff });
+    b.quad(p(a0, 0.6, 0), p(a1, 0.6, 0), p(a1, 1, 0.12), p(a0, 1, 0.12), { color: 0xffffff, kind: Kind.Agua });
   }
 };
 
@@ -58,6 +60,7 @@ export class Lluvia {
     for (let i = 0; i < o.n; i++) this.G.push({ x: o.x0 + R() * (o.x1 - o.x0), z: o.z0 + R() * (o.z1 - o.z0), f: R(), v: (o.vel ?? 9) * (0.85 + R() * 0.3) });
     for (let i = 0; i < Math.round(o.n / 4); i++) this.S.push({ x: o.x0 + R() * (o.x1 - o.x0), z: o.z0 + R() * (o.z1 - o.z0), f: R() });
     this.grupo.add(this.gotas.mesh, this.salpica.mesh);
+    SIN_TINTA.push(this.gotas.mesh, this.salpica.mesh);           // sin contorno: hilos tan finos parpadeaban con él
   }
   // fuerza: de 0 a 1, cuántas gotas caen
   cuadro(seg: number, fuerza = 1, salpica = true) {

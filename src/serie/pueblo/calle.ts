@@ -1,43 +1,31 @@
-// El suelo de las calles y lo que deja el uso: la tierra gastada por el medio, las rodadas de los carros en las calles
-// que llevan a las puertas, la reguera por donde corre el agua en las demás, los cantos sueltos, la hierba seca al pie de
-// las paredes (en julio, en Castilla, agostada) y los guardacantones de las esquinas, que las defienden de las ruedas.
+// El suelo de las calles y lo que deja el uso: la tierra pisada por el medio (más oscura: apretada, con la humedad y lo
+// que dejan las bestias; así la calle se distingue de la plaza, más clara), las rodadas de los carros en las calles
+// que llevan a las puertas, los cantos sueltos, la hierba seca al pie de las paredes (en julio, en Castilla, agostada) y
+// los guardacantones de las esquinas, que las defienden de las ruedas. El medio y las rodadas son caminos (caminos.ts):
+// líneas que el sombreador pinta con el borde irregular; antes eran tiras de vigas rectas (y la reguera, que no cabe en
+// la textura gruesa de los caminos, ya no se dibuja).
 // Es lo mismo que tiene la plaza de la maqueta (mercado.ts), para toda la villa. Las calles son de tierra: empedradas,
 // en la villa del XV, solo alguna de las principales, y aquí ninguna ⟨de trabajo⟩.
 import * as THREE from 'three';
-import { Mx, MxE, Pieza, beam } from '../../motor/geometria';
-import { V3 } from '../../motor/util';
+import { Mx, MxE, Pieza } from '../../motor/geometria';
+import { Kind } from '../../motor/material';
 import { S } from '../../obra/escena';
+import { camino, gastarHuella, rodadas } from './caminos';
 import { MATA, PIEDRA } from './enseres';
 import type { Frente } from './casa';
+import type { Marco } from './marco';
 
 type P2 = [number, number];
 type Azar = () => number;
 export const SECA = [0xb9b26a, 0xa9a85e, 0xc4b878, 0x9ea25a];
 
-// Una huella de a a b, de ancho w, a la altura y, en trozos un poco torcidos y de ancho que varía (la plaza la usa para
-// los caminos que se gastan y las rodadas; las calles, para su medio)
-export function huella(a: P2, b: P2, w: number, color: number, R: Azar, y: number, o: Pieza = {}) {
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 3), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
-  for (let i = 0; i < n; i++) {
-    const u0 = i / n, u1 = (i + 1) / n, ww = w * (0.8 + 0.4 * R());
-    const p = new V3(a[0] + (b[0] - a[0]) * u0, y, a[1] + (b[1] - a[1]) * u0), q = new V3(a[0] + (b[0] - a[0]) * u1, y, a[1] + (b[1] - a[1]) * u1);
-    const lat = (R() - 0.5) * 0.5;
-    p.x += nx * lat; p.z += nz * lat; q.x += nx * lat * 0.5; q.z += nz * lat * 0.5;
-    beam(S, p, q, 0.006, ww, { ...o, color, side: new V3(0, 1, 0) });
-  }
-}
-
 // Una calle de a a b (su eje), de ancho: la huella del medio, las rodadas o la reguera y los cantos. `real`: un camino
 // que lleva a una puerta de la cerca (por ahí pasan los carros)
 export function calle(a: P2, b: P2, ancho: number, R: Azar, real = false, o: Pieza = {}) {
   const Y = 0.012, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux;
-  huella(a, b, ancho * (real ? 0.6 : 0.45), real ? 0xdcc8a0 : 0xd8c39a, R, Y, o);
-  const corre = (d: number): [P2, P2] => [[a[0] + nx * d, a[1] + nz * d], [b[0] + nx * d, b[1] + nz * d]];
-  if (real) for (const d of [-0.75, 0.75]) huella(...corre(d), 0.18, 0xbfa67a, R, Y + 0.004, o);
-  else {                                                       // la reguera: una raya más oscura, un poco corrida del medio
-    const d = (R() - 0.5) * 0.6;
-    huella(...corre(d), 0.22, 0xc0a77c, R, Y + 0.003, o);
-  }
+  camino([a, b], ancho * (real ? 0.6 : 0.45)); gastarHuella(a, b, R);
+  if (real) { rodadas([a, b]); gastarHuella(a, b, R); gastarHuella(a, b, R); }
+  else { R(); gastarHuella(a, b, R); }                         // (la reguera de antes: su azar)
   for (let s = 2 + R() * 4; s < L - 1; s += 3 + R() * 5) {    // los cantos sueltos
     const d = (R() - 0.5) * ancho * 0.8, x = a[0] + ux * s + nx * d, z = a[1] + uz * s + nz * d;
     S.add(PIEDRA, Mx(x, Y, z, 0.05 + R() * 0.09, 0.03 + R() * 0.03, 0.05 + R() * 0.09, R() * 3), { ...o, color: R() < 0.5 ? 0xd3cbbd : 0xc4b9a4, jitter: 0.05 });
@@ -62,4 +50,17 @@ export function alPie(fr: Frente, R: Azar) {
 // un guardacantón: el poste de piedra de una esquina
 export function guardacanton(x: number, z: number, o: Pieza = {}) {
   S.add(new THREE.CylinderGeometry(0.17, 0.24, 0.75, 7), Mx(x, 0.375, z), { ...o, color: 0xcdbb97 });
+}
+// un puente de piedra de un ojo, donde un camino cruza el arroyo: el marco en el medio, u a lo largo del camino. Los
+// estribos a los lados del agua, el tablero con su pretil y las rampas de tierra a cada punta
+export function puente(m: Marco, o: Pieza = {}, largo = 9, ancho = 4.4) {
+  const piedra: Pieza = { ...o, color: 0xcdbb97, kind: Kind.Silleria, jitter: 0.04 }, hl = largo / 2, hw = ancho / 2;
+  for (const s of [-1, 1]) {
+    m.caja(s > 0 ? 1.8 : -hl, s > 0 ? hl : -1.8, -0.2, 0.6, -hw, hw, piedra);                 // los estribos
+    m.caja(-hl, hl, 0.85, 1.45, s * hw - (s > 0 ? 0.35 : 0), s * hw + (s > 0 ? 0 : 0.35), piedra);   // el pretil
+    m.viga([s * (hl + 2.6), 0.0, 0], [s * hl, 0.72, 0], ancho, 0.26, { ...o, color: 0xd3bd92 }, 'v');   // la rampa
+  }
+  m.caja(-hl, hl, 0.6, 0.85, -hw, hw, piedra);                                             // el tablero, sobre el ojo
+  m.caja(-1.8, 1.8, 0.45, 0.6, -hw, hw, { ...piedra, color: 0xb8a888 });                    // las dovelas del ojo, por debajo
+  m.caja(-hl, hl, 0.85, 0.88, -hw + 0.35, hw - 0.35, { ...o, color: 0xd3bd92 });           // la tierra del paso
 }

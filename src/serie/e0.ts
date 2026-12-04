@@ -29,13 +29,13 @@ const LLUVIA: Luz = { solFuerza: 0.45, cieloArriba: '#c8cdd6', cieloSuelo: '#7e7
 
 // Una viñeta: dur segundos; la cámara va de `de` a `a` (parejo, sin detenerse en el medio); `seg` es dónde empieza en el
 // reloj de la gente; las líneas, en segundos de la viñeta; el título del episodio solo en la primera.
-interface Viñeta { nombre: string; dur: number; de: Toma; a: Toma; seg: number; lineas?: [number, number, string][]; animo?: Animo; año?: (s: number) => number; titulo?: boolean; luz?: Luz }
+interface Viñeta { nombre: string; dur: number; de: Toma; a: Toma; seg: number; lineas?: [number, number, string][]; animo?: Animo; año?: (s: number) => number; titulo?: boolean; luz?: Luz; entrada?: number }
 function viñeta(v: Viñeta): Plano {
   const año = v.año ?? (() => AÑO);
   return {
     nombre: v.nombre, escena: 'maqueta', dur: v.dur, animo: v.animo, luz: v.luz,
     obra: año, gente: (s) => v.seg + s,
-    camara: (s) => mezcla(v.de, v.a, s / v.dur),
+    camara: (s) => mezcla(v.de, v.a, s / v.dur, v.entrada),
     textos: (s) => {
       const out: Texto[] = [{ tipo: 'año', txt: String(Math.floor(año(s))), a: 1 }];
       if (v.titulo) out.push({ tipo: 'titulo', txt: 'Prólogo · La villa', a: ver(s, 0.2, v.dur) });
@@ -44,18 +44,22 @@ function viñeta(v: Viñeta): Plano {
     },
   };
 }
-// de una toma a otra a velocidad pareja (un poco de entrada y salida), el ancho sobre su logaritmo
-function mezcla(a: Toma, b: Toma, u: number): Toma {
-  const e = 0.15 * suave(u) + 0.85 * Math.min(1, Math.max(0, u));
-  return { mira: a.mira.clone().lerp(b.mira, e), ancho: a.ancho * Math.pow(b.ancho / a.ancho, e), az: a.az + (b.az - a.az) * e, el: a.el + (b.el - a.el) * e };
+// de una toma a otra a velocidad pareja (un poco de entrada y salida), el ancho sobre su logaritmo; si las dos piden su
+// lente, también la lente
+function mezcla(a: Toma, b: Toma, u: number, entrada = 0.15): Toma {
+  const e = entrada * suave(u) + (1 - entrada) * Math.min(1, Math.max(0, u));
+  const fov = a.fov !== undefined && b.fov !== undefined ? a.fov * Math.pow(b.fov / a.fov, e) : undefined;
+  return { mira: a.mira.clone().lerp(b.mira, e), ancho: a.ancho * Math.pow(b.ancho / a.ancho, e), az: a.az + (b.az - a.az) * e, el: a.el + (b.el - a.el) * e, fov };
 }
 
 // ---------- el lunes, del alba al anochecer ----------
 const DIA: Plano[] = [
-  // el alba: la villa entera en su tierra, con el humo de los hogares
-  viñeta({ nombre: 'alba', dur: 5, seg: 0, titulo: true, luz: ALBA,
-    de: { mira: P(-26, 8, -40), ancho: 105, az: 60, el: 24 }, a: { mira: P(-14, 3, -2), ancho: 72, az: 66, el: 33 },
-    lineas: [[0.9, 5, 'Castilla, un lunes de julio de 1437.']] }),
+  // el alba: la villa entera en su tierra, desde afuera y bajo, con la sierra y el cielo arriba (Nico, 2-dic: le faltaba
+  // dónde estamos); la cámara entra por encima de la cerca y baja hasta la plaza. Con su propia lente, la de un plano
+  // con horizonte (40°), y no la casi ortográfica de los panorámicos: sin perspectiva no hay horizonte
+  viñeta({ nombre: 'alba', dur: 7, seg: 0, titulo: true, luz: ALBA, entrada: 0.6,
+    de: { mira: P(-20, 0, -15), ancho: 150, az: 52, el: 13, fov: 40 }, a: { mira: P(-14, 3, -2), ancho: 72, az: 66, el: 33, fov: 40 },
+    lineas: [[0.9, 6.6, 'Castilla, un lunes de julio de 1437.']] }),
   // el olmo con el viento, y dos niños que se persiguen alrededor (el olmo, de fondo: no se enseña como dato)
   viñeta({ nombre: 'olmo', dur: 4.5, seg: 3, luz: MAÑANA, animo: { viento: 0.07 },
     de: { mira: P(-11, 6.5, 18.6), ancho: 24, az: 192, el: 14 }, a: { mira: P(-11, 6.2, 18.6), ancho: 21, az: 184, el: 13 } }),
@@ -119,6 +123,7 @@ const porque: Plano = {
   // las sepulturas, de 1424 a 1435; después, un otoño de lluvias (el de 1435), con el suelo de delante puesto
   obra: (s) => s < 3.1 ? est(1424 + 11.5 * s / 3.1) : est(1435.76 + 0.2 * (s - 3.1) / 3.1), gente: (s) => s,
   camara: (s) => ({ ...FRENTE, ancho: FRENTE.ancho * (1 - 0.05 * suave(s / 6.2)) }),
+  lluvia: (s) => suave((s - 2.9) / 0.6),     // mientras pasan los años, sin lluvia; empieza con «Y el agua del alero…»
   textos: linea([[0.3, 3.0, 'Junto a la puerta se entierra a los muertos: la tierra queda removida.'], [3.3, 6.0, 'Y el agua del alero cae justo ahí.']]),
 };
 const CORTE: Toma = { mira: P(0, 3.3, 0.45), ancho: 7.0, az: 180, el: 16, fov: 3 };
@@ -137,6 +142,7 @@ const parte: Plano = {
   nombre: 'se parte', escena: 'objeto', objeto: 'grieta', dur: 5.4, luz: INSERTO_ISO,
   obra: (s) => est(1437.7 + 0.58 * suave((s - 1.0) / 3.2)), gente: (s) => s,     // (sin llegar a 1438,3: ahí entra el maestro)
   camara: (s) => ({ ...CERCA_ARCO, ancho: CERCA_ARCO.ancho * (1 - 0.05 * suave(s / 5.4)) }),
+  lluvia: () => 1,                           // el otoño de 1437 llueve de principio a fin (y el maestro llega con lluvia)
   textos: linea([[0.2, 2.5, 'La tierra, cortada por la fosa: es más honda que el cimiento.'], [2.7, 5.2, 'La tierra empapada se aprieta: el tramo baja y el muro se parte.']]),
 };
 // el maestro que vino a verla (vida.ts): de cerca y desde la grieta (desde arriba, como lo vería ella), la mira

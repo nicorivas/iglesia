@@ -6,13 +6,14 @@
 //
 // Lo que hace cada uno sale de serie/investigacion/la-aldea.md; dónde y cuándo, de cada episodio.
 import * as THREE from 'three';
-import { Builder, BOXN, Mx, cached, meshOf } from '../motor/geometria';
+import { Builder, BOXN, Mx, MxE, cached, meshOf } from '../motor/geometria';
 import { dynamic } from '../motor/render';
 import { rngOf } from '../motor/util';
 import { Aspecto, CARAS, Gesto, PoseP, conParpadeo, crearPersonaje, gesto, hablar, largoPaso, posar } from '../gente/personaje';
 import { CORO } from '../gente/personajes';
 import { Lluvia } from './lluvia';
 import { Vivo, calmar, soplar } from './viento';
+import { fluir } from './pueblo/fuente';
 
 // lo que solo se ve en los episodios: la gente que anda y los pájaros
 export const vida = new THREE.Group(); vida.visible = false; dynamic.add(vida);
@@ -115,10 +116,13 @@ function volar(seg: number, año: number) {
 interface Humo { base: THREE.Vector3; bocanadas: THREE.Mesh[]; desde: number; hasta: number; f: number }
 const HUMOS: Humo[] = [];
 let nHumo = 0;
-const BOCANADA = cached('bocanada', (b) => b.add(new THREE.IcosahedronGeometry(1, 0), Mx(0, 0, 0, 1, 1, 1), { color: 0xe9e5dd }));
+const BOCANADA = cached('bocanada', (b) => b.add(new THREE.IcosahedronGeometry(1, 0), Mx(0, 0, 0, 1, 1, 1), { color: 0xe2dfd9 }));
+// Una columna delgada que sube y se tuerce con el viento, de bocanadas chicas que crecen y se deshacen arriba (Nico,
+// 2-dic: de lejos, las cuatro bocanadas gordas de antes se veían como bolitas blancas sobre la chimenea)
+const N_BOCANADAS = 8;
 export function humo(base: THREE.Vector3, desde: number, hasta: number) {
   if (nHumo++ % 3) return;
-  const bocanadas = Array.from({ length: 4 }, () => { const m = meshOf(BOCANADA); m.castShadow = false; vida.add(m); return m; });
+  const bocanadas = Array.from({ length: N_BOCANADAS }, () => { const m = meshOf(BOCANADA); m.castShadow = false; vida.add(m); return m; });
   HUMOS.push({ base, bocanadas, desde, hasta, f: nHumo * 0.73 });
 }
 function humear(seg: number, año: number) {
@@ -126,9 +130,9 @@ function humear(seg: number, año: number) {
     const v = año >= H.desde && año < H.hasta;
     H.bocanadas.forEach((m, k) => {
       m.visible = v; if (!v) return;
-      const u = ((seg / 4.5 + k / 4 + H.f) % 1 + 1) % 1, r = 0.22 + 0.55 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.85);
-      m.position.set(H.base.x + 1.6 * u * u + 0.15 * Math.sin(seg * 1.3 + k), H.base.y + 3.2 * u, H.base.z - 0.6 * u * u);
-      m.scale.setScalar(Math.max(0.001, r * (1 - u) ** 0.6));
+      const u = ((seg / 7 + k / N_BOCANADAS + H.f) % 1 + 1) % 1, lleva = Math.pow(u, 1.6);
+      m.position.set(H.base.x + 3.2 * lleva + 0.12 * Math.sin(seg * 1.1 + k * 1.7), H.base.y + 6 * u, H.base.z - 1.2 * lleva);
+      m.scale.setScalar(Math.max(0.001, (0.26 + 0.5 * u) * (1 - Math.pow(u, 3))));   // se pisan: una columna, no cuentas
       m.rotation.set(u * 2 + k, u * 3, 0);
     });
   }
@@ -213,7 +217,8 @@ export function armarVida(grieta: number) {
   andante(vecino(CORO[1]), [{ anda: [[-44, -2], [-18, 4]] }, { espera: 3, mira: [-14, 4] }, { anda: [[-18, 4], [-44, -2]] }, { espera: 2 }], { desfase: 6 });
   andante(vecina(CORO[4], { delantal: null }), [{ anda: [[-20, -12], [-38, 6]], vel: 1.0 }, { espera: 2 }, { anda: [[-38, 6], [-20, -12]], vel: 1.0 }, { espera: 2 }], { desfase: 3 });
   // a la fuente y de vuelta
-  andante(vecina(0x7a8aa0), [{ anda: [[-36, -20], [-25.5, -11.2]], vel: 1.0 }, { espera: 5, mira: [-24, -13], pose: (u) => ({ lean: 0.5 * Math.sin(Math.min(1, u * 2) * Math.PI), brazoD: [-1.0, 0.1, -0.3], brazoI: [-1.0, 0.1, -0.3] }) }, { anda: [[-25.5, -11.2], [-36, -20]], vel: 0.9 }, { espera: 3 }], { desde: 1330, desfase: 9 });
+  // (al caño del sur de la fuente, rodeando el abrevadero: pueblo/fuente.ts)
+  andante(vecina(0x7a8aa0), [{ anda: [[-36, -20], [-30, -8], [-24, -10.65]], vel: 1.0 }, { espera: 5, mira: [-24, -13], pose: (u) => ({ lean: 0.5 * Math.sin(Math.min(1, u * 2) * Math.PI), brazoD: [-1.0, 0.1, -0.3], brazoI: [-1.0, 0.1, -0.3] }) }, { anda: [[-24, -10.65], [-30, -8], [-36, -20]], vel: 0.9 }, { espera: 3 }], { desde: 1330, desfase: 14.5 });
   // niños que se persiguen alrededor del olmo
   for (let k = 0; k < 2; k++) {
     const pts: [number, number][] = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [-11 + 3.2 * Math.cos(a), 18.6 + 2.4 * Math.sin(a)]; });
@@ -297,6 +302,16 @@ export function armarVida(grieta: number) {
   const ruta = (s: number) => { const x = 50 - ((s * 0.7) % 34); return { x, z: 20.2 + 0.4 * Math.sin(x * 0.2), rumbo: -Math.PI / 2 }; };
   REBAÑOS.push({ ovejas, ruta, desde: 1190, hasta: 1501 });
   andante(vecino(0x8a7a5a, { sombrero: 'paja', colorSombrero: 0xd8c08a, manto: 0x6a5a48 }), [{ anda: [[50, 20.6], [16, 20.6]], vel: 0.7 }]);
+
+  // al alba, al campo: tres labradores con sus mulas (uno con dos) y, más atrás, el pastor del concejo con su rebaño. En
+  // el alba del episodio 0 (segundos 0 a 7) van por la calle del Hospital, de la plaza hacia afuera
+  const RL = rngOf(1438), mula = (pelo: number, atras: number, lado = 0): Seguidor => ({ m: meshOf(MULA(pelo)), atras, lado, f: RL() * 6 });
+  const labrador = (c: number) => vecino(c, { sombrero: 'paja', colorSombrero: 0xd8c08a });
+  recua(AL_CAMPO, 1.15, 28, labrador(0x7a6a4e), [mula(0x6e5a48, 1.9)]);
+  recua(AL_CAMPO, 1.1, 52, labrador(0x5f6b5a), [mula(0x857a70, 1.9), mula(0x6e5a48, 4.2, 0.3)]);
+  recua(AL_CAMPO, 1.2, 80, labrador(0x8a5a40), [mula(0x5e4a3a, 1.9)]);
+  const rebaño: Seguidor[] = Array.from({ length: 22 }, (_, k) => ({ m: meshOf(oveja), atras: -(1.5 + (k % 11) * 0.9 + RL() * 0.6), lado: (RL() - 0.5) * 2.6, f: RL() * 6, oveja: true }));
+  recua(AL_CAMPO, 0.8, 4, vecino(0x8a7a5a, { sombrero: 'paja', colorSombrero: 0xd8c08a, manto: 0x6a5a48 }), rebaño);
 }
 const CROTORAR: ((s: number) => void)[] = [];
 const POLLOS: THREE.Mesh[] = [];
@@ -332,6 +347,54 @@ function pastorear(seg: number, año: number) {
   }
 }
 
+// ---------- al alba, al campo ----------
+// Es julio, la siega: al alba los labradores salen de la villa con sus mulas, con la albarda y los serones, por la calle
+// del Hospital y la de la Santísima Trinidad hacia la puerta de Uceda; detrás, el pastor con el rebaño del concejo (la
+// dula), las ovejas delante (Nico, 2-dic: «las calles están vacías»). Cada uno anda su camino a su paso, una vuelta tras
+// otra; las bestias y las ovejas lo siguen por el mismo camino, cada una a su distancia y corrida a un lado.
+const AL_CAMPO: [number, number][] = [[43, -10], [45.6, -7.4], [45.65, 3.6], [47, 8], [98.3, 81.5], [124.5, 64.4], [165.6, 32.2], [169, 14.5], [174.4, 15.5], [215, 40], [260, 60]];
+interface Seguidor { m: THREE.Mesh; atras: number; lado: number; f: number; oveja?: boolean }
+interface Recua { camino: [number, number][]; largo: number; vel: number; desfase: number; dur: number; siguen: Seguidor[] }
+const RECUAS: Recua[] = [];
+function enCamino(c: [number, number][], d: number) {
+  for (let i = 0; i < c.length - 1; i++) {
+    const a = c[i], b = c[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (d > L && i < c.length - 2) { d -= L; continue; }
+    const u = Math.max(0, Math.min(1, d / L)), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
+    return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, dx, dz };
+  }
+  return { x: c[0][0], z: c[0][1], dx: 1, dz: 0 };
+}
+// una mula de carga, mirando a +z: 2 m de largo y 1,4 a la cruz, con la albarda y los serones de esparto
+const MULA = (pelo: number) => cached('mula-' + pelo, (b) => {
+  for (const [x, z] of [[-0.17, 0.48], [0.17, 0.48], [-0.17, -0.48], [0.17, -0.48]]) b.add(BOXN, Mx(x, 0.4, z, 0.13, 0.8, 0.13), { color: pelo });
+  b.add(BOXN, Mx(0, 1.05, 0, 0.5, 0.55, 1.25), { color: pelo, jitter: 0.03 });
+  b.add(BOXN, MxE(0, 1.38, 0.72, -0.65, 0, 0, 0.24, 0.6, 0.3), { color: pelo });
+  b.add(BOXN, MxE(0, 1.55, 1.02, 0.55, 0, 0, 0.21, 0.24, 0.52), { color: pelo });
+  for (const x of [-0.07, 0.07]) b.add(BOXN, MxE(x, 1.82, 0.86, -0.25, 0, x * 3, 0.05, 0.28, 0.07), { color: pelo });
+  b.add(BOXN, MxE(0, 0.9, -0.68, 0.25, 0, 0, 0.07, 0.55, 0.07), { color: 0x3a2e26 });
+  b.add(BOXN, Mx(0, 1.4, 0, 0.62, 0.17, 0.82), { color: 0x5a4632 });                       // la albarda
+  for (const x of [-0.42, 0.42]) b.add(BOXN, Mx(x, 1.08, 0, 0.26, 0.48, 0.62), { color: 0xc8a96a, jitter: 0.04 });   // los serones
+});
+function recua(camino: [number, number][], vel: number, d0: number, quien: Aspecto, siguen: Seguidor[], pausa = 3) {
+  const largo0 = largo(camino), dur = largo0 / vel + pausa, desfase = d0 / vel;
+  andante(quien, [{ anda: camino, vel }, { espera: pausa }], { desfase, desde: 1300 });
+  for (const s of siguen) { s.m.castShadow = true; vida.add(s.m); }
+  RECUAS.push({ camino, largo: largo0, vel, desfase, dur, siguen });
+}
+function arrear(seg: number, año: number) {
+  for (const R of RECUAS) {
+    const t = ((seg + R.desfase) % R.dur + R.dur) % R.dur, d = Math.min(R.largo, t * R.vel), anda = t * R.vel < R.largo;
+    for (const s of R.siguen) {
+      s.m.visible = año >= 1300;
+      const q = enCamino(R.camino, Math.max(0, d - s.atras)), nx = -q.dz, nz = q.dx, paso = anda ? seg * (s.oveja ? 7 : 5) + s.f : 0;
+      const ramonea = s.oveja && Math.sin(seg * 0.8 + s.f) > 0.75;
+      s.m.position.set(q.x + nx * s.lado + (s.oveja ? 0.2 * Math.sin(seg * 0.5 + s.f) : 0), ramonea ? -0.04 : 0.025 * Math.abs(Math.sin(paso)), q.z + nz * s.lado);
+      s.m.rotation.set(ramonea ? 0.25 : 0, Math.atan2(q.dx, q.dz) + (s.oveja ? 0.25 * Math.sin(seg * 0.3 + s.f) : 0), 0.03 * Math.sin(paso));
+    }
+  }
+}
+
 // ---------- cada cuadro ----------
 // tañen: cuándo voltean las campanas; viento: cuánto se mecen las copas; lluvia: de 0 a 1; misa: salen los que van a misa
 export interface Animo { tañen?: [number, number][]; viento?: number; lluvia?: number; misa?: boolean }
@@ -339,10 +402,11 @@ export function vivir(seg: number, año: number, o: Animo = {}) {
   VIENTO.fuerza = Math.min(1, (o.viento ?? 0.045) / 0.07);            // viento: el de antes, en radianes; 0,07 es fuerte
   for (const v of VIVOS) soplar(v, seg, VIENTO.fuerza);
   tocar(seg, o.tañen ?? []);
+  fluir(seg);
   for (const A of ANDANTES) mover(A, seg, año, o);
   for (const m of POLLOS) { m.visible = año >= 1230 && año < 1496.2 && año % 1 > 0.35 && año % 1 < 0.7; m.rotation.x = 0.15 * Math.sin(seg * 2 + m.rotation.y); }
   llover(seg, año, o.lluvia ?? 0);
-  volar(seg, año); pastorear(seg, año); humear(seg, año);
+  volar(seg, año); pastorear(seg, año); humear(seg, año); arrear(seg, año);
   for (const f of CROTORAR) f(seg);
 }
 // fuera de los episodios: todo quieto y sin la gente que anda

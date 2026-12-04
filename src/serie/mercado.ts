@@ -15,13 +15,13 @@
 // (src/serie/pueblo/): las usan también las tiendas de las calles y los corrales. Lo que se vende (`mercancia`) se pone en
 // un puesto de la plaza o en el tablero de una tienda.
 import * as THREE from 'three';
-import { BOXN, Mx, MxE, Pieza, beam, box } from '../motor/geometria';
+import { BOXN, Builder, Mx, MxE, Pieza, beam, box } from '../motor/geometria';
 import { Kind } from '../motor/material';
 import { V3, azar, rngOf } from '../motor/util';
 import { S } from '../obra/escena';
 import { WOOD, WOOD2 } from '../obra/paleta';
 import { CANTARO, CESTA, CIL, ESF, ICO0, ICO1, MATA, MIMBRE, MIMBRE_D, OLLA, PIEDRA, SACO, gallina } from './pueblo/enseres';
-import { huella } from './pueblo/calle';
+import { camino, gastarHuella, mancha, rodadas } from './pueblo/caminos';
 
 export function construirMercado(t0: number) {
   const az = azar.guardar();
@@ -38,9 +38,12 @@ export function construirAtrio(trazaAtrio: number) {
 // ---------- el atrio de tierra de la iglesia vieja ----------
 function atrioDeTierra(desde: number, hasta: number) {
   const R = rngOf(1205), o = (extra: Pieza): Pieza => ({ t0: desde, t1: hasta, ...extra });
-  box(S, -16.2, 0, -16.5, 27, 0.018, 15.5, o({ color: 0xcbb48a }));
-  // el camino gastado: de la plaza a la puerta del sur, y de la calle del sur a la puerta
-  for (const [x0, z0, x1, z1] of [[-16.2, 5.7, -5.6, 7.3], [-6.2, 4.4, -3.4, 7.3], [-4.9, 7.3, -3.1, 15.5]] as const) box(S, x0, 0.018, z0, x1, 0.024, z1, o({ color: 0xdac7a0 }));
+  box(S, -16.2, 0, -16.5, 27, 0.018, 15.5, o({ color: 0xcbb48a, kind: Kind.SueloSerie }));
+  // el camino gastado, más claro: de la plaza a la puerta del sur, y de la calle del sur a la puerta, que se abre en un
+  // ensanche delante de ella (líneas, pueblo/caminos.ts; antes, tres cajas rectas)
+  camino([[-16.2, 6.5], [-11.5, 6.4], [-7.4, 5.7], [-4.8, 4.2]], 1.7, 'gastado');
+  camino([[-3.4, 23.2], [-3.7, 19.2], [-4.0, 15.5], [-4.1, 11.8], [-4.5, 7.6], [-4.8, 4.2]], 1.8, 'gastado');   // (desde la calle del sur, por el pasto)
+  mancha(-4.8, 4.7, 1.5, 'gastado');
   // la hierba agostada: manchas chatas en los bordes y alrededor de las sepulturas, matas secas, cardos y malvas
   const SECA = [0xb9b26a, 0xa9a85e, 0xc4b878, 0x9ea25a], FLOR_CARDO = 0x9a6fb0, FLOR_MALVA = 0xd88ab0;
   const libre = (x: number, z: number) => !(x > -14 && x < 10.6 && z > -3.6 && z < 3.6) && !(x > -16.2 && x < -3.1 && z > 4.2 && z < 7.4) && !(x > -4.9 && x < -3.1 && z > 6);
@@ -62,22 +65,23 @@ function atrioDeTierra(desde: number, hasta: number) {
   }
   // al pie de los muros de la iglesia vieja, una franja de hierba que no se pisa
   for (const [x0, z0, x1, z1] of [[-13.6, 3.3, -9.8, 3.75], [-2.6, 3.3, 7.2, 3.75], [-13.6, -3.75, 7.2, -3.3], [-14.1, -3.3, -13.6, 3.3]] as const)
-    box(S, x0, 0.018, z0, x1, 0.03, z1, o({ color: 0xa9a85e, jitter: 0.04 }));
+    box(S, x0, 0.018, z0, x1, 0.03, z1, o({ color: 0xa9a85e, kind: Kind.PastoSerie, jitter: 0.04 }));
 }
 
 // ---------- la plaza: rodadas, caminos gastados, cantos, paja y el abrevadero ----------
 function plaza(R: () => number) {
   const Y = 0.04;
-  // los caminos que se gastan: del camino del oeste a la iglesia, del camino del norte a la fuente y al mercado
-  // (a 4 y 8 mm sobre el suelo de la plaza, que llega a 0,04: así no pelean por el píxel)
-  const gasta = (a: [number, number], b: [number, number], w: number, color: number, y = Y + 0.004) => huella(a, b, w, color, R, y);   // (calle.ts)
-  gasta([-47, 0], [-16.2, 4.8], 3.2, 0xcfb68a);
-  gasta([-28.2, -24], [-26, -15.5], 2.4, 0xcfb68a);
-  gasta([-25, -10.8], [-29, 5], 2.0, 0xd2ba8e);
-  gasta([-29, 7.5], [-31, 12], 2.2, 0xd2ba8e);
-  gasta([-20, 22], [-22.5, 5], 2.0, 0xd2ba8e);
-  // las rodadas de los carros: dos surcos oscuros del camino del oeste al de la cantera
-  for (const dz of [-0.75, 0.75]) gasta([-47, dz], [-16.2, 4.8 + dz], 0.18, 0xb89f74, Y + 0.009);
+  // los caminos que se gastan, más oscuros que la plaza: del camino del oeste a la iglesia, del camino del norte a la
+  // fuente y al mercado. Son líneas (pueblo/caminos.ts), un poco torcidas, de borde irregular; y donde se juntan, se funden
+  const gasta = (p: [number, number][], w: number) => { camino(p, w); gastarHuella(p[0], p[p.length - 1], R); };
+  gasta([[-47, 0], [-38, 1.6], [-27, 3.6], [-16.2, 4.8]], 3.2);
+  gasta([[-28.2, -24], [-27.4, -19.5], [-26, -15.6]], 2.4);
+  gasta([[-25, -10.8], [-26.8, -4], [-28, 1], [-29, 5]], 2.0);
+  gasta([[-29, 7.5], [-29.6, 10], [-31, 12]], 2.2);
+  gasta([[-20, 22], [-20.6, 14], [-22.5, 5]], 2.0);
+  mancha(-33, 12.5, 4.2, 'senda');                                   // donde se para la gente, entre los puestos
+  // las rodadas de los carros: dos surcos del camino del oeste al de la cantera
+  rodadas([[-47, 0], [-38, 1.6], [-27, 3.6], [-16.2, 4.8]]); gastarHuella([-47, -0.75], [-16.2, 4.05], R); gastarHuella([-47, 0.75], [-16.2, 5.55], R);
   // cantos sueltos y paja
   for (let i = 0; i < 160; i++) {
     const x = -46.5 + R() * 30, z = -23.5 + R() * 45;
@@ -85,9 +89,7 @@ function plaza(R: () => number) {
     if (r < 0.65) S.add(PIEDRA, Mx(x, Y, z, 0.05 + R() * 0.08, 0.03 + R() * 0.03, 0.05 + R() * 0.08, R() * 3), { color: R() < 0.5 ? 0xd3cbbd : 0xc4b9a4, jitter: 0.05 });
     else if (x < -22 && z > 4) for (let k = 0; k < 3; k++) S.add(BOXN, MxE(x + (R() - 0.5) * 0.4, Y + 0.004, z + (R() - 0.5) * 0.4, 0, R() * 3, 0, 0.32, 0.008, 0.02), { color: 0xe2c870 });   // paja, cerca del mercado
   }
-  // el abrevadero: un pilón largo de piedra junto a la fuente, para las bestias
-  box(S, -28.0, 0, -14.7, -27.0, 0.62, -11.3, { color: 0xcdbb97, kind: Kind.Silleria });
-  box(S, -27.88, 0.55, -14.58, -27.12, 0.6, -11.42, { color: 0x6f9fd0 });
+  // (el abrevadero, desde el 4-dic, es de la fuente: pueblo/fuente.ts)
 }
 
 // ---------- el mercado ----------
@@ -121,10 +123,10 @@ function puesto(x: number, z: number, ang: number, toldo: number, g: Genero, t0:
 // Lo que se vende, sobre una mesa de 2,5 por 1,1 m a 0,89 de alto (de u = -1,25 a 1,25 y de v = -0,35 a 0,75), lo que
 // cuelga de un travesaño a 2,2 m en v = -0,8 (el lado de quien compra) y lo que va en el suelo delante. P: el marco del
 // puesto o de la tienda (el mismo convenio que Marco.P); ang, hacia dónde mira
-export function mercancia(P: (u: number, y: number, v: number) => THREE.Vector3, ang: number, g: Genero, t0: number, R: () => number) {
+export function mercancia(P: (u: number, y: number, v: number) => THREE.Vector3, ang: number, g: Genero, t0: number, R: () => number, b: Builder = S) {
   const o = (col: number, extra: Pieza = {}): Pieza => ({ color: col, t0, ...extra });
   const en = (geo: THREE.BufferGeometry, u: number, y: number, v: number, sx: number, sy: number, sz: number, col: number, giro = 0, extra: Pieza = {}) =>
-    S.add(geo, Mx(...P(u, y, v).toArray(), sx, sy, sz, ang + giro), o(col, extra));
+    b.add(geo, Mx(...P(u, y, v).toArray(), sx, sy, sz, ang + giro), o(col, extra));
   const cesta = (u: number, v: number, r: number, h: number, y = 0.89) => en(CESTA, u, y, v, r, h, r, MIMBRE, 0, { kind: Kind.Madera, jitter: 0.06 });
   const monton = (u: number, v: number, r: number, y: number, n: number, pieza: (pu: number, py: number, pv: number) => void) => {
     for (let k = 0; k < n; k++) { const a = R() * 6.3, rr = r * Math.sqrt(R()); pieza(u + rr * Math.cos(a), y + (1 - rr / r) * r * 0.5 + R() * 0.02, v + rr * Math.sin(a)); }
@@ -157,7 +159,7 @@ export function mercancia(P: (u: number, y: number, v: number) => THREE.Vector3,
       break;
     case 'telas': {
       const TELAS = [0xb33a3a, 0x3a5a9a, 0xe8dcc0, 0x6a8a4a, 0x8a5a9a, 0xd9a05b, 0x4a3a30];
-      for (let k = 0; k < 6; k++) S.add(CIL, new THREE.Matrix4().compose(P(-0.9 + k * 0.17, 0.97, 0.45), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, Math.PI / 2)), new V3(0.08, 0.85, 0.08)), o(TELAS[k % 7], { jitter: 0.04 }));
+      for (let k = 0; k < 6; k++) b.add(CIL, new THREE.Matrix4().compose(P(-0.9 + k * 0.17, 0.97, 0.45), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, Math.PI / 2)), new V3(0.08, 0.85, 0.08)), o(TELAS[k % 7], { jitter: 0.04 }));
       for (let k = 0; k < 7; k++) en(BOXN, 0.6 + (R() - 0.5) * 0.04, 0.92 + k * 0.05, 0.0, 0.5, 0.045, 0.38, TELAS[(k + 3) % 7], (R() - 0.5) * 0.15);
       for (const [u, col] of [[-0.75, TELAS[0]], [0.1, TELAS[1]], [0.85, TELAS[5]]] as const) en(BOXN, u, 1.68, -0.8, 0.6, 1.0, 0.012, col, 0, { jitter: 0.03 });   // colgadas del travesaño
       en(CIL, 0.6, 1.12, -0.25, 0.012, 0.6, 0.012, 0x4a3a30, 0, {});                                                                                       // la vara de medir

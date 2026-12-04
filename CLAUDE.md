@@ -19,7 +19,15 @@ cómo comprobar cambios.
   **El pueblo es el escenario de toda la serie** (Nico, 24-nov: «recuerda utilizar modularidad… que todo tenga un nivel
   de detalle similar, y así lo usemos como escenario constante»): lo de la villa se arma con las piezas de
   `src/serie/pueblo/`, igual en la plaza que en la última calle, y lo nuevo entra ahí como pieza; los lugares de los
-  episodios, en `src/serie/lugares.ts`.
+  episodios, en `src/serie/lugares.ts`. **El plano es el de Torrelaguna** (Nico, 1-dic): `src/serie/trazado.ts` es
+  generado por `scripts/plano/trazado.py` (calles de OpenStreetMap, cerca de Herrera Casado); se cambia ahí, no a mano.
+  **Las casas salen del motor de casas** (Nico, 1-dic): `src/serie/pueblo/casas/` (los tipos y sus repartos en
+  `recetas.ts`; se itera en `?taller=casas`), también las de la plaza de la maqueta desde el 2-dic (con su soportal y
+  las armas del concejo, que piden con `Pide`). Solo los edificios de `oficios.ts` siguen con `pueblo/casa.ts`.
+  **Los caminos son líneas** (Nico, 4-dic: «un camino se pueda especificar como una línea»): `camino`, `mancha` y
+  `rodadas` de `src/serie/pueblo/caminos.ts`, que el sombreador pinta con borde irregular; no se hacen con cajas ni vigas.
+  **La fuente de la plaza es un lugar al que se vuelve** (Nico, 4-dic: «en distintas micro historias»): `pueblo/fuente.ts`
+  y su toma en `LUGARES.fuente`.
   **En modo explicativo** (los insertos del taller en un episodio), la cámara mira desde arriba en diagonal, isométrica
   (unos 35° de alto, a 45° del muro), con el lente casi paralelo (Nico, 24-nov: «de frente no deja ver cómo se mueve la
   tierra realmente»; el 23-nov había pedido de frente a 24°). Un corte de lado (asiento.ts) sigue siendo de lado.

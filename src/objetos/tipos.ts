@@ -22,7 +22,8 @@ export interface Objeto {
   construir(b: Builder): void;
   // lo que se mueve entero (un trozo de muro que se asienta): mallas propias, que el taller cuelga de la del objeto, y
   // `animar`, que las pone en su lugar para la hora t del reloj; seg son segundos de verdad, para lo que se mueve
-  // siempre al mismo paso aunque el reloj corra más o menos (la lluvia)
+  // siempre al mismo paso aunque el reloj corra más o menos (la lluvia); lluvia, si quien lo muestra (un plano de un
+  // episodio) dice cuánto llueve, de 0 a 1: si no, lo dice el reloj del objeto
   partes?(): THREE.Object3D[];
-  animar?(t: number, seg?: number): void;
+  animar?(t: number, seg?: number, lluvia?: number): void;
 }
