@@ -2,7 +2,8 @@
 //
 //   npm run video -- e0                       el episodio entero: un .mkv sin pérdida por plano, el .mp4 para subir y
 //                                             el -guia.mp4, con la interfaz de Instagram encima, para revisar el encuadre
-//   npm run video -- e0 siglos                solo ese plano; los .mp4 se vuelven a armar con los planos que ya hay
+//   npm run video -- e0 siglos                solo ese plano (o varios: siglos,grieta); los .mp4 se vuelven a armar
+//                                             con los planos que ya hay
 //   npm run video -- foto e0 siglos 90,200    un PNG de cada cuadro, para mirarlo, y otro con la interfaz encima
 //   npm run video -- prueba                   el mismo cuadro dos veces, en dos páginas: tienen que dar la misma huella
 //
@@ -97,7 +98,7 @@ function ffmpegPlano(archivo) {
 
 async function sacarPlano(page, ep, p, i) {
   const dir = join(SALIDA, ep); mkdirSync(dir, { recursive: true });
-  const archivo = join(dir, `${String(i + 1).padStart(2, '0')}-${p.nombre}.mkv`);
+  const archivo = join(dir, archivoDe(p, i));
   const ff = ffmpegPlano(archivo);
   let tFf = 0;   // lo que se espera a ffmpeg: si domina, el cuello está en la compresión y no en el dibujo
   recibir = async (buf) => { const a = Date.now(); await ff.escribir(buf); tFf += Date.now() - a; };
@@ -119,15 +120,24 @@ async function sacarPlano(page, ep, p, i) {
 
 // el final para Instagram: H.264 en BT.709; el sonido llega en la parte 5 del primer entregable. Con `guia` (un PNG del
 // tamaño del cuadro), la interfaz de Instagram encima: ese no se sube, es para revisar.
-function final(ep, guia = null) {
-  const dir = join(SALIDA, ep), planos = readdirSync(dir).filter((f) => f.endsWith('.mkv')).sort();
+// Junta los planos del episodio tal como es hoy, por su nombre (`archivoDe`): antes juntaba todos los .mkv de la
+// carpeta, y los de una versión vieja del episodio, con otros nombres, se colaban en el video (4-dic)
+const archivoDe = (p, i) => `${String(i + 1).padStart(2, '0')}-${p.nombre}.mkv`;
+// un programa con prioridad baja (`nice`), detrás de lo que use Nico. Con `taskpolicy -b` (solo los núcleos de
+// eficiencia) el armado con la guía tardó horas la noche del 4-dic: el mismo trabajo, con nice, tarda unos ocho minutos
+const bajo = (cmd, args) => ['nice', ['-n', '15', cmd, ...args]];
+function final(ep, delEpisodio, guia = null) {
+  const dir = join(SALIDA, ep), planos = delEpisodio.map(archivoDe);
+  const faltan = planos.filter((f) => !existsSync(join(dir, f)));
+  if (faltan.length) throw new Error(`faltan planos por sacar: ${faltan.join(', ')}`);
   writeFileSync(join(dir, 'planos.txt'), planos.map((f) => `file '${f}'`).join('\n') + '\n');
   const mp4 = join(SALIDA, guia ? `${ep}-guia.mp4` : `${ep}.mp4`);
   const color = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
   const filtro = guia ? ['-i', guia, '-filter_complex', `[0:v][1:v]overlay=0:0,${color}`] : ['-vf', color];
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'planos.txt'),
+  // (con prioridad baja: x264 en «slow» toma todos los núcleos, y el 4-dic el laptop se ahogó, carga 95; Laptop)
+  const r = spawnSync(...bajo('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'planos.txt'),
     ...filtro, '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-tune', 'animation',
-    '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', mp4], { stdio: 'inherit' });
+    '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', mp4]), { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('falló ffmpeg al armar el final');
   return mp4;
 }
@@ -138,6 +148,7 @@ async function main() {
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   const puerto = servidor.address().port;
   const navegador = await chromium.launch({ headless: true, executablePath: chromiumSinPantalla(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  let cerrado = false;
   try {
     if (args[0] === 'prueba') {
       // dos páginas, el mismo plano en orden; y en la primera, un cuadro pedido fuera de orden
@@ -181,13 +192,17 @@ async function main() {
     if (!planos.length) throw new Error(`no hay episodio «${ep}» en src/serie/episodios.ts`);
     console.log(`${ep}: ${planos.length} planos · ${gpu}`);
     const t0 = Date.now();
-    for (const [i, p] of planos.entries()) if (!solo || solo === p.nombre) await sacarPlano(page, ep, p, i);
-    const mp4 = final(ep), guia = final(ep, await guiaPNG(page, join(SALIDA, ep)));
+    const solos = solo ? solo.split(',') : null;   // uno o varios, con comas: `npm run video -- e0 vende,maestro`
+    for (const [i, p] of planos.entries()) if (!solos || solos.includes(p.nombre)) await sacarPlano(page, ep, p, i);
+    // (el navegador se cierra antes de armar: seguía abierto con casi 6 GB mientras ffmpeg comprimía; Laptop, 4-dic)
+    const png = await guiaPNG(page, join(SALIDA, ep));
+    await navegador.close(); cerrado = true;
+    const mp4 = final(ep, planos), guia = final(ep, planos, png);
     console.log(`${mp4} · ${(statSync(mp4).size / 1e6).toFixed(1)} MB · ${((Date.now() - t0) / 1000).toFixed(0)} s en total · presión de memoria hasta ${presionVista}`);
     console.log(`${guia} · con la interfaz de Instagram encima, para revisar`);
     if (errores.length) console.log('errores de la página:', errores.join(' · '));
   } finally {
-    await navegador.close();
+    if (!cerrado) await navegador.close();
     servidor.close();
   }
 }

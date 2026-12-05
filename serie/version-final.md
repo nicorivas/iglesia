@@ -1474,6 +1474,51 @@ románica; menos negro alrededor; y por qué se quiebra la iglesia, también en 
   - el encuadre: la cámara arranca baja y casi de frente, con el horizonte a un tercio desde arriba; el título cae sobre
     el cielo y la sierra, y la villa entera abajo; después baja a la plaza como antes.
 
+- Las observaciones de Nico al mirar el prólogo entero (4-dic):
+  - los árboles de las lomas, a medio kilómetro, se veían oscuros y de polígonos por su contorno: en los episodios el
+    contorno de lo lejano se apaga del todo (de 150 a 450 m detrás de donde empieza la atmósfera; la web no cambia), y
+    las copas de lejos se iluminan casi como una sola masa (k 0,8; con 0,5 cada racimo de veinte caras se veía de
+    polígonos); las encinas de monte, algo más claras;
+  - los chopos del arroyo, en el plano de las cigüeñas, parecían todos ladeados para el mismo lado y de polígonos: era
+    el borde entre la luz y la sombra de las bandas, una diagonal lisa que cruzaba todas las copas igual, y los racimos
+    de veinte caras, todos derechos. Ahora, de los 50 a los 160 m ese borde se quiebra en matas de un metro
+    (`copaLejos`, material.ts), los racimos de lejos van algo volcados cada uno a su lado, y los chopos, también de
+    lejos, con los de ochenta caras; de cerca, las copas como siempre;
+  - el alba dura la mitad más (10,5 s): la cámara baja despacio. El episodio dura ahora 86 s;
+  - la gente que espera pasa de una pose a la otra en 0,45 s, también la cara y hacia dónde mira (`mover`, vida.ts):
+    el brazo del hortelano saltaba al empezar cada espera; la que compra señala y después compra en dos esperas. Dentro
+    de una misma espera, lo que cambiaba de golpe ahora pasa en 0,3 a 0,4 s: el brazo de Lope al señalar (en el plano
+    de cerca aparecía de un cuadro al otro), el del cura, y las caras del hortelano y de Lope. El plano del hortelano va
+    de los 12,3 a los 14,7 s de su guion: contesta, cobra y termina sonriendo, quieto, y corta antes de que le dé lo
+    suyo (al darle cambiaba de pose justo antes del corte); y su cámara solo se acerca, sin girar: girando, metía por
+    arriba del cuadro la cabeza de ella, que está entre la cámara y él;
+  - las ovejas: el vellón de bultos redondos con la luz de las copas (antes, un icosaedro de veinte caras), la cabeza
+    redonda con orejas y patas finas; bajan a pastar y suben la cabeza de a poco (antes, de un cuadro al otro, y
+    saltaban) y al andar apenas se mecen (antes rebotaban);
+  - la cigüeña que llega al nido se queda un momento en el aire, medio metro sobre el nido y ya girada hacia donde va a
+    mirar, y ahí se cambia por la de pie, que trae las alas abiertas, baja aleteando y las pliega; al salir, al revés
+    (antes se cambiaba en el nido, de un cuadro al otro, por otra más chica y mirando a otro lado). El crotoreo ya no
+    salta al empezar ni al terminar. En el video exportado, cuadro a cuadro, no queda otro salto en ese plano (las
+    campanas voltean parejo): lo que se ve a saltos en el visor es el navegador, que con la máquina cargada no alcanza
+    a dibujar treinta cuadros por segundo;
+  - maestre Lope, el cura y Pero aparecían de la nada en medio del plano de la grieta (el año de ese plano pasaba por
+    el de su llegada): ahora están desde el plano siguiente. La sepultura de 1437 estaba casi en la jamba de la puerta:
+    ahora a un metro de ella, pegada al zócalo bajo el tramo que se asienta;
+  - la grieta sigue las juntas de la sillería: sube a 45° por una junta vertical y media pieza por la de lecho, del
+    arranque del arco de la puerta hasta 2 m más arriba, y baja al zócalo en escalera y después en zigzag (antes, un
+    arco alto y angosto de escalones de 13 cm que cortaban las piedras); el inserto, con el mismo arco;
+  - en el corte, el relleno del muro y el cimiento con el dibujo de la mampostería (antes, de tierra con estratos y
+    piedritas sueltas); las flechas, planas, de almagre, con la punta de lengüeta y dos plumas (`objetos/flecha.ts`);
+  - el llamado: arriba el nombre de la cuenta, Valdeara (Nico, 5-dic), y debajo «Sigue la cuenta para ver cómo se
+    construyó una catedral del siglo XV» (`textos-comunes.md`); el título se achica si no cabe.
+- El visor reordenado (Nico, 5-dic: «ordena todo lo que tenemos en los Artifacts en uno solo… que sea fácil entregar
+  feedback, y que sea rápido de generar los distintos elementos»): un solo Artifact, «Taller de Valdeara», con cuatro
+  secciones —Piezas (una cosa sola, del catálogo de `src/catalogo/`, que se arma en un momento), Episodios (plano por
+  plano), La obra y Revisiones (las páginas de revisión de antes, ahora en `serie/revisiones/`)— y «Comentar», anclado a
+  lo que se mira. La iglesia se arma solo al entrar a la obra o a los episodios. Los animales salieron de `vida.ts` a
+  `serie/animales.ts`, las luces de `e0.ts` a `serie/luces.ts`, las poses de muestra a `gente/poses.ts` y los vecinos
+  a `gente/vecinos.ts`, para que «Piezas» los muestre sin armar la villa; los episodios salen igual.
+
 ### 10.3 Qué se aprovecha y qué se reescribe
 
 | Archivo | Qué pasa |

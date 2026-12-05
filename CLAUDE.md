@@ -9,7 +9,9 @@ cómo comprobar cambios.
   con personajes, a escala real. **Es una serie, no un documental** (Nico, 4-dic: «hay personajes, historias, drama,
   comedia… la primera serie de reels educativos y novelados, una mezcla rara, también históricos»): los personajes de
   la biblia, con su nombre y su aspecto, vuelven de un episodio a otro y les pasan cosas; lo que se enseña va dentro de
-  esas historias. Cuando un episodio pide gente, primero se busca quién de la biblia puede ser. Está en diseño en `serie/` (empieza por `serie/README.md`). Lo que se enseña como dato
+  esas historias. Cuando un episodio pide gente, primero se busca quién de la biblia puede ser, y sale con su aspecto
+  aunque el texto no lo nombre (nombrar a todos «sería falso y tonto»): así puede volver después, en un recuerdo. El
+  tema es el paso del tiempo, lento: las vidas que suceden mientras algo constante se construye, la iglesia. Está en diseño en `serie/` (empieza por `serie/README.md`). Lo que se enseña como dato
   (en pantalla o en el post) lleva fuente; lo que solo se ve basta con que sea verosímil. **Es ficción antes que nada**
   (Nico, 23-nov: «No seas tan estricto en pedir documentación de todo. Las campanas pueden balancearse… Queremos
   transportar a la gente a un pequeño mundo pasado y sus tiempos»): no quitar ni frenar algo porque falta un documento.
@@ -59,7 +61,15 @@ cómo comprobar cambios.
 - **El visor público se pone al día al cerrar cada bloque, sin preguntar** (Nico, 23-nov-2026: «Sí, actualízala al
   cerrar cada bloque»): `npm run publicar-visor`, que sube solo `nicolasrivasabud.com/piezas/iglesia-en-obra/` y se
   detiene si el sitio trae cualquier otro cambio. Lo demás del sitio sigue necesitando su OK. En el mismo cierre, el
-  Artifact privado del visor (`npm run visor-web` y publicar `dist-visor/visor-serie.html` sobre su URL del README).
+  Artifact privado del visor (`npm run visor-web` y publicar `dist-visor/visor-serie.html` sobre su URL del README, con
+  `root: dist-visor` y los archivos que el script lista).
+- **Un solo Artifact para la serie, el visor, y se itera por piezas** (Nico, 5-dic: «que sea fácil entregar feedback, y
+  que sea rápido de generar los distintos elementos… si estamos trabajando en una persona, que yo la vea en un
+  previsualizador a solo esa persona, en vez de tener que regenerar toda una escena»). Cuando el trabajo es sobre una
+  cosa (una persona, un animal, un árbol, una casa, un objeto), se mira sola en «Piezas» (#pieza-<id>; si no está en el
+  catálogo, se suma en `src/catalogo/`) y se le muestra así, no regenerando la escena. Las comparaciones y las rondas
+  de revisión no van en Artifacts sueltos: van a `serie/revisiones/` y se ven en «Revisiones». Lo que Nico comenta en el
+  visor llega anclado a lo que miraba (la pieza, el plano y su segundo, la vista de la obra).
 - **Commits:** solo cuando Nico lo pida, con mensajes en español que digan qué cambió.
 - **Los textos se contrastaron con fuentes el 18-nov-2026** (`FUENTES` en `src/textos.ts`, con lo que quedó sin respaldo).
   **Por ahora la exactitud histórica no manda** (Nico, 18-nov): se revisará cuando haya más de una iglesia. Lo nuevo no

@@ -11,6 +11,7 @@
 // diagonal, el suelo de delante es un bloque de tierra que se corta por la fosa y se hunde con el tramo (bloqueOeste).
 import * as THREE from 'three';
 import { Builder, beam, box, cached, meshOf } from '../motor/geometria';
+import { flechaDeEpoca } from './flecha';
 import { Kind, Mode } from '../motor/material';
 import { V3, azar, rngOf } from '../motor/util';
 import { crearPersonaje, posar } from '../gente/personaje';
@@ -28,7 +29,9 @@ const BAJA = 0.25;                                        // lo que baja el tram
 
 // el arco de la grieta: nace en el arranque oeste del arco de la puerta, sube hasta 1,8 m sobre la puerta y baja al zócalo
 // unos 3 m al oeste (la-grieta.md §4). Lo de adentro es el tramo que baja.
-const NACE = PX - PR - AR - 0.05, CLAVE = [-0.2, 4.5] as const, PIE = -1.5;
+// (el mismo que se dibuja en la maqueta, iglesia.ts: de la puerta sube a 45° por las juntas hasta 4 m, en x = -7,2, y baja
+// al zócalo en x = -8,4; antes era un arco alto y angosto, hasta 4,5 m en x = -6,4)
+const NACE = PX - PR - AR - 0.05, CLAVE = [-1.0, 4.0] as const, PIE = -2.2;
 function techo(x: number) {                               // la altura de la grieta sobre cada x
   if (x < PIE || x > PX - PR) return -1;
   if (x <= CLAVE[0]) return 0.4 + (CLAVE[1] - 0.4) * Math.sin((x - PIE) / (CLAVE[0] - PIE) * Math.PI / 2);
@@ -295,11 +298,9 @@ const tramo = meshOf(cached('grieta-tramo', (b) => { for (const s of BAJO) silla
 // (Nico, 24-nov: «la vista de frente al muro no se entiende cuando se raja»)
 const MARCA = new THREE.Color(0xe8956a);
 const tramoMarcado = meshOf(cached('grieta-tramo-marcado', (b) => { for (const s of BAJO) sillar(b, { ...s, c: s.c.clone().lerp(MARCA, 0.38) }); dovelas(b, true); cimiento(b, PIE, PX - PR); }));
-const FLECHA = cached('grieta-flecha', (b) => {
-  b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 8), new THREE.Matrix4().makeTranslation(0, 0.4, 0), { color: 0xd20f39 });
-  b.add(new THREE.ConeGeometry(0.2, 0.36, 8), new THREE.Matrix4().makeTranslation(0, -0.15, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI)), { color: 0xd20f39 });
-});
-const flechas = [[-0.75, 2.2], [0.25, 1.4]].map(([x, y]) => { const m = meshOf(FLECHA); m.castShadow = false; m.position.set(x, y, T / 2 + 0.35); m.userData.y = y; return m; });
+const FLECHA = cached('grieta-flecha', (b) => flechaDeEpoca(b));
+// (en el medio del tramo que baja: el arco de la grieta, techo)
+const flechas = [[-1.2, 2.2], [0.1, 1.4]].map(([x, y]) => { const m = meshOf(FLECHA); m.castShadow = false; m.position.set(x, y, T / 2 + 0.35); m.userData.y = y; return m; });
 // y una en la tierra, en el corte: delante del cimiento del tramo, que baja con él
 const flechaTierra = meshOf(FLECHA); flechaTierra.castShadow = false; flechaTierra.scale.setScalar(0.75);
 const mancha = meshOf(cached('grieta-mancha', (b) => box(b, X0 + 0.1, 0, T / 2 + 0.003, PX - PR - 0.05, 1, T / 2 + 0.008, { color: 0x8f7a58 })));

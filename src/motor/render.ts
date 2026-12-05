@@ -54,8 +54,12 @@ export const INK = { k: 0.78, g: 1.68 };           // tinta = color^g · k (en s
 // Los contornos (este, el de perspectiva del visor y el del video) comparten estos mismos objetos.
 export const GR = { inkK: { value: INK.k }, inkG: { value: INK.g }, fSil: { value: 1 }, fPlieg: { value: 0.8 }, plieg: { value: 0.6 },
   grado: { value: 0 }, expo: { value: 1 }, contr: { value: 1 }, satu: { value: 1 }, calid: { value: 0 },
-  niebla: U.uNiebla, nieblaL: U.uNieblaL };         // la atmósfera (material.ts): el contorno se apaga con ella
-export const GR_GLSL = `uniform float fSil; uniform float fPlieg; uniform float plieg; uniform vec4 niebla; uniform vec2 nieblaL;
+  niebla: U.uNiebla, nieblaL: U.uNieblaL,         // la atmósfera (material.ts): el contorno se apaga con ella
+  // y de dónde a dónde se apaga el contorno de lo lejano, en metros de profundidad (los episodios: apariencia.ts,
+  // atmosfera; la web, nunca)
+  tintaLejos: { value: new THREE.Vector2(1e9, 2e9) } };
+export const GR_GLSL = `uniform float fSil; uniform float fPlieg; uniform float plieg; uniform vec4 niebla; uniform vec2 nieblaL; uniform vec2 tintaLejos;
+float lejano(float w){ return 1.0 - smoothstep(tintaLejos.x, tintaLejos.y, w); }
 float neblina(float w){ float x = max(0.0, w - niebla.x); return niebla.w > 0.5 ? 1.0 - (1.0 - niebla.z * (1.0 - exp(-x / niebla.y))) * (1.0 - nieblaL.y * (1.0 - exp(-x / nieblaL.x))) : 0.0; }
 uniform float grado; uniform float expo; uniform float contr; uniform float satu; uniform float calid;
 vec3 gradar(vec3 s){

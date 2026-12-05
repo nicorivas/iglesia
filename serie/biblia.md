@@ -26,6 +26,14 @@ hacerla hasta que la usa. Se sigue por dos cosas: la iglesia, que crece de un vi
 hace, que envejece con ella. Cada video enseña una sola cosa de cómo se hacía, y eso tiene fuente. La villa y las
 personas son inventadas, y se nota que lo son.
 
+**El tema** (Nico, 4-dic): el paso del tiempo, lento; las vidas que suceden mientras algo constante se construye, la
+iglesia. Son reels educativos y novelados, y también históricos: hay personajes, historias, drama y comedia.
+
+**Los ecos.** Lo que se siembra en un episodio vuelve en otro. Los personajes aparecen antes de que nadie los nombre:
+en el prólogo, Pero y Catalina son los niños que corren alrededor del olmo, y su boda, en 1452, podrá volver a ese
+olmo en un recuerdo. Los textos no nombran a todos los que salen (Nico, 4-dic: «sería falso y tonto»): solo a quien la
+escena necesita, como a maestre Lope cuando viene a ver la grieta.
+
 ## Lo que promete la cuenta
 
 1. **La obra avanza.** Cada video abre con la iglesia como está ese año. Quien sigue la cuenta la ve crecer.
@@ -41,7 +49,7 @@ personas son inventadas, y se nota que lo son.
 
 ### La villa
 
-**Valdeara** (nombre de trabajo) es una villa del arzobispado de Toledo, al pie de la sierra, con unos cientos de
+**Valdeara** es una villa del arzobispado de Toledo, al pie de la sierra, con unos cientos de
 vecinos. Su modelo es Torrelaguna, que fue de esa misma tierra (*modelo*, §2.2). Como Torrelaguna, es villa de señorío
 del arzobispo: él es su señor, no solo su prelado. Torrelaguna se separó de Uceda en 1390, tenía mercado los lunes y a
 fines del XV unas 500 casas. Vivía del vino y del cereal más que del ganado ✓ [cantera1982, diaz2015, jarama2001]. La
@@ -154,8 +162,9 @@ Por ejemplo: «Pero, cantero, vecino de Valdeara» ✓ (*gente*, §8).
 | **Diego Ruiz** | Vecino rico, con viñas y trato de grano en el mercado de los lunes ✓ [cantera1982, jarama2001]. Es el primer mayordomo de la fábrica. | Abre el cuaderno de la fábrica en 1438. Ahí apunta cada gasto, quien cobra firma al lado, y lo revisan el vicario y los alcaldes ✓ [franco1998, izquierdo1982]. Sus anotaciones narran el comienzo. Muere en 1458. |
 | **Doña Inés** | Su viuda. | Compra una capilla entre contrafuertes, con contrato con el cura y la confirmación de los parroquianos ✓ (Toledo, 1504, *modelo* §8). Exige su escudo en la clave ✓ pieza. Sus herederos no quieren seguir pagando (historia, sobre un pleito real de una viuda en Burgos ✓ [franco_condestable]). En 1484 es la primera persona enterrada en la iglesia nueva. |
 | **Maestre Açan** | Carpintero moro, es decir mudéjar ✓ [lopez2005]. En Torrelaguna vivía un «maestre Bali, moro», y en Madrid había familias moras de alarifes ✓ [cantera1982, jimenez2020]. | Arma el tejado entre 1478 y 1482 con su hijo ✓ (como Mahomad el Roxo en Segovia, que trabajaba con el suyo). Numera cada unión de la armadura ✓ pieza. |
-| **Gonzalo, el calero** | Cuece la cal en el horno de las afueras. | Su hija Catalina, nacida en 1432, acarrea agua a los 14 y cobra la mitad que un peón ✓ [castrillo2023, izquierdo1982]. Se casa con Pero. Uno de sus nietos será cantero. |
-| **El cura** | Don Fernando, viejo en 1440; después uno joven. | Fernando muere en los años 1450. El cura joven ve la consagración. |
+| **La madre de Pero** | Viuda desde 1432: su marido está enterrado junto a la puerta de la iglesia vieja, en la sepultura que queda delante del tramo que se raja (historia). | En el prólogo, en 1437, compra en el mercado de los lunes y, al mediodía, está con Pero junto a esa sepultura. En 1440 firma con una cruz la carta de aprendizaje. |
+| **Gonzalo, el calero** | Cuece la cal en el horno de las afueras. | Su hija Catalina, nacida en 1432, de niña juega con Pero alrededor del olmo de la plaza (el prólogo, 1437); acarrea agua a los 14 y cobra la mitad que un peón ✓ [castrillo2023, izquierdo1982]. Se casa con Pero. Uno de sus nietos será cantero. |
+| **El cura** | Don Fernando, viejo en 1440; después uno joven. | En el otoño de 1437 le muestra la grieta a maestre Lope, con Pero mirando de lejos (el prólogo). Fernando muere en los años 1450. El cura joven ve la consagración. |
 | **Don Samuel** | Físico de la aljama. Torrelaguna tenía aljama y sinagoga, y de catorce oficios de judíos que se conocen, cinco son de médicos ✓ [cantera1982]. El nombre es inventado, y distinto de los cinco médicos reales de Torrelaguna (regla 4). | Cura a los heridos de la obra y se hace amigo de Pero. En 1492 se va a Portugal. Puede volver bautizado en 1494 a reclamar sus viñas, como Rabí Ley de Torrelaguna, que volvió como maestre Alonso ✓ [cantera1982]. |
 | **Maestre Farax** | Herrero moro, es decir mudéjar, de la obra. En la tierra de Madrid el herrero era casi siempre moro, con título de maestre ✓ [jimenez2020, araus2025]. | Afila y templa las herramientas desde 1449 ✓ pieza. En 1481, con el apartamiento, tiene que llevar su fragua a la morería, la cierra, y la obra se queda sin filos hasta que los reyes ceden (historia, sobre Madrid ✓ [jimenez2020]). |
 | **Sancho, el carretero** | Trae la piedra de la cantera. | Sus bueyes tienen nombre. En 1487 la guerra de Granada se los lleva ✓ (las bestias y carretas que pidió la guerra [abellan1981]). |
@@ -450,7 +459,7 @@ Cómo se construyen la iglesia, la gente y las cámaras de cada nivel está en `
 | ¿La villa en Toledo o en Burgos? | **Decidido el 20-nov: Toledo**, con Torrelaguna de modelo. Así se quedan los arbotantes. |
 | ¿Pedir el levantamiento BIM de Torrelaguna? | **Pedido el 20-nov**: correo desde la cuenta personal de Nico, firmado por Ki, a la Dirección General de Patrimonio Cultural de la Comunidad de Madrid (dg.patrimonio.cultural@madrid.org). Pide el modelo BIM o la nube de puntos, las plantas, secciones y alzados, y la investigación histórica de las fábricas; si es del Obispado de Alcalá, a quién dirigirse. |
 | ¿El primer entregable? | **Decidido el 20-nov: «El sillar de Pero»** (`version-final.md`, §10.2), con las recomendaciones de construcción de su §11. |
-| Nombre de la villa y de la cuenta | Decidir después del piloto, cuando se vea cómo suena en pantalla. |
+| Nombre de la villa y de la cuenta | **Decidido el 5-dic: Valdeara**, la villa y la cuenta, después de ver el piloto. El usuario de Instagram, según cuál esté libre. |
 | Texto en pantalla o voz en off | Texto y sonido de obra en el piloto. Es más barato y se entiende sin sonido. La voz se prueba después. |
 | Idioma | Español. Subtítulos en inglés, si se quiere, más adelante. |
 | Ritmo | Después de medir el piloto. |

@@ -515,26 +515,30 @@ export function construirIglesia() {
     azar.devolver(az);
     // La grieta del muro sur (ep. 0 y 1), en el otoño de 1437, con las lluvias. Es la de un asiento del cimiento al oeste
     // de la puerta, en tierra removida por las sepulturas y mojada por el agua del alero (la-grieta.md, §4): un arco (∩)
-    // que nace en el arranque oeste de la portada, sube en escalera por las juntas hasta 1,8 m sobre la puerta y baja al
-    // zócalo unos 3 m al oeste; crece desde la puerta.
+    // que nace en el arranque oeste de la portada, sube en escalera por las juntas hasta 2 m sobre el arranque y baja al
+    // zócalo unos 3 m al oeste; crece desde la puerta (objetos/grieta.ts, el mismo arco: techo).
     // Cómo se dibuja (Nico, 2-dic: «me molesta que se vea negra»): no una raya negra con borde blanco, sino la sombra de
     // la propia piedra. Adentro, un pardo hondo; alrededor, el labio de la piedra rota, más oscuro que el muro; más ancha
     // arriba, donde más se abrió (4 cm), y fina como un pelo en las puntas; las esquinas de los sillares desconchadas, más
     // claras; unas ramitas finas, y al pie la cal de las juntas que se cayó. Todo a ras del muro (2 mm): lo que sobresalía
     // (3 cm) se dibujaba con su contorno de tinta, y ese contorno era lo que la hacía negra.
+    // Sigue las juntas de la sillería (Nico, 4-dic: «la rajadura es un poco extraña»: era un arco alto y angosto de
+    // escalones de 13 cm que cortaban las piedras, como el perfil de una torre). La piedra es de hiladas de 40 cm y
+    // sillares de 80, cada hilada corrida media pieza (material.ts, SilleriaSerie): la grieta sube por una junta vertical
+    // hasta la hilada de arriba y sigue por la junta de lecho media pieza, como suben las grietas de un asiento en un muro
+    // de sillería. Del arranque del arco de la puerta sube en escalera a 45° hasta la clave, 2 m más arriba y 2 m al
+    // oeste, y de ahí baja al zócalo, primero en escalera y después casi a plomo, en zigzag por las juntas.
     {
-      const P0: [number, number] = [-5.6, 1.9], CL: [number, number] = [-6.4, 4.5], P1: [number, number] = [-7.7, 0.4];
+      const H = 0.4, junta = (fila: number, x: number) => 0.4 * fila - 0.8 * Math.round((0.4 * fila - x) / 0.8);   // la junta vertical de esa hilada más cerca de x
       const RG = rngOf(1437), pts: [number, number][] = [];
-      // subida: de la portada a la clave, de hilada en hilada; bajada: de la clave al zócalo
-      const subir = (a: [number, number], b: [number, number]) => {
-        const n = Math.round(Math.abs(b[1] - a[1]) / 0.4);
-        for (let k = 0; k < n; k++) {
-          const y0 = a[1] + (b[1] - a[1]) * k / n, y1 = a[1] + (b[1] - a[1]) * (k + 1) / n;
-          const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n + (RG() - 0.5) * 0.14;
-          pts.push([x, y0], [x, y1]);
-        }
-      };
-      subir(P0, CL); subir(CL, P1);
+      let fila = 5, x = junta(5, -5.2);
+      pts.push([x, fila * H]);
+      for (; fila < 10; fila++) { pts.push([x, (fila + 1) * H]); x -= 0.4; pts.push([x, (fila + 1) * H]); }   // la subida, a 45°
+      for (fila = 9; fila >= 1; fila--) {                                                                    // la bajada
+        const izq = fila >= 7 || fila % 2 === 1;                                                             // en escalera y después en zigzag
+        x += izq ? -0.4 : 0.4;
+        pts.push([x, (fila + 1) * H], [x, fila * H]);
+      }
       const Z = 3.3, lado = new V3(0, 0, 1), n = pts.length - 1, t1 = dv + 0.3;
       // (los tonos, del de la piedra, VIEJA: la grieta a dos tercios de su luz y el labio a nueve décimos. Más oscura, con la
       // luz gris de la lluvia, se ve negra)
@@ -562,7 +566,7 @@ export function construirIglesia() {
         beam(S, new V3(x, y, Z + 0.004), new V3(x + Math.cos(ang) * L, y + Math.sin(ang) * L, Z + 0.004), 0.002, 0.007, { color: HONDO, t0: cuando(i) + 0.1, t1, side: lado, mode: Mode.DeGolpe });
       }
       // la cal que se cayó de las juntas, al pie del muro, bajo la puerta y bajo la punta oeste
-      for (const [x0, t0] of [[P0[0], cuando(2)], [P1[0], cuando(n - 1)]] as const) for (let k = 0; k < 7; k++) {
+      for (const [x0, t0] of [[pts[0][0], cuando(2)], [pts[n][0], cuando(n - 1)]] as const) for (let k = 0; k < 7; k++) {
         const x = x0 + (RG() - 0.5) * 0.5, z = Z + 0.06 + RG() * 0.3, e = 0.02 + RG() * 0.035;
         box(S, x - e, 0, z - e, x + e, e * 0.9, z + e, { color: CAL, jitter: 0.05, t0, t1, mode: Mode.DeGolpe });
       }
@@ -577,7 +581,7 @@ export function construirIglesia() {
       // después de que el maestro la ve, un puntal contra el muro, al oeste de la grieta, hasta que se derriba
       beam(S, new V3(-9.6, 0.05, 7.6), new V3(-8.4, 4.4, 3.5), 0.24, 0.24, { color: WOOD, kind: Kind.Madera, t0: V.grieta + 0.85, t1: dv - 0.1 });
       box(S, -10.0, 0, 7.3, -9.2, 0.18, 7.9, { color: WOOD2, kind: Kind.Madera, t0: V.grieta + 0.85, t1: dv - 0.1 });
-      S.add(BOXN, Mx(-5.8, 0.25, 4.95, 1.3, 0.5, 0.7, 0.1), { color: 0x9a7a58, t0: FOSA_1437.abre, t1: FOSA_1437.entierra });  // la tierra sacada
+      S.add(BOXN, Mx(FOSA_1437.x + 1.75, 0.25, FOSA_1437.z + 0.45, 0.7, 0.5, 1.2, 0.1), { color: 0x9a7a58, t0: FOSA_1437.abre, t1: FOSA_1437.entierra });  // la tierra sacada, al lado
     }
   }
 

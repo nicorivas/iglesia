@@ -90,7 +90,10 @@ export function rotular(textos: Texto[]): THREE.CanvasTexture | null {
       const lineas = partir(LLAMADO.abajo, ANCHO_ABAJO - 2 * 36 - BARRA), alto = 118 + ALTO_LINEA * lineas.length + 30;
       const y0 = LUGAR.titulo + (1 - t.a) * 16;
       placa(X0, y0, ANCHO_ABAJO, alto);
-      ctx.font = LETRA.llamado; ctx.fillStyle = ACENTO; ctx.fillText(LLAMADO.arriba, X0 + BARRA + 36, y0 + 96);
+      // (el título, al tamaño que quepa: el nombre de la cuenta puede ser largo)
+      ctx.font = LETRA.llamado; const cabe = (ANCHO_ABAJO - 2 * 36 - BARRA) / Math.max(1, ctx.measureText(LLAMADO.arriba).width);
+      if (cabe < 1) ctx.font = `500 ${Math.floor(84 * cabe)}px ${SERIF}`;
+      ctx.fillStyle = ACENTO; ctx.fillText(LLAMADO.arriba, X0 + BARRA + 36, y0 + 96);
       ctx.font = `500 54px ${SANS}`; ctx.fillStyle = TEXTO;
       lineas.forEach((l, i) => ctx.fillText(l, X0 + BARRA + 36, y0 + 118 + 50 + ALTO_LINEA * i));
     } else if (t.tipo === 'titulo') {
@@ -133,7 +136,7 @@ export function guiaPNG(): string {
   g.strokeRect(970, 1735, 60, 60);                                                                              // el audio
   g.textAlign = 'left';
   g.beginPath(); g.arc(88, 1640, 40, 0, 7); g.stroke();                                                         // la cuenta
-  g.font = `700 42px ${SANS}`; g.fillText('iglesia.en.obra', 146, 1655);
+  g.font = `700 42px ${SANS}`; g.fillText('valdeara', 146, 1655);   // (el usuario, de relleno hasta que se abra la cuenta)
   g.strokeRect(470, 1615, 150, 58); g.font = `700 34px ${SANS}`; g.fillText('Seguir', 495, 1655);
   g.font = `500 40px ${SANS}`; g.fillText('Prólogo: la villa. Castilla, un lunes de julio… más', 48, 1745);
   g.font = `500 34px ${SANS}`; g.fillText('♫  Audio original', 48, 1815);

@@ -16,31 +16,39 @@ cotidiana de la aldea, con la iglesia antigua ya construida», y después «¿po
   mira solo en el taller, «Por qué se raja la iglesia vieja»).
 - **Las fuentes:** `serie/investigacion/la-aldea.md` (las viñetas, su §5) y `serie/investigacion/la-grieta.md` (la
   causa y cómo se ve, su §4).
-- **Dura 82 s**, veintidós más que el tope de la biblia (el plano y contraplano del mercado y el maestro de cerca, del
+- **Dura 86 s**, veintiséis más que el tope de la biblia (el plano y contraplano del mercado y el maestro de cerca, del
   23-nov; el porqué en tres planos, del 24-nov; el alba, dos segundos más larga desde el 2-dic, para entrar desde afuera
-  con el horizonte). Si sobra, se puede quitar la fuente (5 s) o el campo (5 s).
+  con el horizonte, y otros tres y medio desde el 4-dic, para que la cámara baje despacio). Si sobra, se puede quitar la fuente (5 s) o el campo (5 s).
 
 ## El guion
 
 | Segundo | Viñeta | Qué se ve | Respaldo |
 |---|---|---|---|---|
-| 0–7 | El alba | Desde afuera y bajo, la villa entera en su tierra: los campos, la cerca, los tejados, la iglesia chica en medio, las lomas con encinas, la sierra de lejos y el cielo; con luz de amanecer, que deja las sombras largas, y el humo de los hogares. La cámara entra por encima de la cerca y baja hasta la plaza; por la calle del Hospital salen los labradores con sus mulas, y el pastor con el rebaño. | |
-| 7–11,5 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
-| 11,5–14,9 | El mercado | Una mujer cruza la plaza y llega al puesto del toldo rojo; el hortelano levanta la vista. | mercado franco los lunes, 1407 [jarama2001] |
-| 14,9–17,5 | La compra | De cerca, de tres cuartos: ella señala, pregunta y sonríe. | |
-| 17,5–19,9 | El hortelano | Contraplano: él le contesta, cobra, le da lo suyo y se ríe. | |
-| 19,9–24,9 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | no se lava en la fuente [delval2008] |
-| 24,9–29,9 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
-| 29,9–35,4 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | [cordoba961], [covarrubias1611] |
-| 35,4–40,4 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | treinta pasadas alrededor, por las Partidas [cayetano1994] |
-| 40,4–45,4 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
-| 45,4–51,4 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
-| 51,4–57,6 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | el agua [bartolome1995]; la unión con las sepulturas, criterio |
-| 57,6–65,8 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | cómo asienta [cazzani2017]; la fosa más honda, criterio |
-| 65,8–71,2 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | [cazzani2017] |
-| 71,2–73,8 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): maestre Lope, con su aspecto de la biblia, la mira, preocupado. | «que traxiessen maestros que la veyessen» [bartolome1995] |
-| 73,8–77,2 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | |
-| 77,2–81,7 | El llamado | Lo mismo, con la tarjeta. | |
+| 0–10,5 | El alba | Desde afuera y bajo, la villa entera en su tierra: los campos, la cerca, los tejados, la iglesia chica en medio, las lomas con encinas, la sierra de lejos y el cielo; con luz de amanecer, que deja las sombras largas, y el humo de los hogares. La cámara entra por encima de la cerca y baja hasta la plaza; por la calle del Hospital salen los labradores con sus mulas, y el pastor con el rebaño. | |
+| 10,5–15 | El olmo | El olmo con el viento y dos niños que se persiguen alrededor. | el olmo, sin fuente: va de fondo, no se enseña (*aldea*) |
+| 15–18,4 | El mercado | Una mujer cruza la plaza y llega al puesto del toldo rojo; el hortelano levanta la vista. | mercado franco los lunes, 1407 [jarama2001] |
+| 18,4–21 | La compra | De cerca, de tres cuartos: ella señala, pregunta y sonríe. | |
+| 21–23,4 | El hortelano | Contraplano: él le contesta, cobra, le da lo suyo y se ríe. | |
+| 23,4–28,4 | La fuente | Una mujer llega a la fuente a buscar agua; otros pasan. | no se lava en la fuente [delval2008] |
+| 28,4–33,4 | El campo | Un pastor y sus ovejas por el camino, entre el trigo y las viñas. | cereal y viña [cantera1982]; el ganado pesaba poco: las ovejas, pocas |
+| 33,4–38,9 | Las cigüeñas | El mediodía: tañen las campanas, balanceándose; en el nido, con dos pollos, llega la otra cigüeña y crotoran. | [cordoba961], [covarrubias1611] |
+| 38,9–43,9 | El atrio | Las sepulturas junto a la puerta sur, con sus cruces; una recién cavada. | treinta pasadas alrededor, por las Partidas [cayetano1994] |
+| 43,9–48,9 | El anochecer | La villa con luz de ocaso, y la iglesia chica en medio. | «la estrechura de la eglesia», Segovia 1446-1447 [bartolome1995] |
+| 48,9–54,9 | La grieta | Llueve. La cámara baja al muro sur; la grieta nace en el arranque de la portada y sube en escalera. | cómo se ve un asiento [cazzani2017]; la grieta es inventada |
+| 54,9–61,1 | Por qué | El inserto, desde arriba en diagonal (isométrica), sobre el gris de la lluvia: un bloque de tierra con las sepulturas junto a la puerta y, en un otoño de lluvias, el agua del alero que les cae encima. | el agua [bartolome1995]; la unión con las sepulturas, criterio |
+| 61,1–69,3 | Cede | En corte, de lado (objetos/asiento.ts): el muro y su cimiento, la fosa pegada y más honda; el agua se mete por la tierra suelta y empapa la de debajo del cimiento; la tierra cede, el muro baja y se ladea (diez veces más), y lo de antes queda en puntos. | cómo asienta [cazzani2017]; la fosa más honda, criterio |
+| 69,3–74,7 | Se parte | Desde arriba en diagonal, más cerca, con la esquina de tierra de delante de la puerta quitada: se ve la fosa de 1437 cortada de través, más honda que el cimiento, y la tierra empapada de debajo. Primero quieto, con el tramo que va a bajar marcado en tono cálido (como en el corte) y tres flechas (dos en el muro, una en el cimiento); después baja entero (diez veces más): la tierra de debajo se aprieta y sus vetas se doblan, el suelo de delante y la sepultura bajan con el muro, y el muro se parte en arco por las juntas. Líneas de puntos: dónde estaban el suelo y el fondo del cimiento. | [cazzani2017] |
+| 74,7–77,3 | El maestro | Llueve. De cerca y desde arriba (desde la grieta): maestre Lope, con su aspecto de la biblia, la mira, preocupado. | «que traxiessen maestros que la veyessen» [bartolome1995] |
+| 77,3–80,7 | La señala | De espaldas, frente al muro: la señala, dice algo y se queda dudando, con las manos atrás. | |
+| 80,7–85,2 | El llamado | Lo mismo, con la tarjeta. | |
+
+## Quién es quién
+
+Los textos no los nombran, pero la gente del prólogo es la de la biblia, con su aspecto (`src/serie/vida.ts`), para que
+vuelva más adelante: los dos niños del olmo son Pero, de 11 años, y Catalina, de 5, que se casan en 1452; la que compra
+en el puesto es la madre de Pero, viuda; al mediodía, ella y Pero están junto a la sepultura del padre, la de 1432,
+delante del tramo que se raja; con la lluvia, don Fernando, el cura, le muestra la grieta a maestre Lope, y Pero mira
+de lejos. Fuera de los años del prólogo, en el visor, son vecinos cualquiera.
 
 ## Los textos
 
@@ -61,6 +69,9 @@ tape la grieta.
 
 Al final de todos los episodios va la misma tarjeta (`LLAMADO` en `src/serie/cuadro.ts`, y `conLlamado` en
 `src/serie/plano.ts`): el último instante sigue cuatro segundos y medio, con la gente y la lluvia, y encima la tarjeta.
+Arriba, grande, el nombre de la cuenta, Valdeara (Nico, 5-dic: el de la villa, que es el escenario de toda la serie), y
+debajo «Sigue la cuenta para ver cómo se construyó una catedral del siglo XV». Los dos se escriben en
+`textos-comunes.md`; si el nombre no cabe en una línea, la letra se achica.
 
 ## La luz
 
@@ -96,7 +107,8 @@ version-final.md §7.1): sin perspectiva no hay horizonte, y el alba es para dec
 
 - **Comprobarlo en el teléfono:** que los textos se lean y que la interfaz no tape lo que importa.
 - **El sonido:** el mercado, las cigüeñas, la lluvia. Mientras tanto, música desde la app.
-- **El nombre de la cuenta;** en la guía dice «iglesia.en.obra», de relleno.
+- **El usuario de la cuenta en Instagram:** la cuenta se llama Valdeara (5-dic); falta ver qué usuario está libre. En
+  la guía dice «valdeara», de relleno.
 - **La aprobación de Nico** antes de publicar.
 - **Ficción antes que nada** (Nico, 23-nov): lo que solo se ve (las campanas que se balancean, el olmo, la casa del
   concejo con su escudo, el rollo, la fuente, el puntal después de la visita del maestro) basta con que sea verosímil.

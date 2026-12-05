@@ -60,11 +60,11 @@ Arma el visor, arma el sitio y sube solo `piezas/iglesia-en-obra/`; si el sitio 
 la reja humana del sitio: lo que sube lo ve cualquiera. Cómo funciona el sitio, en
 `nico/obra/README.md`.
 
-**Para mirar un episodio**: en el visor, «Video» (E) lo muestra en el cuadro de Instagram (9:16), en tiempo real, con sus
-textos, la gente que anda, el viento y los pájaros; «Guía» (G) pone encima la interfaz de la app. La pista tiene un
-tramo por plano, y «Enlace» copia la dirección de ese segundo (`?video=e0&t=31.5`). Es para escribir y ajustar un
-episodio sin sacar el video. `npm run mirar -- "video=e0&t=12" "t=1205&cam=60,30,3,-3,4,0"` saca fotos del visor (con
-`npm run dev` corriendo) en `serie/salida/mirar/`, para revisarlo sin abrir el navegador.
+**Para mirar un episodio**: en el visor, «Episodios» lo muestra en el cuadro de Instagram (9:16), en tiempo real, con
+sus textos, la gente que anda, el viento y los pájaros; «Guía» (G) pone encima la interfaz de la app. La lista de la
+izquierda tiene sus planos (#plano-e0-mercado lleva al comienzo de uno) y la pista, un tramo por plano. Es para
+escribir y ajustar un episodio sin sacar el video. `npm run mirar -- "video=e0&t=12" "#pieza-lope" "#obra"` saca fotos
+del visor (con `npm run dev` corriendo) en `serie/salida/mirar/`, para revisarlo sin abrir el navegador.
 
 **Modelos hechos en Blender** (la prueba del 23-nov, con el olmo): `npm run modelos` corre Blender sin pantalla
 (`brew install --cask blender`) con los guiones de `scripts/blender/` y deja cada modelo en `src/modelos/<nombre>.json`:
@@ -106,7 +106,31 @@ la vista de 1629, en `serie/investigacion/plano/`. `scripts/plano/trazado.py` lo
 --dibujo plano.png` deja además un dibujo del plano. Las calles son de OSM (© OpenStreetMap contributors, ODbL): si una
 imagen de la villa se publica como mapa, va con esa atribución.
 
-**El visor de la serie** (`visor.html`): con `npm run dev`, en http://localhost:5290/visor.html. Muestra la iglesia
+**El visor de la serie, el taller de Valdeara** (`visor.html`): con `npm run dev`, en http://localhost:5290/visor.html. Es
+el lugar donde se mira, se itera y se comenta todo lo de la serie (Nico, 5-dic: «que sea fácil entregar feedback, y que
+sea rápido de generar los distintos elementos»). Arriba, cuatro secciones; a la izquierda, la lista de la que se mira;
+al medio, la escena; abajo, sus controles. La dirección dice qué se mira con un nombre después de «#» (lo único que
+pasa por el enlace de un Artifact), y los enlaces de antes (`?video=`, `?taller=`, `?t=`) siguen abriendo donde decían:
+
+- **Piezas** (#pieza-lope, #pieza-oveja, #pieza-arbol-encina, #pieza-casa-labrador, #pieza-grieta): una cosa sola del
+  catálogo (`src/catalogo/`), sin la villa ni la iglesia, así que se arma en un momento. Las personas, los animales, los
+  árboles y las casas se miran en perspectiva, girando alrededor, con la luz de una hora (`serie/luces.ts`) y sus
+  ajustes (el año, la pose y la cara; la estación, el modelo y el viento; la semilla). Los objetos de cómo se construye y
+  los muestrarios van en el taller (abajo). Cada pieza dice en qué archivo se arma. **Para iterar una pieza**: abrir
+  http://localhost:5290/visor.html#pieza-<id> y cambiar su archivo: el visor se recarga ahí mismo; `npm run mirar --
+  "#pieza-<id>"` saca su foto. Para sumar una, `src/catalogo/` (tipos.ts dice cómo).
+- **Episodios** (#episodio-e0, #plano-e0-mercado): cada episodio en el cuadro de Instagram, plano por plano (arriba).
+- **La obra** (#obra): lo de siempre, abajo. «Una parte» muestra una parte de la iglesia o de la villa sola, en el taller.
+  La iglesia se arma la primera vez que se entra aquí o a Episodios: unos segundos.
+- **Revisiones** (#revision-2026-12-04-ronda): las rondas de comentarios de Nico, con lo que se hizo y su antes y
+  después (`serie/revisiones/`). Solo en el Artifact privado.
+
+**Comentar** (solo en el Artifact): el botón de arriba abre el cuadro de comentario de claude.ai anclado a lo que se mira,
+por su nombre (pieza-lope, plano-e0-mercado, obra, revision-…), con el detalle (el año, la pose, la luz, el segundo
+del plano, la cámara) para Claude; con «Enviar a Claude» llega a la conversación que trabaja la serie. En la lista de
+comentarios de claude.ai, abrir uno lleva el visor a lo comentado (`src/visor/comentarios.ts`).
+
+**La obra** muestra la iglesia
 de la serie de 1190 (la románica que se levanta) a 1500 (abre en 1500, terminada), con la línea de tiempo en años y los episodios de la biblia marcados (los lee de
 `serie/biblia.md` al abrir). Se reproduce y se salta de episodio en episodio. «Ver adentro» (C) pasa por la planta (un
 corte a 9 m) y la sección (un plano vertical del lado de la cámara: a lo largo de la nave si se mira desde el norte o el
@@ -120,8 +144,8 @@ en ese navegador, «Copiar» lo da como texto, y en el Artifact «Guardar» lo d
 (cada documento: `nombre`, `valores` con lo que difiere de la web, y `cuando`), que Claude lee con ArtifactData para
 fijarlo en `apariencia.ts`.
 
-**El taller** (T, o `?taller=<id>` en la dirección): un objeto solo, sin la iglesia alrededor, con su propio reloj y su
-pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cosas:
+**El taller** (en «Piezas», los objetos; en «La obra», «Una parte»): un objeto solo, sin la iglesia alrededor, con su
+propio reloj y su pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cosas:
 
 - **Las partes de la maqueta.** Todo lo que arma `src/serie/iglesia.ts` y `villa.ts` está partido en elementos con
   nombre (`S.elemento('nave/muro-sur', 'El muro sur de la nave')`): la cabecera, cada muro, la torre, cada capilla,
@@ -149,16 +173,22 @@ pista de pasos, para ver y repasar cómo se construye. Muestra dos clases de cos
   pegadas, para iterarlo (`?taller=casas`).
   `rostros.ts`: once caras de cerca, en dos filas (`?taller=rostros`); el reloj pasa por las caras con nombre (neutra,
   miran, sonríe, ríe, habla, sorpresa, enojo, pena, duda, miedo, sueño), las mismas que usan los episodios. Para agregar uno: un archivo que
-  exporte un `Objeto` (`tipos.ts`) y sumarlo a `OBJETOS` en `src/objetos/index.ts`. Para iterarlo, abrir
-  http://localhost:5290/visor.html?taller=<id>: cada cambio recarga ahí mismo y el objeto se reproduce desde el comienzo.
+  exporte un `Objeto` (`tipos.ts`) y sumarlo a `OBJETOS` en `src/objetos/index.ts` (sale solo en «Piezas»). Para
+  iterarlo, abrir http://localhost:5290/visor.html#pieza-<id> (o `?taller=<id>`, que además lo reproduce desde el
+  comienzo): cada cambio recarga ahí mismo.
 
 En el taller, «Ver adentro» corta los objetos de detalle por piezas enteras (quita las que quedan del otro lado del
 plano, como una maqueta desarmada) y las partes de la maqueta como en la vista normal, con lo cortado del color de cada
 pieza.
 
 **El visor en la web**, para mirarlo fuera del laptop: un Artifact privado de Nico (solo lo abre él o a quien él se lo
-comparta), https://claude.ai/artifact/ERedgwNDqAoR4kmvhdq3vZ. Para ponerlo al día: `npm run visor-web` y publicar
-`dist-visor/visor-serie.html` sobre esa URL (`dist-visor/prueba.html` es el mismo visor para abrir en local antes).
+comparta), «Taller de Valdeara», https://claude.ai/artifact/ERedgwNDqAoR4kmvhdq3vZ. Es el único Artifact de la serie
+desde el 5-dic: lo que antes eran páginas sueltas de revisión está en «Revisiones». Para ponerlo al día: `npm run
+visor-web` y publicar `dist-visor/visor-serie.html` sobre esa URL con `root: dist-visor` y los archivos que el script
+lista al final (las revisiones, que van al lado), con las capacidades `db` (lo guardado en «Render») y `comments`
+(`customAnchors`). `dist-visor/prueba.html` es el mismo visor para abrirlo antes (con un servidor, por las revisiones:
+`npx vite preview --outDir dist-visor --port 5299`). La página del sitio es otra versión del mismo visor, sin
+revisiones, que abre en la obra.
 
 **Para comprobar que un cambio no altera lo que no debía**: con la página servida, sacar las
 capturas de antes y de después y compararlas píxel a píxel.
@@ -228,6 +258,8 @@ src/
                       con blanco, niña que mira y párpados, cejas curvas, boca con labios, dientes y lengua; seis narices
                       (rasgos(): lo que no se dice sale de la persona); las caras con nombre, CARAS, y mezclaGesto()
   gente/personajes.ts el aspecto de cada personaje de la biblia (color, sombrero, ropa, edad)
+  gente/vecinos.ts    los vecinos del coro, uno por uno (los muestran el muestrario y «Piezas»)
+  gente/poses.ts      las poses de muestra (de pie, caminando, hablando, señalando, trabajando) y una cara encima
   gente/acciones.ts   lo que la gente de los detalles repite: aparecer, martillar, recibir, esperar, caminar
   vida/               lo que se mueve en la obra: trabajadores de cada etapa, grúa, carretas, humo y gallinas
   cerca/
@@ -241,6 +273,9 @@ src/
   serie/              el video de la serie (entra por serie.html; no se publica)
     main.ts           arma la misma escena que la web y dibuja el cuadro que se le pide
     tinta.ts          las pasadas al doble, el contorno medido en perspectiva y la reducción a 1080×1920
+    luces.ts          las luces de la serie por hora del día (alba, mañana, mediodía, ocaso, lluvia, inserto): las
+                      usan los planos de los episodios y «Piezas»
+    animales.ts       la oveja, la mula, la cigüeña (en vuelo, de pie, el pollo) y el vencejo, cada uno su malla
     apariencia.ts     el aspecto que Nico eligió en el visor (luz, sombra, contorno), para el visor y el video; y la
                       sombra que sigue a cada toma en los episodios (sombraPara; sombraFija, la de la maqueta); y la
                       atmósfera de las vistas lejanas (atmosfera: lo de más allá se aclara hacia el cielo, y a los
@@ -367,7 +402,15 @@ src/
                       corrales y las encinas a menos de 40 m de la cerca); los del motor quedan para la tierra de lejos,
                       con la encina de monte (copa ancha y baja, sin tronco a la vista) y la mata (monte.ts)
     gente.ts          los personajes de la biblia en sus años y los vecinos, en la maqueta
-  visor/              el visor de la serie (entra por visor.html): la línea de tiempo y los episodios leídos de la biblia
+  catalogo/           las piezas que el visor muestra solas, por grupo: tipos.ts (qué es una pieza: cómo se arma,
+                      sus ajustes, su archivo), personas.ts, animales.ts, arboles.ts, casas.ts, index.ts (la lista,
+                      con los objetos del taller)
+  visor/              el visor de la serie (entra por visor.html): main.ts (las secciones, la dirección, el bucle y la
+                      obra con su línea de tiempo), area.ts (el lugar libre entre las barras), episodios.ts (los
+                      episodios leídos de la biblia)
+    piezas.ts         «Piezas»: una pieza del catálogo sola, en perspectiva, con su luz y sus ajustes
+    comentarios.ts    «Comentar»: el cuadro de comentario de claude.ai anclado a lo que se mira
+    revisiones.ts     «Revisiones»: las páginas de serie/revisiones/, en un marco
     conversacion.ts   la conversación de muestra: la boca por letras, parpadeos, ademanes, los planos y el paisaje de lejos
     perspectiva.ts    dibujar con cámara en perspectiva en el visor, con el contorno medido como el del video
     ajustes.ts        el panel «Render»: la luz, la sombra, el contorno y el color, con estilos y lo guardado
@@ -394,6 +437,8 @@ src/
     asiento.ts        la tierra que cede, en corte (de lado): el muro y su cimiento, la fosa más honda que él, el agua
                       del alero que se mete por la tierra suelta, el barro bajo el cimiento, y el muro que baja y se
                       ladea, con lo de antes en puntos (exagerado diez veces)
+    flecha.ts         la flecha de los insertos, como en un papel de la época: plana, de almagre, con la punta de
+                      lengüeta y dos plumas (grieta.ts y asiento.ts)
 serie.html            la página del video
 visor.html            el visor de la serie
 scripts/              fragmento del Artifact, copia al sitio (sitio.mjs), capturas y comparación, video.mjs (el video),

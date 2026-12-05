@@ -11,6 +11,7 @@
 // (las sepulturas, de 1,5 a 2 m; los cimientos de una iglesia de aldea, poco más de un metro ⟨por verificar⟩).
 import * as THREE from 'three';
 import { Builder, box, cached, meshOf } from '../motor/geometria';
+import { flechaDeEpoca } from './flecha';
 import { Kind } from '../motor/material';
 import { V3, rngOf } from '../motor/util';
 import { MORTAR, TILE } from '../obra/paleta';
@@ -53,7 +54,7 @@ const PASOS: Paso[] = [
 
 // ---------- el muro y el cimiento, que bajan juntos ----------
 const R = rngOf(1437);
-const PIEDRA = 0xc9b48e, RELLENO = 0xa89878, CIMIENTO = 0xa8957a;
+const PIEDRA = 0xc9b48e, RELLENO = 0xc2b294, CIMIENTO = 0xb3a184;
 const tono = (c: number, j = 0.05) => { const k = new THREE.Color(c); k.offsetHSL((R() - 0.5) * j * 0.15, 0, (R() - 0.5) * j); return k; };
 const ICO = new THREE.IcosahedronGeometry(1, 0);
 const MARCA = new THREE.Color(0xe8956a);
@@ -65,17 +66,11 @@ function muro(b: Builder, marcado = false) {
     for (const [z0, z1] of [[T / 2 - 0.3 - R() * 0.04, T / 2], [-T / 2, -T / 2 + 0.3 + R() * 0.04]]) box(b, -S, y0 + J / 2, z0 + J / 2, S, y1 - J / 2, z1 - J / 2, { _c: c(tono(PIEDRA)), kind: Kind.Sillar });
   }
   box(b, -S + 0.012, 0, -T / 2 + 0.01, S - 0.012, H, T / 2 - 0.01, { color: MORTAR });
-  box(b, -S + 0.006, 0.02, -T / 2 + 0.33, S - 0.006, H - 0.02, T / 2 - 0.33, { color: RELLENO, kind: Kind.Tierra });
-  for (let k = 0; k < 40; k++) {                                // las piedras del relleno, que asoman en el corte
-    const y = 0.15 + R() * (H - 0.3), z = -T / 2 + 0.38 + R() * (T - 0.76);
-    b.add(ICO, new THREE.Matrix4().compose(new V3(-S - 0.005, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 3, R() * 3, R() * 3)), new V3(0.03, 0.07 + R() * 0.05, 0.06 + R() * 0.05)), { _c: tono(0xb8a888) });
-  }
-  // el cimiento: mampostería más tosca, un poco más ancho que el muro
-  box(b, -S, -CIM, -T / 2 - CIM_SALE, S, 0, T / 2 + CIM_SALE, { color: CIMIENTO, kind: Kind.Tierra, jitter: 0.04 });
-  for (let k = 0; k < 26; k++) {
-    const y = -CIM + 0.1 + R() * (CIM - 0.2), z = -T / 2 - CIM_SALE + 0.1 + R() * (T + 2 * CIM_SALE - 0.2);
-    b.add(ICO, new THREE.Matrix4().compose(new V3(-S - 0.006, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 3, R() * 3, R() * 3)), new V3(0.03, 0.09 + R() * 0.06, 0.1 + R() * 0.07)), { _c: tono(0x9a8668) });
-  }
+  // el relleno de cal y piedra, y el cimiento de mampostería más tosca, un poco más ancho que el muro: los dos con el
+  // dibujo de la mampostería (material.ts), y no de tierra con piedritas sueltas (Nico, 4-dic: se veía «un contraste de
+  // tierra que no hace mucho sentido»)
+  box(b, -S + 0.006, 0.02, -T / 2 + 0.33, S - 0.006, H - 0.02, T / 2 - 0.33, { color: RELLENO, kind: Kind.Mamposteria });
+  box(b, -S, -CIM, -T / 2 - CIM_SALE, S, 0, T / 2 + CIM_SALE, { color: CIMIENTO, kind: Kind.Mamposteria, jitter: 0.04 });
   // el alero: la última hilada de tejas y el canecillo, que salen sobre la fosa
   box(b, -S, H, -T / 2 - 0.1, S, H + 0.14, T / 2 + 0.3, { color: 0xb8a37c });
   for (let k = 0; k < 3; k++) box(b, -S, H + 0.14 + k * 0.1, -T / 2 - 0.4 + k * 0.05, S, H + 0.26 + k * 0.1, T / 2 + 0.5 - k * 0.25, { color: TILE, kind: Kind.Teja });
@@ -110,10 +105,7 @@ const BARRO = cached('asiento-barro', (b) => {
 });
 const barro = meshOf(BARRO); barro.castShadow = false;
 // la flecha: el muro baja
-const FLECHA = cached('asiento-flecha', (b) => {
-  b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 8), new THREE.Matrix4().makeTranslation(0, 0.35, 0), { color: 0xd20f39 });
-  b.add(new THREE.ConeGeometry(0.16, 0.3, 8), new THREE.Matrix4().makeTranslation(0, -0.12, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI)), { color: 0xd20f39 });
-});
+const FLECHA = cached('asiento-flecha', (b) => flechaDeEpoca(b, -Math.PI / 2, 0.85));   // (de cara a la cámara del corte, que mira desde -x)
 const flechas = [-0.2, 0.55].map((z) => { const m = meshOf(FLECHA); m.castShadow = false; m.position.set(-S - 0.25, -CIM - 0.55, z); return m; });
 // lo de antes: el contorno del muro y del cimiento, en puntos blancos, que no se mueve
 const PUNTOS = cached('asiento-antes', (b) => {

@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Visor de la serie</title>
+<title>Taller de Valdeara</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500&display=swap">
 <style>
-/* El visor de la serie: la iglesia de 1438 a 1500, con los episodios de la biblia en la línea de tiempo.
-   Catppuccin Mocha, un solo tamaño de letra (la jerarquía va por color), sin esquinas redondeadas. */
+/* El visor de la serie (el taller de Valdeara): cuatro secciones arriba —Piezas (una cosa sola, para iterarla),
+   Episodios (el video en el cuadro de Instagram), La obra (la iglesia de 1190 a 1500) y Revisiones (las rondas de
+   comentarios, con su antes y después)—, la lista de la sección a la izquierda, la escena al medio y sus controles
+   abajo. Catppuccin Mocha, un solo tamaño de letra (la jerarquía va por color), sin esquinas redondeadas. */
 :root {
   --bg: #1e1e2e; --panel: #181825; --line: #45475a; --fg: #cdd6f4; --muted: #9399b2; --accent: #f9e2af; --seg: #313244;
   --sans: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
@@ -37,14 +39,61 @@ button[aria-pressed="true"] { color: var(--bg); background: var(--accent); borde
 #decadas span { position: absolute; transform: translateX(-50%); }
 #ficha .t { color: var(--accent); }
 #ficha p { margin: 2px 0 0; max-width: 90ch; }
-#ayuda { position: fixed; top: 12px; left: 16px; color: var(--muted); }
+#ayuda { position: fixed; top: calc(var(--nav, 44px) + 10px); left: calc(var(--lista, 0px) + 16px); color: var(--muted); pointer-events: none; }
+/* arriba: el nombre, las secciones y lo que sirve en todas (comentar, el enlace, el panel «Render») */
+#nav { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 16px; min-height: 32px; }
+#nav .marca { color: var(--accent); margin-right: 10px; }
+#nav a { color: var(--muted); text-decoration: none; padding: 3px 10px; border: 1px solid transparent; }
+#nav a:hover { color: var(--fg); border-color: var(--line); }
+#nav a[aria-current="page"] { color: var(--bg); background: var(--accent); }
+#nav .flex { flex: 1; }
+#nav button[hidden] { display: none; }
+/* la lista de la sección, a la izquierda */
+#lista { position: fixed; top: var(--nav, 44px); left: 0; bottom: var(--barra, 160px); width: 248px; z-index: 4; overflow-y: auto;
+  background: var(--panel); border-right: 1px solid var(--line); padding: 8px 0 16px; box-sizing: border-box; }
+#lista h3 { font: inherit; color: var(--accent); margin: 12px 16px 4px; }
+#lista a { display: block; color: var(--fg); text-decoration: none; padding: 3px 16px 3px 22px; }
+#lista a:hover { background: var(--seg); }
+#lista a[aria-current="true"] { background: var(--seg); box-shadow: inset 3px 0 0 var(--accent); }
+#lista a .mut { margin-left: 0.3em; }
+#lista .nota { color: var(--muted); padding: 4px 16px; margin: 0; }
+body.sec-obra #lista, body.sin-lista #lista, body.sin-nav #nav { display: none !important; }
+#lista-b { display: none; }
+/* la revisión: una página en un marco, en el lugar de la escena */
+#doc { position: fixed; top: var(--nav, 44px); left: var(--lista, 0px); right: 0; bottom: 0; background: var(--bg); }
+#doc iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+#doc-vacio { padding: 24px; color: var(--muted); }
+body:not(.sec-revisiones) #doc { display: none; }
+body.sec-revisiones canvas#c, body.sec-revisiones #barra, body.sec-revisiones #ayuda { display: none; }
+/* la barra de una pieza */
+#pieza { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+#p-cab .t { color: var(--accent); }
+#p-cab p { margin: 2px 0 0; max-width: 100ch; color: var(--muted); }
+#p-cab code { font: 13px ui-monospace, monospace; color: var(--fg); }
+#p-aj { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+#p-aj .aj { display: inline-flex; align-items: center; gap: 8px; }
+#p-aj select { font: inherit; color: var(--fg); background: var(--seg); border: 1px solid var(--line); border-radius: 0; padding: 3px 6px; }
+#p-aj input[type=range] { width: 140px; accent-color: var(--accent); }
+#p-aj .v { color: var(--accent); min-width: 3.5em; }
+body:not(.sec-piezas) #pieza, body.sec-piezas.taller #pieza { display: none !important; }
+body:not(.sec-obra) .obra { display: none !important; }
+body.sec-piezas:not(.taller) #corte { display: none; }
+body:not(.sec-episodios) #video, body:not(.sec-episodios) #cuadro { display: none !important; }
+@media (max-width: 700px) {
+  #lista { width: 78%; max-width: 320px; box-shadow: 0 0 0 100vmax rgba(17, 17, 27, 0.6); }
+  body:not(.lista-abierta) #lista { display: none; }
+  #lista-b { display: inline-block; }
+  body.sec-obra #lista-b { display: none; }
+  #doc { left: 0; }
+}
 #subtitulo { position: absolute; left: 16px; right: 16px; bottom: calc(100% + 16px); text-align: center; pointer-events: none;
   color: var(--fg); }
 #subtitulo > div { display: inline-block; background: rgba(24, 24, 37, 0.82); padding: 6px 14px; max-width: 70ch; }
 #subtitulo:empty { display: none; }
 #subtitulo span { margin-right: 0.4em; }
 /* el panel «Render»: una columna de deslizadores arriba a la derecha, sobre la escena */
-#render { position: fixed; top: 12px; right: 16px; width: 330px; max-height: calc(100% - var(--barra, 160px) - 28px); overflow-y: auto;
+#render { position: fixed; top: calc(var(--nav, 44px) + 12px); right: 16px; z-index: 6; width: 330px; max-height: calc(100% - var(--barra, 160px) - var(--nav, 44px) - 28px); overflow-y: auto;
   background: var(--panel); border: 1px solid var(--line); padding: 10px 12px 12px; box-sizing: border-box; }
 #render[hidden] { display: none; }
 #render .cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -66,7 +115,9 @@ button[aria-pressed="true"] { color: var(--bg); background: var(--accent); borde
 #enlace-txt[hidden] { display: none; }
 @media (max-width: 600px) { #decadas .siglo { display: none; } #render { left: 16px; right: 16px; width: auto; max-height: 46%; } }
 /* el taller: su propia fila, pista y ficha; lo de la obra se esconde */
-body.taller .obra, body:not(.taller) #taller, body:not(.taller) #ayuda .taller { display: none !important; }
+body:not(.taller) #taller, body:not(.taller) #ayuda .taller, body.taller #ayuda .obra, body.taller #ayuda .pieza { display: none !important; }
+body.sec-piezas.taller-objeto #t-sel { display: none; }
+body:not(.sec-piezas) #ayuda .pieza, body:not(.sec-obra) #ayuda .obra { display: none !important; }
 #taller { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 #taller .fila-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #t-sel { font: inherit; color: var(--fg); background: var(--seg); border: 1px solid var(--line); border-radius: 0; padding: 3px 6px; min-width: 0; max-width: 100%; flex: 0 1 auto; }
@@ -80,8 +131,8 @@ body.taller .obra, body:not(.taller) #taller, body:not(.taller) #ayuda .taller {
 #t-ficha p { margin: 2px 0 0; max-width: 90ch; }
 body.conv #ayuda .obra { display: none; } body:not(.conv) #ayuda .conv { display: none; }
 /* el video: el cuadro de 9:16 con los textos y la guía encima; lo de la obra y el taller se esconden */
-body.video .obra, body.video #taller, body.video #corte, body.video #ayuda .obra { display: none !important; }
-body:not(.video) #video, body:not(.video) #cuadro, body:not(.video) #ayuda .video { display: none !important; }
+body.video #taller, body.video #corte { display: none !important; }
+body:not(.video) #ayuda .video { display: none !important; }
 #cuadro { position: fixed; pointer-events: none; outline: 1px solid var(--line); }
 #cuadro canvas.textos, #cuadro img.guia { position: absolute; inset: 0; width: 100%; height: 100%; }
 #cuadro img.guia[hidden] { display: none; }
@@ -96,10 +147,25 @@ body:not(.video) #video, body:not(.video) #cuadro, body:not(.video) #ayuda .vide
 @media (max-width: 600px) { body.video #ayuda { display: none; } }
 </style>
 </head>
-<body>
+<body class="sec-piezas">
 <canvas id="c"></canvas>
 <div id="cuadro"></div>
-<div id="ayuda"><span class="taller">Taller · Espacio reproduce · ← → paso · C ver adentro · arrastra para girar, rueda para acercar · T o Esc vuelve</span><span class="obra">Espacio reproduce · ← → episodio · ⇧← ⇧→ un año · C ver adentro (planta, sección) · V conversación · T taller · E video · R render · arrastra para girar, rueda para acercar</span><span class="video">Video · Espacio reproduce · ← → un segundo · ⇧← ⇧→ un cuadro · G la interfaz de Instagram · E o Esc vuelve</span><span class="conv">Conversación de muestra (1446) · Espacio pausa · ← → línea · arrastra para mirar libre · V o Esc vuelve</span></div>
+<nav id="nav" aria-label="Secciones">
+  <button id="lista-b" title="La lista de esta sección">Lista</button>
+  <span class="marca">Valdeara</span>
+  <a href="#piezas" data-sec="piezas" title="Una cosa sola —una persona, un árbol, una casa, un objeto—, para iterarla">Piezas</a>
+  <a href="#episodios" data-sec="episodios" title="Cada episodio en el cuadro de Instagram, plano por plano">Episodios</a>
+  <a href="#obra" data-sec="obra" title="La iglesia de 1190 a 1500, con los episodios de la biblia en la línea de tiempo">La obra</a>
+  <a href="#revisiones" data-sec="revisiones" title="Las rondas de comentarios: qué se dijo, qué se hizo y cómo quedó">Revisiones</a>
+  <span class="flex"></span>
+  <button id="comentar" hidden title="Comentar lo que se está mirando (queda anclado ahí, con el año, la pose, el segundo…)">Comentar</button>
+  <button id="enlace" title="Copiar un enlace a esta vista, tal como se ve">Enlace</button>
+  <input id="enlace-txt" readonly hidden>
+  <button id="render-b" title="Ajustar la luz, la sombra, el contorno y el color (R)">Render</button>
+</nav>
+<aside id="lista" aria-label="Qué mirar"></aside>
+<section id="doc"><p id="doc-vacio" hidden>Todavía no hay revisiones guardadas.</p><iframe id="doc-marco" title="La revisión"></iframe></section>
+<div id="ayuda"><span class="taller">Espacio reproduce · ← → paso · C ver adentro · arrastra para girar, rueda para acercar</span><span class="pieza">Arrastra para girar, rueda para acercar · los ajustes, abajo</span><span class="obra">Espacio reproduce · ← → episodio · ⇧← ⇧→ un año · C ver adentro (planta, sección) · V conversación · arrastra para girar, rueda para acercar · R render</span><span class="video">Espacio reproduce · ← → un segundo · ⇧← ⇧→ un cuadro · G la interfaz de Instagram</span><span class="conv">Conversación de muestra (1446) · Espacio pausa · ← → línea · arrastra para mirar libre · V o Esc vuelve</span></div>
 <aside id="render" hidden></aside>
 <div id="barra">
   <div id="subtitulo"></div>
@@ -114,14 +180,11 @@ body:not(.video) #video, body:not(.video) #cuadro, body:not(.video) #ayuda .vide
     <span class="sep obra"></span>
     <button id="corte" title="Ver adentro: planta o sección (C)">Ver adentro</button>
     <button id="conv" class="obra" title="Una conversación en primer plano (V)">Conversación</button>
-    <button id="taller-b" title="Un objeto solo, para ver cómo se construye (T)">Taller</button>
-    <button id="video-b" title="Un episodio en el cuadro de Instagram, con sus textos (E)">Video</button>
-    <button id="render-b" title="Ajustar la luz, la sombra, el contorno y el color (R)">Render</button>
-    <button id="enlace" title="Copiar un enlace a esta vista, tal como se ve">Enlace</button>
-    <input id="enlace-txt" readonly hidden>
+    <button id="taller-b" class="obra" title="Una parte de la iglesia o de la villa, sola, con los años en que se hace">Una parte</button>
   </div>
+  <div id="pieza"><div id="p-cab"></div><div id="p-aj"></div></div>
   <div id="taller">
-    <div class="fila-t"><select id="t-sel" title="Qué mirar"></select><button id="t-play" title="Reproducir (espacio)">▶</button><span id="t-hora"></span></div>
+    <div class="fila-t"><select id="t-sel" title="Qué parte mirar"></select><button id="t-play" title="Reproducir (espacio)">▶</button><span id="t-hora"></span></div>
     <div id="t-pista"></div>
     <div id="t-ficha"></div>
   </div>

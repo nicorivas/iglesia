@@ -106,9 +106,12 @@ export const ATMOSFERA = { escala: 1000, tope: 0.15, escalaLejos: 22000, topeLej
 export function atmosfera(cam: THREE.Camera, mira: THREE.Vector3, ancho: number, cielo: THREE.Color | null, luz?: Record<string, Valor>) {
   const u = U.uNiebla.value;
   ponerCielo(cam, cielo ? luz : undefined);
-  if (!cielo) { u.w = 0; U.uNieblaB.value.w = 0; return; }
+  if (!cielo) { u.w = 0; U.uNieblaB.value.w = 0; GR.tintaLejos.value.set(1e9, 2e9); return; }
   const d = cam.position.distanceTo(mira);
   u.set(d + Math.max(25, ancho * 0.5), ATMOSFERA.escala, ATMOSFERA.tope, 1);
+  // el contorno de lo lejano se apaga del todo (Nico, 4-dic: los árboles de las lomas, a medio kilómetro, se veían
+  // oscuros y de polígonos por su contorno): de 150 a 450 m detrás de donde empieza la atmósfera
+  GR.tintaLejos.value.set(u.x + 150, u.x + 450);
   U.uNieblaL.value.set(ATMOSFERA.escalaLejos, ATMOSFERA.topeLejos);
   // con el cielo en degradé, la atmósfera toma el color de su horizonte en cada dirección (material.ts), y la de lejos,
   // ese color con el azul encima

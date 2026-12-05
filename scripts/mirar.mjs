@@ -3,6 +3,7 @@
 // scripts/video.mjs. Una sola página a la vez.
 //
 //   npm run mirar -- "video=e0&t=12&guia=1" "video=e0&t=30"      deja serie/salida/mirar/1.png, 2.png…
+//   npm run mirar -- "#pieza-lope" "#pieza-arbol-encina"            una pieza sola (Piezas), o cualquier dirección del visor
 //   IGLESIA_VENTANA=390x844 npm run mirar -- "video=e0&t=3"        con el tamaño de un teléfono
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
@@ -32,7 +33,7 @@ try {
   for (const [i, d] of dirs.entries()) {
     // (justo después de un cambio, vite puede estar recargando: un segundo intento)
     for (let vez = 0; ; vez++) {
-      try { await page.goto(`${URL_VISOR}?${d}`); await page.waitForFunction(() => window.__visor, null, { timeout: 120000 }); break; }
+      try { await page.goto(d.startsWith('#') ? `${URL_VISOR}?n=${i}${d}` : `${URL_VISOR}?${d}`); await page.waitForFunction(() => window.__visor, null, { timeout: 120000 }); break; }
       catch (e) { if (vez) throw e; await page.waitForTimeout(2500); }
     }
     await page.evaluate(() => document.fonts.ready);

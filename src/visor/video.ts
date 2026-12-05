@@ -12,6 +12,7 @@ import { verGente } from '../serie/gente';
 import { quieto, vida, vivir } from '../serie/vida';
 import { LUZ, aplicarAspecto, atmosfera, leerLuz, sombraFija, sombraPara } from '../serie/apariencia';
 import { renderPersp } from './perspectiva';
+import { areaLibre } from './area';
 import { Builder } from '../motor/geometria';
 import { dynamic, scene } from '../motor/render';
 import { OBJETOS } from '../objetos';
@@ -22,7 +23,9 @@ const COLORES = ['#89b4fa', '#a6e3a1', '#f9e2af', '#fab387', '#cba6f7', '#94e2d5
 
 export interface Video { activo: boolean; ep: string; t: number; guia: boolean;
   activar: (v: boolean) => void; elegir: (ep: string) => void; ir: (t: number) => void; ponerGuia: (v: boolean) => void;
-  tecla: (ev: KeyboardEvent) => boolean; cuadro: (dt: number) => void; caja: () => { x: number; y: number; w: number; h: number } }
+  tecla: (ev: KeyboardEvent) => boolean; cuadro: (dt: number) => void; caja: () => { x: number; y: number; w: number; h: number };
+  // para la lista de «Episodios»: los episodios que se pueden mirar, con su nombre, y los planos del elegido
+  episodios: { id: string; nombre: string }[]; planos: () => { nombre: string; t0: number; dur: number }[]; plano: () => string; correr: (v: boolean) => void }
 
 export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fondo: THREE.Color; alEntrar: () => void; resize: () => void }): Video {
   // los episodios que se pueden mirar aquí: los de la maqueta, de más de un segundo
@@ -61,7 +64,8 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
 
   // ---------- la barra ----------
   const sel = $('v-sel') as HTMLSelectElement;
-  for (const k of LISTA) { const op = document.createElement('option'); op.value = k; op.textContent = ({ e0: 'Episodio 0 · La villa', villa: 'La villa, lugar por lugar', vuelta: 'Una vuelta a la iglesia' } as Record<string, string>)[k] ?? k; sel.appendChild(op); }
+  const NOMBRES: Record<string, string> = { e0: 'Episodio 0 · La villa', villa: 'La villa, lugar por lugar', vuelta: 'Una vuelta a la iglesia' };
+  for (const k of LISTA) { const op = document.createElement('option'); op.value = k; op.textContent = NOMBRES[k] ?? k; sel.appendChild(op); }
   sel.onchange = () => V.elegir(sel.value);
   const play = $('v-play');
   const setCorre = (v: boolean) => { corre = v; play.textContent = v ? '⏸' : '▶'; if (v && V.t >= dur() - 0.01) V.t = 0; };
@@ -91,9 +95,13 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
 
   const V: Video = {
     activo: false, ep: LISTA[0] ?? '', t: 0, guia: false,
+    episodios: LISTA.map((id) => ({ id, nombre: NOMBRES[id] ?? id })),
+    planos: () => tramos().map((r) => ({ nombre: r.p.nombre, t0: r.t0, dur: r.p.dur })),
+    plano: () => aqui(V.t).p.nombre,
+    correr: (v) => setCorre(v),
     activar(v) {
       if (v === V.activo) return;
-      V.activo = v; document.body.classList.toggle('video', v); $('video-b').setAttribute('aria-pressed', String(v));
+      V.activo = v; document.body.classList.toggle('video', v);
       vida.visible = v;
       const tierra = iglesia.userData.tierra as THREE.Object3D | undefined; if (tierra) tierra.visible = v;
       if (v) { o.alEntrar(); BG.copy(o.cielo); base = leerLuz(); luzDe = null; armarPista(); }
@@ -113,15 +121,14 @@ export function armarVideo(iglesia: THREE.Object3D, o: { cielo: THREE.Color; fon
       else if (ev.key === 'ArrowRight') V.ir(V.t + (ev.shiftKey ? 1 / 30 : 1));
       else if (ev.key === 'ArrowLeft') V.ir(V.t - (ev.shiftKey ? 1 / 30 : 1));
       else if (ev.key === 'g' || ev.key === 'G') V.ponerGuia(!V.guia);
-      else if (ev.key === 'Escape' || ev.key === 'e' || ev.key === 'E') V.activar(false);
       else return false;
       return true;
     },
-    // el cuadro de 9:16 más grande que cabe sobre la barra
+    // el cuadro de 9:16 más grande que cabe en el lugar libre (area.ts)
     caja() {
-      const barra = $('barra').offsetHeight, m = 12, aw = window.innerWidth - 2 * m, ah = window.innerHeight - barra - 2 * m;
+      const A = areaLibre(), m = 12, aw = A.w - 2 * m, ah = A.h - 2 * m;
       const h = Math.max(160, Math.min(ah, aw * 16 / 9)), w = h * 9 / 16;
-      return { x: Math.round((window.innerWidth - w) / 2), y: Math.round(m + (ah - h) / 2), w: Math.round(w), h: Math.round(h) };
+      return { x: Math.round(A.x + (A.w - w) / 2), y: Math.round(A.y + m + (ah - h) / 2), w: Math.round(w), h: Math.round(h) };
     },
     cuadro(dt) {
       if (corre) { V.t += dt; if (V.t >= dur()) { V.t = dur(); setCorre(false); } }

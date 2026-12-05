@@ -6,6 +6,7 @@ import type { Aspecto } from './personaje';
 export const COLOR = {
   pero: 0x179299, lope: 0x8839ef, guillen: 0xfe640b, diego: 0x209fb5, ines: 0xe64553, acan: 0xdf8e1d,
   gonzalo: 0x40a02b, cura: 0x7287fd, samuel: 0x04a5e5, farax: 0xdd7878, sancho: 0x8a5a3c, catalina: 0xea76cb,
+  madre: 0xdc8a78,
 };
 const CANO = 0x938a80, CASTANO = 0x5a3b26, NEGRO = 0x2e2622;   // entrecano: un gris tibio, que no se lea como metal
 
@@ -14,11 +15,11 @@ const pelo = (edad: number, base: number, forma: 'corto' | 'largo' | 'calvo' | '
 
 export function aspecto(quien: keyof typeof COLOR, año: number): Aspecto {
   switch (quien) {
-    case 'pero': {                       // nace en 1426; caperuza de joven, bonete de maestro desde 1485
+    case 'pero': {                       // nace en 1426; caperuza de joven, bonete de maestro desde 1485; de niño, crece
       const edad = año - 1426, maestro = año >= 1485;
-      return { altura: edad < 16 ? 1.5 : 1.66, tunica: COLOR.pero, calzas: 0x2c3a5c, pelo: pelo(edad, CASTANO, edad > 60 ? 'calvo' : 'corto'),
+      return { altura: edad < 16 ? Math.min(1.5, 0.85 + 0.05 * edad) : 1.66, tunica: COLOR.pero, calzas: 0x2c3a5c, pelo: pelo(edad, CASTANO, edad > 60 ? 'calvo' : 'corto'),
         barba: edad >= 26 ? 'corta' : null, sombrero: maestro ? 'bonete' : 'caperuza', colorSombrero: maestro ? 0x1c5c60 : COLOR.pero,
-        delantal: maestro ? null : 0x8a6440, larga: maestro, nariz: 'recta' };
+        delantal: maestro || edad < 14 ? null : 0x8a6440, larga: maestro, nariz: 'recta' };   // (el delantal, de aprendiz: desde 1440)
     }
     case 'lope': {                       // nace hacia 1392; ropa larga, bonete alto
       const edad = año - 1392;
@@ -33,7 +34,14 @@ export function aspecto(quien: keyof typeof COLOR, año: number): Aspecto {
     case 'samuel': return { altura: 1.67, tunica: COLOR.samuel, larga: true, pelo: pelo(año - 1430, NEGRO), barba: 'larga', sombrero: 'gorro', colorSombrero: 0x1f4a6a , nariz: 'recta' };
     case 'farax': return { altura: 1.69, tunica: COLOR.farax, calzas: 0x4a3a3a, pelo: pelo(año - 1420, NEGRO), barba: 'corta', sombrero: 'gorro', colorSombrero: 0x6a3a3a, delantal: 0x6a4a32, complexion: 1.18 , nariz: 'gorda' };
     case 'sancho': return { altura: 1.66, tunica: COLOR.sancho, calzas: 0x5a4a30, pelo: pelo(año - 1420, CASTANO), barba: 'corta', sombrero: 'paja', colorSombrero: 0xd9b860 , nariz: 'boton' };
-    case 'catalina': return { altura: 1.56, mujer: true, tunica: COLOR.catalina, larga: true, pelo: pelo(año - 1432, CASTANO, 'recogido'), sombrero: 'toca', colorSombrero: 0xf1ebdd, delantal: 0xe8e2d2 , nariz: 'chata' };
+    case 'catalina': {                   // nace en 1432; de niña, con trenza y sin toca
+      const edad = año - 1432;
+      if (edad < 13) return { altura: 0.8 + 0.055 * edad, mujer: true, tunica: COLOR.catalina, larga: true, pelo: { color: CASTANO, forma: 'trenza' }, nariz: 'chata' };
+      return { altura: 1.56, mujer: true, tunica: COLOR.catalina, larga: true, pelo: pelo(edad, CASTANO, 'recogido'), sombrero: 'toca', colorSombrero: 0xf1ebdd, delantal: 0xe8e2d2 , nariz: 'chata' };
+    }
+    // la madre de Pero: viuda desde 1432 (su marido está enterrado junto a la puerta de la iglesia vieja), con la toca
+    // de lienzo y el manto oscuro
+    case 'madre': return { altura: 1.55, mujer: true, tunica: COLOR.madre, saya: 0x8a5a4c, larga: true, pelo: pelo(año - 1400, CASTANO, 'recogido'), sombrero: 'toca', colorSombrero: 0xd6cec2, manto: 0x5a4844, delantal: 0xd8d0c0, nariz: 'recta' };
   }
 }
 // los coros: tonos de tierra

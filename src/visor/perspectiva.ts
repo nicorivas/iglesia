@@ -28,7 +28,7 @@ float edge(vec2 uv){
     vec4 h = S(uv + o * 0.5 * texel);
     if (h.w < 1e4 && dot(c.xyz, h.xyz) < plieg && abs(h.w - c.w) < 3.0 * max(1.0, c.w * 0.02)) e = max(e, fPlieg);
   }
-  return e * (1.0 - neblina(c.w));
+  return e * (1.0 - neblina(c.w)) * lejano(c.w);
 }
 vec3 toS(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main(){

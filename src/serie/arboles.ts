@@ -144,17 +144,22 @@ export function armarCopa(b: Builder, P: Plan, o0: THREE.Vector3, est: Estacion 
   const colores = est === 'otoño' && F.otoño ? F.otoño : est === 'primavera' && F.flor ? F.flor : est === 'primavera' && F.primavera ? F.primavera : F.verde;
   // lejos, los racimos de veinte caras; de cerca, de ochenta (antes se decidía por cuántos racimos tenía el árbol, y una
   // encina de lejos, con once, salía con los de cerca: la tierra de alrededor pesaba el doble)
-  const cerca = !P.lejos;
+  // (los chopos, también de lejos con los de ochenta: altos y sueltos contra el cielo, los de veinte se veían de
+  // polígonos y, como todos los racimos venían derechos, cada copa parecía ladearse para el mismo lado; Nico, 4-dic)
+  const cerca = !P.lejos || P.especie === 'chopo';
   // la copa entera como un bulto: la caja de sus racimos (geometria.ts, Bulto)
   const caja = new THREE.Box3();
   for (const c of P.racimos) { caja.expandByPoint(c.p.clone().add(c.s)); caja.expandByPoint(c.p.clone().sub(c.s)); }
-  const bulto = { c: caja.getCenter(new V3()).add(o0), r: caja.getSize(new V3()).multiplyScalar(0.5), k: 0.5 };
+  // (lejos, la copa se ilumina casi como una sola masa: con k 0,5, cada racimo de veinte caras se veía de polígonos)
+  const bulto = { c: caja.getCenter(new V3()).add(o0), r: caja.getSize(new V3()).multiplyScalar(0.5), k: P.lejos ? 0.8 : 0.5 };
   for (const c of P.racimos) {
     // en primavera el almendro, en flor: la mayoría de los racimos, blancos; algunos todavía verdes
     const lista = est === 'primavera' && F.flor && c.k < 0.25 ? F.verde : colores;
     const col = new THREE.Color(lista[Math.floor(c.k * lista.length) % lista.length]).offsetHSL(0, 0, (c.luz - 0.5) * 0.12);
     const geo = racimoGeo(() => c.k, cerca);
-    b.add(geo, new THREE.Matrix4().compose(c.p.clone().add(o0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, c.rot, 0)), c.s), { _c: col, kind: Kind.Copa, ...o, bulto });
+    // lejos, cada racimo algo volcado, cada uno a su lado (del azar que ya tiene, para no mover lo demás)
+    const vuelco = P.lejos ? new THREE.Euler((c.k - 0.5) * 0.7, c.rot, ((c.rot * 7.3) % 1 - 0.5) * 0.7) : new THREE.Euler(0, c.rot, 0);
+    b.add(geo, new THREE.Matrix4().compose(c.p.clone().add(o0), new THREE.Quaternion().setFromEuler(vuelco), c.s), { _c: col, kind: Kind.Copa, ...o, bulto });
   }
 }
 // un árbol entero en un solo constructor (lejos, o en el taller): el pie en (x, z)
@@ -167,12 +172,12 @@ export function arbolEntero(b: Builder, P: Plan, x: number, z: number, est: Esta
 // Una encina de monte, de lejos (Nico, 4-dic: «la vegetación no parece tan realista»): la copa ancha y baja, casi hasta
 // el suelo, de cuatro a seis racimos en un bulto achatado, y apenas el pie del tronco (en el monte, las copas se tocan y
 // los troncos no se ven). Un solo verde, oscuro, por copa. Pesa la cuarta parte de un árbol de lejos con su plan.
-const VERDES_MONTE = [0x3e5a36, 0x45603a, 0x4d683f, 0x557043];
+const VERDES_MONTE = [0x4a6840, 0x527044, 0x5a7849, 0x62804e];   // (algo más claros que al principio: lejos se veían negros)
 export function encinaDeMonte(b: Builder, x: number, z: number, y: number, alto: number, semilla: number, o: Pieza = {}) {
   const R = rngOf(semilla), W = alto * (0.55 + 0.2 * R()), H = alto * (0.36 + 0.06 * R()), cy = y + alto - H;
   const pie = new V3(x, y - 0.3, z), c = new V3(x + (R() - 0.5) * 0.1 * alto, cy, z + (R() - 0.5) * 0.1 * alto);
   palo(b, pie, new V3(x, cy - H * 0.4, z), alto * 0.045, { color: FORMAS.encina.corteza, kind: Kind.Madera, ...o });
-  const bulto = { c: c.clone(), r: new V3(W, H, W), k: 0.55 }, verde = new THREE.Color(VERDES_MONTE[Math.floor(R() * VERDES_MONTE.length)]);
+  const bulto = { c: c.clone(), r: new V3(W, H, W), k: 0.8 }, verde = new THREE.Color(VERDES_MONTE[Math.floor(R() * VERDES_MONTE.length)]);
   const n = 4 + Math.floor(R() * 3), az0 = R() * 6.3;
   const pone = (p: THREE.Vector3, sx: number, sy: number) =>
     b.add(racimoGeo(R, false), new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * 6.3, 0)), new V3(sx, sy, sx)), { _c: verde, kind: Kind.Copa, ...o, bulto });

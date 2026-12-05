@@ -1,8 +1,9 @@
-// El taller del visor (tecla T): un objeto solo, sin la iglesia alrededor, con su propio reloj, para ver y repasar cómo
-// se construye. Muestra los objetos de detalle (src/objetos/, cada uno con sus pasos) y cada parte de la iglesia y de la
-// villa (los elementos de S, con sus años). «Ver adentro» sigue sirviendo: la sección pasa por el objeto, y lo cortado
-// toma el color de cada pieza, para leer las caras, el relleno y el cimiento. Con ?taller=muro en la dirección, el visor
-// abre ahí: sirve para iterar un objeto (cada cambio en el código recarga la página en el mismo lugar).
+// El taller del visor: un objeto solo, sin la iglesia alrededor, con su propio reloj, para ver y repasar cómo se
+// construye. Muestra los objetos de detalle (src/objetos/, cada uno con sus pasos: en «Piezas», donde se eligen de la
+// lista) y cada parte de la iglesia y de la villa (los elementos de S, con sus años: en «La obra», con «Una parte», que
+// se suman cuando la iglesia ya está armada). «Ver adentro» sigue sirviendo: la sección pasa por el objeto, y lo
+// cortado toma el color de cada pieza, para leer las caras, el relleno y el cimiento. Cuál mirar lo dice la dirección
+// (main.ts): #pieza-muro.
 import * as THREE from 'three';
 import { Builder } from '../motor/geometria';
 import { U } from '../motor/material';
@@ -21,17 +22,23 @@ const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const COLORES = ['#f5e0dc', '#f38ba8', '#fab387', '#f9e2af', '#a6e3a1', '#94e2d5', '#89b4fa', '#cba6f7'];
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
 
-export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
+export function armarTaller(alEntrar: () => void) {
   // ---------- qué se puede mirar ----------
   const E: Entrada[] = OBJETOS.map((o) => ({ id: o.id, nombre: o.nombre, grupo: 'Cómo se construye', objeto: o, desde: 0, hasta: o.duracion, unidad: o.unidad, porUnidad: o.porUnidad,
     pasos: o.pasos, centro: o.centro, radio: o.radio, corte: o.corte }));
-  const partes = iglesia.children.filter((m) => m.userData.elemento);
-  partes.sort((a, b) => (a.userData.desde ?? -1e4) - (b.userData.desde ?? -1e4));
-  for (const m of partes) {
-    const u = m.userData, caja = u.caja as THREE.Box3, centro = caja.getCenter(new V3()), radio = Math.max(2, caja.getSize(new V3()).length() / 2);
-    const desde = u.desde ?? 1500, hasta = u.hasta ?? 1500;
-    E.push({ id: u.elemento, nombre: u.nombre, grupo: String(u.elemento).startsWith('villa') || u.elemento === 'terreno' ? 'La villa' : 'La iglesia', parte: m,
-      desde: Math.max(1190, desde - 0.3), hasta: Math.min(1500, hasta + 0.3), unidad: 'año', porUnidad: 1, pasos: [], centro, radio });
+  const partes: THREE.Object3D[] = [];
+  // las partes de la iglesia y de la villa, cuando la iglesia ya está armada (la primera vez que se entra a «La obra»)
+  function agregarPartes(iglesia: THREE.Object3D) {
+    if (partes.length) return;
+    partes.push(...iglesia.children.filter((m) => m.userData.elemento));
+    partes.sort((a, b) => (a.userData.desde ?? -1e4) - (b.userData.desde ?? -1e4));
+    for (const m of partes) {
+      const u = m.userData, caja = u.caja as THREE.Box3, centro = caja.getCenter(new V3()), radio = Math.max(2, caja.getSize(new V3()).length() / 2);
+      const desde = u.desde ?? 1500, hasta = u.hasta ?? 1500;
+      E.push({ id: u.elemento, nombre: u.nombre, grupo: String(u.elemento).startsWith('villa') || u.elemento === 'terreno' ? 'La villa' : 'La iglesia', parte: m,
+        desde: Math.max(1190, desde - 0.3), hasta: Math.min(1500, hasta + 0.3), unidad: 'año', porUnidad: 1, pasos: [], centro, radio });
+    }
+    llenar();
   }
   const mallas = new Map<string, THREE.Mesh>();      // las de los objetos de detalle, armadas la primera vez que se miran
   const mallaDe = (o: Objeto) => {
@@ -63,14 +70,13 @@ export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
   function elegir(id: string, encuadre = true) {
     T.sel = E.find((e) => e.id === id) ?? E[0];
     T.t = T.sel.hasta; T.corre = false;
-    ($('t-sel') as HTMLSelectElement).value = T.sel.id;
+    sel.value = T.sel.id; document.body.classList.toggle('taller-objeto', !!T.sel.objeto);
     pista(); mostrar(); if (encuadre) encuadrar(); ficha();
-    try { const u = new URL(location.href); u.searchParams.set('taller', T.sel.id); history.replaceState(null, '', u); } catch { /* sin dirección: no importa */ }
   }
   function activar(v: boolean) {
     if (v === T.activo) return;
     if (v) { alEntrar(); T.antes = { target: controls.target.clone(), pos: camera.position.clone(), zoom: camera.zoom }; }
-    T.activo = v; document.body.classList.toggle('taller', v); $('taller-b').setAttribute('aria-pressed', String(v));
+    T.activo = v; document.body.classList.toggle('taller', v); $('taller-b').setAttribute('aria-pressed', String(v && !T.sel.objeto));
     // en el taller se puede acercar hasta una cara (los personajes); afuera, el tope de siempre
     controls.maxZoom = v ? 160 : 12;
     window.dispatchEvent(new Event('resize'));        // la barra cambia de alto, y la escena se centra según ella
@@ -78,20 +84,24 @@ export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
     if (v) { encuadrar(); pista(); ficha(); }
     else {
       if (T.antes) { controls.target.copy(T.antes.target); camera.position.copy(T.antes.pos); camera.zoom = T.antes.zoom; camera.updateProjectionMatrix(); controls.update(); }
-      try { const u = new URL(location.href); u.searchParams.delete('taller'); history.replaceState(null, '', u); } catch { /* nada */ }
     }
   }
 
   // ---------- la barra del taller: qué mirar, reproducir, la pista con los pasos y la ficha ----------
+  // el selector de la barra: solo las partes de la iglesia y de la villa (los objetos se eligen en la lista de «Piezas»)
   const sel = $('t-sel') as HTMLSelectElement;
-  for (const g of ['Cómo se construye', 'La iglesia', 'La villa'] as const) {
-    const og = document.createElement('optgroup'); og.label = g;
-    for (const e of E.filter((x) => x.grupo === g)) {
-      const o = document.createElement('option'); o.value = e.id;
-      o.textContent = e.objeto ? e.nombre : `${e.nombre}${e.parte?.userData.desde != null ? ` · ${Math.floor(e.parte.userData.desde)}–${Math.floor(e.parte.userData.hasta)}` : ''}`;
-      og.appendChild(o);
+  function llenar() {
+    sel.replaceChildren();
+    for (const g of ['La iglesia', 'La villa'] as const) {
+      const og = document.createElement('optgroup'); og.label = g;
+      for (const e of E.filter((x) => x.grupo === g)) {
+        const o = document.createElement('option'); o.value = e.id;
+        o.textContent = `${e.nombre}${e.parte?.userData.desde != null ? ` · ${Math.floor(e.parte.userData.desde)}–${Math.floor(e.parte.userData.hasta)}` : ''}`;
+        og.appendChild(o);
+      }
+      if (og.children.length) sel.appendChild(og);
     }
-    sel.appendChild(og);
+    sel.value = T.sel.id;
   }
   sel.onchange = () => elegir(sel.value);
   const boton = $('t-play');
@@ -146,18 +156,14 @@ export function armarTaller(iglesia: THREE.Object3D, alEntrar: () => void) {
     if (!ts.length) { T.t = d > 0 ? T.sel.hasta : T.sel.desde; return; }
     T.t = d > 0 ? ts.find((x) => x > T.t + 1e-3) ?? T.sel.hasta : [...ts].reverse().find((x) => x < T.t - 0.05) ?? T.sel.desde;
   };
-  $('taller-b').onclick = () => activar(!T.activo);
-
-  // ---------- empezar donde dice la dirección ----------
-  const pedido = new URLSearchParams(location.search).get('taller');
-  if (pedido && E.some((e) => e.id === pedido)) { T.sel = E.find((e) => e.id === pedido)!; sel.value = pedido; T.t = 0; activar(true); jugar(true); }
-  else sel.value = T.sel.id;
 
   return {
     get activo() { return T.activo; },
     get sel() { return T.sel.id; },
     get t() { return T.t; },
-    activar, elegir,
+    activar, elegir, agregarPartes, jugar,
+    // la primera parte de la iglesia (para «Una parte» de la obra)
+    primeraParte: () => E.find((e) => e.parte)?.id ?? null,
     ir(t: number) { jugar(false); T.t = Math.min(T.sel.hasta, Math.max(T.sel.desde, t)); },    // para las capturas de prueba
     // las teclas del taller; devuelve true si la usó
     tecla(ev: KeyboardEvent) {

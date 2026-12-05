@@ -27,9 +27,9 @@ El estilo (Nico, 4-dic, con sus correcciones a la primera versión):
 Título: Prólogo · La villa
 
 ## alba
-[0,9–6,6] Castilla, un lunes de julio. Amanece.
+[0,9–10,1] Castilla, un lunes de julio. Amanece.
 
-## olmo
+## olmo · arriba
 En la plaza, dos niños corren alrededor del olmo.
 
 ## mercado

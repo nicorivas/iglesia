@@ -151,6 +151,10 @@ float mancha(float v, float a){ float fw = max(fwidth(v), 1e-4) * 0.7; return sm
 // tono y lo que queda a la sombra.
 bool esCopa(){ return vKind > 18.5 && vKind < 19.5; }
 bool esSuave(){ return esCopa() || (vKind > 20.5 && vKind < 21.5) || (vKind > 14.5 && vKind < 15.5); }
+// de lejos (de los 50 a los 160 m), el borde entre la luz y la sombra de una copa se quiebra en matas de hojas de un
+// metro: liso, cruzaba todas las copas con la misma diagonal, y cada una parecía de polígonos y ladeada para el mismo
+// lado (Nico, 4-dic). De cerca, las bandas como siempre
+float copaLejos(){ float lj = smoothstep(50.0, 160.0, distance(vWorld, cameraPosition)); return lj * 0.32 * (vn(vec2(vWorld.x + 0.6 * vWorld.y, vWorld.z - 0.5 * vWorld.y) * 0.8) - 0.5); }
 float bandas(float x){ float fw = clamp(fwidth(x), 1e-3, 0.08); return 0.42 * smoothstep(0.06 - fw, 0.06 + fw, x) + 0.58 * smoothstep(0.38 - fw, 0.38 + fw, x); }
 // El país de lejos (serie/pais.ts): de los 1,5 km al horizonte, una malla de alturas del color del pasto agostado, y aquí
 // lo que hay encima, sin geometría y a la escala de verdad: el monte de encinas (manchas grandes, más en las laderas y
@@ -434,7 +438,7 @@ mat.onBeforeCompile = (s) => {
       'shadowWorldNormal * ( directionalLightShadows[ i ].shadowNormalBias + ( aKind > 18.5 && aKind < 19.5 ? 0.5 : 0.0 ) )'));
   s.fragmentShader = HEAD_F + s.fragmentShader
     .replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
-      'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n if (esCopa()) dotNL = bandas(dotNL);'))
+      'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n if (esCopa()) dotNL = bandas(dotNL + copaLejos());'))
     .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (esSuave()) normal = normalize((viewMatrix * vec4(vWN, 0.0)).xyz);')
     .replace('#include <color_fragment>', '#include <color_fragment>\n if (vWorld.y > vCutT || vWorld.z > vZC || dot(vWorld.xz, uSecN) > vSec) discard;\n vec3 nCara = normalize(cross(dFdx(vWorld), dFdy(vWorld)));\n diffuseColor.rgb *= pat(vWorld, nCara, vKind);\n if (uCamOn > 0.5 && vKind > 16.5 && vKind < 20.5 && (vKind < 18.5 || vKind > 19.5)) diffuseColor.rgb = caminos(diffuseColor.rgb, vWorld, nCara, vKind);')
     // la atmósfera: lo que queda más allá de lo que mira la toma se aclara hacia el color del cielo; la de cerca, en

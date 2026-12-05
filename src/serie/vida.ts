@@ -6,14 +6,16 @@
 //
 // Lo que hace cada uno sale de serie/investigacion/la-aldea.md; dónde y cuándo, de cada episodio.
 import * as THREE from 'three';
-import { Builder, BOXN, Mx, MxE, cached, meshOf } from '../motor/geometria';
+import { Builder, Mx, cached, meshOf } from '../motor/geometria';
 import { dynamic } from '../motor/render';
 import { rngOf } from '../motor/util';
 import { Aspecto, CARAS, Gesto, PoseP, conParpadeo, crearPersonaje, gesto, hablar, largoPaso, posar } from '../gente/personaje';
 import { CORO, aspecto } from '../gente/personajes';
+import { TUMBA_1432 } from './cementerio';
 import { Lluvia } from './lluvia';
 import { Vivo, calmar, soplar } from './viento';
 import { fluir } from './pueblo/fuente';
+import { CIGÜEÑA, MULA, OVEJA, VENCEJO } from './animales';
 
 // lo que solo se ve en los episodios: la gente que anda y los pájaros
 export const vida = new THREE.Group(); vida.visible = false; dynamic.add(vida);
@@ -49,6 +51,7 @@ type Paso = { anda: [number, number][]; vel?: number } | { espera: number; pose?
 interface Andante { g: THREE.Object3D; pasos: Paso[]; dur: number; desfase: number; desde: number; hasta: number; solo?: keyof Animo; conCara?: boolean }
 const ANDANTES: Andante[] = [];
 const largo = (p: [number, number][]) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+const suaveV = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const durPaso = (p: Paso) => 'anda' in p ? largo(p.anda) / (p.vel ?? 1.2) : p.espera;
 // solo: si está, el andante sale solo en los planos cuyo ánimo lo pide (los que van a misa, solo cuando hay misa)
 function andante(a: Aspecto, pasos: Paso[], o: { desfase?: number; desde?: number; hasta?: number; solo?: keyof Animo } = {}) {
@@ -56,13 +59,35 @@ function andante(a: Aspecto, pasos: Paso[], o: { desfase?: number; desde?: numbe
   ANDANTES.push({ g, pasos, dur: pasos.reduce((s, p) => s + durPaso(p), 0), desfase: o.desfase ?? 0, desde: o.desde ?? 1190, hasta: o.hasta ?? 1501, solo: o.solo });
   return g;
 }
+// De una espera a la siguiente, la pose, la cara y hacia dónde mira pasan en MEZCLA segundos, no de golpe (Nico, 4-dic:
+// el hortelano «se ve un movimiento poco fluido»: cada espera empezaba con su pose, y el brazo saltaba)
+const MEZCLA = 0.45;
+const BRAZO: [number, number, number] = [0.05, 0.06, -0.15], CERO3: [number, number, number] = [0, 0, 0];
+const mezcla3 = (a: [number, number, number] | undefined, b: [number, number, number] | undefined, def: [number, number, number], k: number): [number, number, number] | undefined =>
+  !a && !b ? undefined : [0, 1, 2].map((i) => (a ?? def)[i] + ((b ?? def)[i] - (a ?? def)[i]) * k) as [number, number, number];
+function mezclarPose(a: PoseP, b: PoseP, k: number): PoseP {
+  const n = (x?: number, y?: number) => (x ?? 0) + ((y ?? 0) - (x ?? 0)) * k;
+  return { ...b, lean: n(a.lean, b.lean), giro: n(a.giro, b.giro), ladeo: n(a.ladeo, b.ladeo), manoD: n(a.manoD, b.manoD), manoI: n(a.manoI, b.manoI), peso: n(a.peso, b.peso),
+    cabeza: mezcla3(a.cabeza, b.cabeza, CERO3, k), brazoD: mezcla3(a.brazoD, b.brazoD, BRAZO, k), brazoI: mezcla3(a.brazoI, b.brazoI, BRAZO, k) };
+}
+function mezclarGesto(a: Gesto, b: Gesto, k: number): Gesto {
+  const out: Gesto = { ...b };
+  for (const c of ['abre', 'ancho', 'sonrisa', 'asimetria', 'cejas', 'ceno', 'pena', 'parpado', 'feliz'] as const) {
+    const def = c === 'parpado' ? 1 : 0;
+    if (a[c] !== undefined || b[c] !== undefined) out[c] = (a[c] ?? def) + ((b[c] ?? def) - (a[c] ?? def)) * k;
+  }
+  if (a.mira || b.mira) { const ma = a.mira ?? [0, 0], mb = b.mira ?? [0, 0]; out.mira = [ma[0] + (mb[0] - ma[0]) * k, ma[1] + (mb[1] - ma[1]) * k]; }
+  return out;
+}
+const angulo = (a: number, b: number, k: number) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * k; };
 function mover(A: Andante, seg: number, año: number, animo: Animo) {
   A.g.visible = año >= A.desde && año < A.hasta && (!A.solo || !!animo[A.solo]);
   if (!A.g.visible) return;
   let t = ((seg + A.desfase) % A.dur + A.dur) % A.dur, ultimo: [number, number] = [A.g.position.x, A.g.position.z];
+  let antes: Paso | null = A.pasos.length > 1 ? A.pasos[A.pasos.length - 1] : null;
   for (const p of A.pasos) {
     const d = durPaso(p);
-    if (t > d) { if ('anda' in p) ultimo = p.anda[p.anda.length - 1]; t -= d; continue; }
+    if (t > d) { if ('anda' in p) ultimo = p.anda[p.anda.length - 1]; t -= d; antes = p; continue; }
     if ('anda' in p) {
       let resta = t * (p.vel ?? 1.2);
       for (let i = 0; i < p.anda.length - 1; i++) {
@@ -80,10 +105,19 @@ function mover(A: Andante, seg: number, año: number, animo: Animo) {
       if (A.conCara) { gesto(A.g, {}); A.conCara = false; }
     } else {
       A.g.position.set(ultimo[0], 0.05, ultimo[1]);
-      if (p.mira) A.g.rotation.y = Math.atan2(p.mira[0] - ultimo[0], p.mira[1] - ultimo[1]);
-      posar(A.g, { respira: seg * 1.3, ...(p.pose ? p.pose(t / p.espera, t) : {}) });
-      if (p.cara) { gesto(A.g, conParpadeo(p.cara(t / p.espera, t), seg + A.desfase * 0.37)); A.conCara = true; }
-      else if (A.conCara) { gesto(A.g, {}); A.conCara = false; }
+      const prev = antes && 'espera' in antes && t < MEZCLA ? antes : null, k = prev ? suaveV(t / MEZCLA) : 1;
+      let pose: PoseP = p.pose ? p.pose(t / p.espera, t) : {};
+      if (prev) pose = mezclarPose(prev.pose ? prev.pose(1, prev.espera) : {}, pose, k);
+      if (p.mira) {
+        const rumbo = Math.atan2(p.mira[0] - ultimo[0], p.mira[1] - ultimo[1]);
+        A.g.rotation.y = prev?.mira ? angulo(Math.atan2(prev.mira[0] - ultimo[0], prev.mira[1] - ultimo[1]), rumbo, k) : rumbo;
+      }
+      posar(A.g, { respira: seg * 1.3, ...pose });
+      if (p.cara || prev?.cara) {
+        let cara: Gesto = p.cara ? p.cara(t / p.espera, t) : {};
+        if (prev) cara = mezclarGesto(prev.cara ? prev.cara(1, prev.espera) : {}, cara, k);
+        gesto(A.g, conParpadeo(cara, seg + A.desfase * 0.37)); A.conCara = true;
+      } else if (A.conCara) { gesto(A.g, {}); A.conCara = false; }
     }
     return;
   }
@@ -92,7 +126,6 @@ function mover(A: Andante, seg: number, año: number, animo: Animo) {
 // ---------- los pájaros ----------
 // Vencejos que giran sobre la plaza (llegan en primavera y se van en verano ⟨por verificar⟩) y las cigüeñas del nido
 // de la espadaña: una en el nido, la otra planeando en círculos.
-const ALA = (color: number, envergadura: number, cuerda: number) => cached(`ala-${color}-${envergadura}`, (b) => b.add(BOXN, Mx(envergadura / 4, 0, 0, envergadura / 2, 0.02, cuerda), { color }));
 interface Pajaro { g: THREE.Group; d: THREE.Mesh; i: THREE.Mesh; vuelo: (seg: number) => { p: THREE.Vector3; rumbo: number; aleteo: number }; desde: number; hasta: number }
 const PAJAROS: Pajaro[] = [];
 function pajaro(cuerpo: THREE.BufferGeometry, ala: THREE.BufferGeometry, vuelo: Pajaro['vuelo'], desde = 1190, hasta = 1501) {
@@ -146,7 +179,13 @@ const REBAÑOS: Rebaño[] = [];
 // grieta: el año en que se raja la iglesia vieja (VIEJA_PLAN, iglesia.ts), para el maestro que viene a verla; MAESTRO,
 // dónde se para a mirarla, a unos tres metros del muro sur (e0.ts lo encuadra)
 export const MAESTRO: [number, number] = [-5.4, 6.4];
+// cuándo está maestre Lope (y el cura, y Pero) frente a la grieta: después del plano de la grieta, que corre el año de
+// 1437,65 a 1438,25 (e0.ts); antes, con grieta + 0,3, aparecían de la nada en medio de ese plano (Nico, 4-dic)
+// los años del prólogo, en que la gente de la villa que se ve de cerca es la de la biblia (Pero de niño, Catalina, su
+// madre); antes y después, vecinos cualquiera; y dónde está enterrado el padre de Pero
+const PROLOGO = [1436.4, 1439.5] as const, PADRE: [number, number] = [TUMBA_1432.x, TUMBA_1432.z];
 export function armarVida(grieta: number) {
+  const VISITA = grieta + 0.6;
   const R = rngOf(1437);
   // las vecinas: unas con toca y otras con pañuelo, la saya de otro tono que el cuerpo
   const RV = rngOf(1437);                // un azar propio para la ropa: no corre el de lo demás
@@ -171,22 +210,27 @@ export function armarVida(grieta: number) {
   const ELLA = enPuesto(0, -0.85), EL = enPuesto(0, 0.95), CASA: [number, number] = [-23.5, 3.5];
   const ida = Math.hypot(ELLA[0] - CASA[0], ELLA[1] - CASA[1]) / 1.2;
   const compra: PoseP = { brazoD: [-0.55, 0.1, -0.7], manoD: -0.4, cabeza: [0.05, 0, 0] };
-  andante(vecina(0xb0603e, { sombrero: 'pañuelo', colorSombrero: 0xc9a66b }), [
+  // (en los años del prólogo, la que compra es la madre de Pero, viuda: los personajes de la biblia son la gente de la
+  // villa, aunque el texto no los nombre; Nico, 4-dic: «si 20 capítulos más tarde mostramos la boda… un flashback»)
+  const compradora = vecina(0xb0603e, { sombrero: 'pañuelo', colorSombrero: 0xc9a66b });
+  const comprar = (a: Aspecto, desde: number, hasta: number) => andante(a, [
     { anda: [CASA, ELLA] },
-    { espera: 2.2, mira: EL, pose: (u) => u < 0.5 ? { brazoD: [-0.9 * Math.sin(u * Math.PI * 2), 0.1, -0.3], cabeza: [0.3, 0, 0] } : compra,
-      cara: (u, s) => u < 0.45 ? hablar(s, { sonrisa: 0.3, mira: [0.15, -0.8] }) : hablar(s, { ...CARAS.sonrie, mira: [0, 0.35] }, 0.8) },
+    // (señala y pregunta, y después se queda en la pose de comprar: dos esperas, para que una pase a la otra sin salto)
+    { espera: 1.1, mira: EL, pose: (u) => ({ brazoD: [-0.9 * Math.sin(Math.min(1, u * 1.1) * Math.PI), 0.1, -0.3], cabeza: [0.3, 0, 0] }), cara: (_u, s) => hablar(s, { sonrisa: 0.3, mira: [0.15, -0.8] }) },
+    { espera: 1.1, mira: EL, pose: () => compra, cara: (_u, s) => hablar(s + 1.1, { ...CARAS.sonrie, mira: [0, 0.35] }, 0.8) },
     { espera: 2.5, mira: EL, pose: (u) => ({ ...compra, brazoD: [-0.5, 0.1, -0.5 - 0.4 * Math.sin(u * Math.PI * 3)] }), cara: (u) => ({ ...CARAS.sonrie, sonrisa: 0.6 + 0.3 * u, mira: [0, 0.3] }) },
     { espera: 1.2, mira: EL, pose: () => ({ brazoI: [-0.6, 0.1, -0.9], cabeza: [0.1, 0, 0] }), cara: () => ({ ...CARAS.rie, abre: 0.3, mira: [0, 0.2] }) },
     { anda: [ELLA, CASA] },
     { espera: 4 },
-  ], { desde: 1420, desfase: 0 });
+  ], { desde, hasta, desfase: 0 });
+  comprar(compradora, 1420, PROLOGO[0]); comprar(aspecto('madre', 1437), PROLOGO[0], PROLOGO[1]); comprar(compradora, PROLOGO[1], 1501);
   const tabla: PoseP = { lean: 0.22, brazoD: [-0.65, 0.12, -0.45], brazoI: [-0.65, 0.12, -0.45], cabeza: [0.35, 0, 0] };
   const hortelano = andante({ altura: 1.67, tunica: 0x8a7350, calzas: 0x5a4a3a, pelo: { color: 0x9a9088, forma: 'corto' }, barba: 'corta', sombrero: 'paja', colorSombrero: 0xd8c08a,
     delantal: 0xe0d8c4, nariz: 'gorda', complexion: 1.15 }, [
     { espera: ida - 0.6, mira: ELLA, pose: (u) => ({ ...tabla, giro: 0.25 * Math.sin(u * 9), brazoD: [-0.65 - 0.2 * Math.sin(u * 23), 0.12, -0.45] }), cara: () => ({ mira: [0.2, -0.7], parpado: 0.85 }) },
     { espera: 0.6 + 2.2, mira: ELLA, pose: (u) => ({ ...tabla, lean: 0.12 * (1 - u), cabeza: [0.1 - 0.1 * u, 0, 0.06] }),
-      cara: (u, s) => u < 0.25 ? { ...CARAS.sorpresa, abre: 0, mira: [0, 0.1] } : hablar(s, CARAS.sonrie) },
-    { espera: 2.5, mira: ELLA, pose: () => ({ brazoD: [-0.9, 0.1, -0.5], manoD: -0.5, cabeza: [0.12, 0, 0] }), cara: (u, s) => u < 0.5 ? hablar(s * 0.8, { ...CARAS.sonrie, mira: [0, -0.4] }, 0.7) : { ...CARAS.sonrie, feliz: 0.6, mira: [0, 0.1] } },
+      cara: (u, s) => mezclarGesto({ ...CARAS.sorpresa, abre: 0, mira: [0, 0.1] }, hablar(s, CARAS.sonrie), suaveV((u - 0.22) / 0.1)) },
+    { espera: 2.5, mira: ELLA, pose: () => ({ brazoD: [-0.9, 0.1, -0.5], manoD: -0.5, cabeza: [0.12, 0, 0] }), cara: (u, s) => mezclarGesto(hablar(s * 0.8, { ...CARAS.sonrie, mira: [0, -0.4] }, 0.7), { ...CARAS.sonrie, feliz: 0.6, mira: [0, 0.1] }, suaveV((u - 0.45) / 0.1)) },
     { espera: 1.2, mira: ELLA, pose: () => ({ brazoD: [-1.2, 0.05, -0.25], brazoI: [-1.1, 0.05, -0.3], cabeza: [0.05, 0, 0.08] }), cara: () => CARAS.rie },
     { espera: ida + 4, mira: ELLA, pose: (u) => ({ ...tabla, giro: 0.25 * Math.sin(u * 13), brazoI: [-0.65 - 0.2 * Math.sin(u * 31), 0.12, -0.45] }) },
   ], { desde: 1420, desfase: 0 });
@@ -210,25 +254,42 @@ export function armarVida(grieta: number) {
   // la señala y se queda mirándola con las manos atrás; de cerca, la cara: primero preocupado, después la duda
   andante(aspecto('lope', 1438), [
     { anda: [[-3, 9], MAESTRO], vel: 0.8 },
-    { espera: 4.5, mira: [-6.4, 3.3], pose: (u) => ({ cabeza: [-0.42, 0, u > 0.45 ? 0.08 : 0], brazoD: u > 0.45 ? [-2.0, 0.2, -0.05] : [0.05, 0.06, -0.15], manoD: u > 0.45 ? -0.3 : 0 }),
-      cara: (u, s) => u < 0.45 ? { ...CARAS.preocupa, mira: [0, 0.8] } : u < 0.8 ? hablar(s, { ...CARAS.preocupa, mira: [0, 0.8] }, 0.6) : { ...CARAS.duda, asimetria: 0.6, mira: [0, 0.8] } },
+    // (el brazo sube a señalar en 0,4 s, y la cara pasa de una a otra en 0,3: antes, de un cuadro al otro, y en el
+    // plano de cerca el brazo aparecía de golpe; Nico, 4-dic)
+    { espera: 4.5, mira: [-6.4, 3.3], pose: (u) => mezclarPose({ cabeza: [-0.42, 0, 0], brazoD: [0.05, 0.06, -0.15], manoD: 0 }, { cabeza: [-0.42, 0, 0.08], brazoD: [-2.0, 0.2, -0.05], manoD: -0.3 }, suaveV((u - 0.43) / 0.09)),
+      cara: (u, s) => { const mira: [number, number] = [0, 0.8], a = { ...CARAS.preocupa, mira };
+        return mezclarGesto(mezclarGesto(a, hablar(s, a, 0.6), suaveV((u - 0.43) / 0.06)), { ...CARAS.duda, asimetria: 0.6, mira }, suaveV((u - 0.78) / 0.06)); } },
     { espera: 60, mira: [-6.4, 3.3], pose: () => ({ cabeza: [-0.3, 0.2, 0], brazoD: [0.35, -0.15, -1.6], brazoI: [0.35, -0.15, -1.6] }), cara: () => ({ ...CARAS.duda, mira: [0, 0.6] }) },
-  ], { desde: grieta + 0.3, hasta: 1438.6 });
+  ], { desde: VISITA, hasta: 1438.6 });
+  // don Fernando, el cura, ya está junto al muro cuando llega Lope: le muestra la grieta y después se queda con las manos
+  // juntas; y Pero, de lejos, bajo la lluvia, mira al maestro (en 1440 entra de aprendiz con él)
+  andante(aspecto('cura', 1437), [
+    { espera: 5.5, mira: [-6.4, 3.6], pose: (u) => ({ cabeza: [-0.35, 0, 0], brazoD: mezcla3([-2.1, 0.25, -0.05], [-0.4, 0.05, -0.6], BRAZO, suaveV((u - 0.85) / 0.08)), manoD: -0.3 }) },
+    { espera: 60, mira: [-5.6, 4.0], pose: () => ({ cabeza: [-0.2, 0.15, 0], brazoD: [-0.4, 0.05, -0.6], brazoI: [-0.4, 0.05, -0.6] }), cara: () => ({ ...CARAS.preocupa }) },
+  ], { desde: VISITA, hasta: 1438.6 }).position.set(-6.9, 0, 6.9);
+  andante(aspecto('pero', 1437.8), [{ espera: 70, mira: MAESTRO, pose: () => ({ cabeza: [0.05, 0, 0] }) }], { desde: VISITA, hasta: 1438.6 }).position.set(-3.4, 0, 8.1);
+  // en el verano de 1437, al mediodía, la madre de Pero y él junto a la sepultura de su padre (la de 1432, delante del
+  // tramo que después se raja: cementerio.ts)
+  const [tx, tz] = PADRE;
+  andante(aspecto('madre', 1437), [{ espera: 70, mira: [tx, tz], pose: () => ({ cabeza: [0.4, 0, 0], brazoD: [-0.35, 0.05, -0.55], brazoI: [-0.35, 0.05, -0.55] }) }], { desde: 1437.5, hasta: 1437.62 }).position.set(tx - 0.3, 0, tz + 1.05);
+  andante(aspecto('pero', 1437), [{ espera: 70, mira: [tx, tz], pose: () => ({ cabeza: [0.3, 0, 0] }) }], { desde: 1437.5, hasta: 1437.62 }).position.set(tx + 0.45, 0, tz + 1.0);
   // dos que cruzan la plaza, cada uno a su paso
   andante(vecino(CORO[1]), [{ anda: [[-44, -2], [-18, 4]] }, { espera: 3, mira: [-14, 4] }, { anda: [[-18, 4], [-44, -2]] }, { espera: 2 }], { desfase: 6 });
   andante(vecina(CORO[4], { delantal: null }), [{ anda: [[-20, -12], [-38, 6]], vel: 1.0 }, { espera: 2 }, { anda: [[-38, 6], [-20, -12]], vel: 1.0 }, { espera: 2 }], { desfase: 3 });
   // a la fuente y de vuelta
   // (al caño del sur de la fuente, rodeando el abrevadero: pueblo/fuente.ts)
   andante(vecina(0x7a8aa0), [{ anda: [[-36, -20], [-30, -8], [-24, -10.65]], vel: 1.0 }, { espera: 5, mira: [-24, -13], pose: (u) => ({ lean: 0.5 * Math.sin(Math.min(1, u * 2) * Math.PI), brazoD: [-1.0, 0.1, -0.3], brazoI: [-1.0, 0.1, -0.3] }) }, { anda: [[-24, -10.65], [-30, -8], [-36, -20]], vel: 0.9 }, { espera: 3 }], { desde: 1330, desfase: 14.5 });
-  // niños que se persiguen alrededor del olmo
+  // niños que se persiguen alrededor del olmo; en los años del prólogo, Pero (de 11) y Catalina (de 5), que se casan en
+  // 1452 (la biblia): la boda podrá volver a este olmo
+  const pts: [number, number][] = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [-11 + 3.2 * Math.cos(a), 18.6 + 2.4 * Math.sin(a)]; });
   for (let k = 0; k < 2; k++) {
-    const pts: [number, number][] = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [-11 + 3.2 * Math.cos(a), 18.6 + 2.4 * Math.sin(a)]; });
-    andante(niño(CORO[(k * 3 + 2) % CORO.length], k % 2 === 1), [{ anda: pts, vel: 2.6 }], { desfase: k * 1.6, desde: 1250 });
+    const anonimo = niño(CORO[(k * 3 + 2) % CORO.length], k % 2 === 1), suyo = k === 0 ? aspecto('pero', 1437) : aspecto('catalina', 1437);
+    const correr = (a: Aspecto, desde: number, hasta: number) => andante(a, [{ anda: pts, vel: 2.6 }], { desfase: k * 1.6, desde, hasta });
+    correr(anonimo, 1250, PROLOGO[0]); correr(suyo, PROLOGO[0], PROLOGO[1]); correr(anonimo, PROLOGO[1], 1501);
   }
 
   // los vencejos: ocho, en dos corros sobre la plaza
-  const cuerpoV = cached('vencejo', (b) => b.add(BOXN, Mx(0, 0, 0, 0.07, 0.06, 0.18), { color: 0x34343e }));
-  const alaV = ALA(0x34343e, 0.42, 0.08);
+  const cuerpoV = VENCEJO.cuerpo(), alaV = VENCEJO.ala();
   for (let k = 0; k < 8; k++) {
     const cx = k < 4 ? -30 : -18, cz = k < 4 ? -2 : 6, r = 9 + 6 * R(), y = 13 + 7 * R(), w = (0.8 + 0.4 * R()) * (k % 2 ? 1 : -1), f = R() * 6.3;
     pajaro(cuerpoV, alaV, (s) => {
@@ -237,66 +298,61 @@ export function armarVida(grieta: number) {
     });
   }
   // las cigüeñas: el nido está en la espadaña de la vieja desde 1230 (iglesia.ts)
-  const cuerpoC = cached('cigüeña', (b) => {
-    b.add(BOXN, Mx(0, 0, 0, 0.32, 0.3, 0.75), { color: 0xf4f1ea });                 // el cuerpo
-    b.add(BOXN, Mx(0, 0.25, 0.42, 0.12, 0.12, 0.3), { color: 0xf4f1ea });           // el cuello
-    b.add(BOXN, Mx(0, 0.25, 0.72, 0.05, 0.05, 0.32), { color: 0xd8513a });          // el pico
-    b.add(BOXN, Mx(0, -0.05, -0.55, 0.04, 0.04, 0.5), { color: 0xd8513a });         // las patas, atrás en vuelo
-  });
-  // a escala: de 1,9 a 2,1 m de punta a punta
-  const alaC = cached('ala-cigüeña', (b) => {
-    b.add(BOXN, Mx(0.33, 0, 0, 0.66, 0.03, 0.38), { color: 0xf4f1ea });
-    b.add(BOXN, Mx(0.82, 0, -0.02, 0.32, 0.03, 0.36), { color: 0x2c2c34 });         // las puntas negras
-  });
-  // la que vuelve al nido: llega planeando desde el este y se posa (segundos 0 a 5 de cada 40), se queda, y vuelve a salir
-  const NIDO = new THREE.Vector3(-13, 13.75, -0.35), DESDE = new THREE.Vector3(14, 17.5, -12), FUERA = new THREE.Vector3(-36, 24, 14);
+  const cuerpoC = CIGÜEÑA.vuelo(), alaC = CIGÜEÑA.ala();
+  // la que vuelve al nido: llega planeando desde el este y se posa (segundos 0 a 5 de cada 40), se queda, y vuelve a salir.
+  // Al llegar se queda un momento en el aire, medio metro sobre el nido, y ahí se cambia por la de pie (la de al lado,
+  // `otra`), que trae las alas abiertas, baja aleteando y las pliega; al salir, al revés. Antes se cambiaba en el nido,
+  // de un cuadro al otro, y la cigüeña saltaba (Nico, 4-dic: «las cigüeñas también»)
+  const NIDO = new THREE.Vector3(-13, 13.45 + 0.7, -0.45), ARRIBA = NIDO.clone().add(new THREE.Vector3(0, 0.45, 0));
+  const DESDE = new THREE.Vector3(14, 17.5, -12), FUERA = new THREE.Vector3(-36, 24, 14), RUMBO_POSADA = -2.4;
+  const POSA = 4.6, SALE = 25, ALZA = 0.4, LEVANTA = SALE + ALZA, FUERA_DE_VISTA = new THREE.Vector3(0, -100, 0);
   const enVuelo = (u: number): THREE.Vector3 => {
-    if (u < 5) { const e = 1 - (1 - u / 5) ** 2; return DESDE.clone().lerp(NIDO, e).add(new THREE.Vector3(0, 2.5 * Math.sin(e * Math.PI) * (1 - e), 0)); }
-    if (u < 25) return NIDO.clone();
-    if (u < 32) { const e = ((u - 25) / 7) ** 1.5; return NIDO.clone().lerp(FUERA, e); }
+    if (u < POSA) { const e = 1 - (1 - u / POSA) ** 2; return DESDE.clone().lerp(ARRIBA, e).add(new THREE.Vector3(0, 2.5 * Math.sin(e * Math.PI) * (1 - e), 0)); }
+    if (u < LEVANTA) return ARRIBA.clone();
+    if (u < 32) { const e = ((u - LEVANTA) / (32 - LEVANTA)) ** 1.5; return ARRIBA.clone().lerp(FUERA, e); }
     const e = (u - 32) / 8, a = e * Math.PI;                     // de vuelta al este, en un arco por el sur
     return FUERA.clone().lerp(DESDE, e).add(new THREE.Vector3(0, 3 * Math.sin(a), 18 * Math.sin(a)));
   };
+  const batir = (s: number) => 0.5 + 0.5 * Math.sin(s * 9);   // el aleteo fuerte, al frenar y al despegar
   pajaro(cuerpoC, alaC, (s) => {
-    const u = ((s % 40) + 40) % 40, p = enVuelo(u), q = enVuelo(u + 0.05), posada = u >= 5 && u < 25;
-    const frena = u > 3.6 && u < 5 ? 1 : 0;
-    return { p: posada ? new THREE.Vector3(0, -100, 0) : p, rumbo: Math.atan2(q.x - p.x, q.z - p.z),
-      aleteo: frena ? 0.5 + 0.5 * Math.sin(s * 9) : 0.12 + 0.3 * Math.max(0, Math.sin(s * 0.7)) * Math.sin(s * 4.5) };
+    const u = ((s % 40) + 40) % 40, p = enVuelo(u), q = enVuelo(u + 0.05), posada = u >= POSA && u < LEVANTA;
+    // se gira hacia donde va a quedar antes de posarse, y al salir parte mirando hacia allá
+    const gira = u < POSA ? suaveV((u - POSA + 0.8) / 0.7) : u < 32 ? 1 - suaveV((u - LEVANTA) / 0.6) : 0;
+    const frena = (u > POSA - 1.4 && u < POSA) || (u >= LEVANTA && u < LEVANTA + 1.2);
+    return { p: posada ? FUERA_DE_VISTA : p, rumbo: angulo(Math.atan2(q.x - p.x, q.z - p.z), RUMBO_POSADA, gira),
+      aleteo: frena ? batir(s) : 0.12 + 0.3 * Math.max(0, Math.sin(s * 0.7)) * Math.sin(s * 4.5) };
   }, 1230, 1496.2);
   // la que está en el nido, de pie, crotorando de vez en cuando (la cabeza atrás y el pico arriba)
-  // de pie, a escala: algo más de un metro hasta la cabeza
-  const pie = cached('cigüeña-de-pie', (b) => {
-    b.add(BOXN, Mx(0, 0.7, 0, 0.28, 0.3, 0.58), { color: 0xf4f1ea });
-    b.add(BOXN, Mx(0, 0.7, -0.12, 0.29, 0.12, 0.38), { color: 0x2c2c34 });
-    for (const x of [-0.07, 0.07]) b.add(BOXN, Mx(x, 0.28, 0, 0.04, 0.56, 0.04), { color: 0xd8513a });
-  });
-  const cab = cached('cigüeña-cabeza', (b) => {
-    b.add(BOXN, Mx(0, 0.18, 0, 0.09, 0.36, 0.09), { color: 0xf4f1ea });
-    b.add(BOXN, Mx(0, 0.36, 0.17, 0.045, 0.045, 0.26), { color: 0xd8513a });
-  });
+  const pie = CIGÜEÑA.dePie(), cab = CIGÜEÑA.cabeza();
   // dos pollos en el nido, en verano (la-aldea.md: cigüeñas con pollos en julio)
-  const pollo = cached('pollo', (b) => { b.add(BOXN, Mx(0, 0.24, 0, 0.26, 0.28, 0.42), { color: 0xe9e6de }); b.add(BOXN, Mx(0, 0.48, 0.12, 0.09, 0.24, 0.09), { color: 0xe9e6de }); b.add(BOXN, Mx(0, 0.58, 0.26, 0.04, 0.04, 0.2), { color: 0x3a3a40 }); });   // en julio, casi del tamaño de los padres
+  const pollo = CIGÜEÑA.pollo();
   for (const [dx, dz, r] of [[0.35, 0.1, 1.2], [0.25, -0.3, 2.4]] as const) { const m = meshOf(pollo); m.position.set(-13 + dx, 13.45, dz); m.rotation.y = r; vida.add(m); POLLOS.push(m); }
   const enNido = new THREE.Group(), cabeza = meshOf(cab); cabeza.position.set(0, 0.8, 0.27);
   enNido.add(meshOf(pie), cabeza); enNido.position.set(-13, 13.45, 0.25); enNido.rotation.y = 0.6; vida.add(enNido);
   PAJAROS.push({ g: enNido, d: cabeza, i: cabeza, desde: 1230, hasta: 1496.2,
     vuelo: () => ({ p: enNido.position, rumbo: 0.6, aleteo: 0 }) });
-  // la que llegó, de pie a su lado mientras está posada; las dos crotoran al encontrarse
-  const otra = new THREE.Group(), cabeza2 = meshOf(cab); cabeza2.position.set(0, 0.8, 0.27);
-  otra.add(meshOf(pie), cabeza2); otra.position.set(-13, 13.45, -0.45); otra.rotation.y = -2.4; vida.add(otra);
-  PAJAROS.push({ g: otra, d: cabeza2, i: cabeza2, desde: 1230, hasta: 1496.2,
-    vuelo: (s) => { const u = ((s % 40) + 40) % 40; return { p: u >= 5 && u < 25 ? otra.position.set(-13, 13.45, -0.45) : new THREE.Vector3(0, -100, 0), rumbo: -2.4, aleteo: 0 }; } });
-  const crotora = (s: number) => { const u = ((s % 40) + 40) % 40; return u >= 5 && u < 9 ? Math.sin((u - 5) / 4 * Math.PI) : Math.max(0, Math.sin(s * 0.45)) ** 8 * 0.6; };
+  // la que llegó, de pie a su lado mientras está posada; las dos crotoran al encontrarse. Trae las alas de la que vuela:
+  // abiertas mientras baja al nido, se pliegan (se acortan hasta quedar bajo el negro del lomo) y no se ven más
+  const otra = new THREE.Group(), cabeza2 = meshOf(cab), alaD = meshOf(alaC), alaI = meshOf(alaC); cabeza2.position.set(0, 0.8, 0.27);
+  for (const a of [alaD, alaI]) a.position.set(0, 0.76, 0);
+  otra.add(meshOf(pie), cabeza2, alaD, alaI); otra.position.set(NIDO.x, NIDO.y - 0.7, NIDO.z); otra.rotation.y = RUMBO_POSADA; vida.add(otra);
+  const enElNido = new THREE.Vector3();
+  PAJAROS.push({ g: otra, d: alaD, i: alaI, desde: 1230, hasta: 1496.2,
+    vuelo: (s) => {
+      const u = ((s % 40) + 40) % 40;
+      if (u < POSA || u >= LEVANTA) return { p: FUERA_DE_VISTA, rumbo: RUMBO_POSADA, aleteo: 0 };
+      const abajo = u < SALE ? suaveV((u - POSA) / ALZA) : 1 - suaveV((u - SALE) / ALZA);
+      const abiertas = u < SALE ? 1 - suaveV((u - POSA - 0.15) / 0.5) : suaveV((u - SALE + 0.3) / 0.5);
+      alaD.visible = alaI.visible = abiertas > 0.01;
+      alaD.scale.x = 0.15 + 0.85 * abiertas; alaI.scale.x = -alaD.scale.x;
+      return { p: enElNido.set(NIDO.x, NIDO.y - 0.7 + (ARRIBA.y - NIDO.y) * (1 - abajo), NIDO.z), rumbo: RUMBO_POSADA, aleteo: abiertas * batir(s) };
+    } });
+  const crotora = (s: number) => { const u = ((s % 40) + 40) % 40; return Math.max(u >= 5 && u < 9 ? Math.sin((u - 5) / 4 * Math.PI) : 0, Math.max(0, Math.sin(s * 0.45)) ** 8 * 0.6); };   // (sin saltos al empezar y al terminar)
   CROTORAR.push((s) => { const c = crotora(s); cabeza.rotation.x = -1.2 * c + 0.15 * c * Math.sin(s * 30); cabeza2.rotation.x = -1.2 * c + 0.15 * c * Math.sin(s * 31 + 1); });
 
   armarLluvia();
   // un pastor con sus ovejas, por el camino de la cantera, afuera de la villa
-  // a escala: 1,2 m de largo y unos 70 cm a la cruz
-  const oveja = cached('oveja', (b) => {
-    b.add(new THREE.IcosahedronGeometry(1, 0), Mx(0, 0.62, 0, 0.34, 0.3, 0.6), { color: 0xeee6d4, jitter: 0.05 });
-    b.add(BOXN, Mx(0, 0.74, 0.66, 0.16, 0.2, 0.26), { color: 0x4a4038 });
-    for (const [x, z] of [[-0.13, 0.32], [0.13, 0.32], [-0.13, -0.32], [0.13, -0.32]]) b.add(BOXN, Mx(x, 0.22, z, 0.07, 0.44, 0.07), { color: 0x4a4038 });
-  });
+  const oveja = OVEJA();
   const ovejas: THREE.Mesh[] = [];
   for (let k = 0; k < 14; k++) { const m = meshOf(oveja); m.userData = { dx: (R() - 0.5) * 3.0, dz: -k * 0.75 - R() * 0.6, f: R() * 6 }; vida.add(m); ovejas.push(m); }
   // el pastor va detrás, al mismo paso: los dos dan la vuelta en el mismo segundo (34 m a 0,7 m/s)
@@ -341,9 +397,11 @@ function pastorear(seg: number, año: number) {
     const v = año >= R.desde && año < R.hasta, c = R.ruta(seg);
     for (const m of R.ovejas) {
       m.visible = v; if (!v) continue;
-      const u = m.userData, ramonea = Math.sin(seg * 0.8 + u.f) > 0.6;
-      m.position.set(c.x - 2.2 + u.dz + 0.25 * Math.sin(seg * 0.5 + u.f), ramonea ? -0.04 : 0.02 * Math.abs(Math.sin(seg * 7 + u.f)), c.z + u.dx);
-      m.rotation.set(ramonea ? 0.25 : 0, c.rumbo + 0.3 * Math.sin(seg * 0.3 + u.f), 0);
+      // (bajar a pastar y volver a levantar la cabeza lleva un rato: antes pasaba de un cuadro al otro, y la oveja saltaba;
+      // y al andar, apenas se mece: antes rebotaba)
+      const u = m.userData, ramonea = suaveV((Math.sin(seg * 0.8 + u.f) - 0.45) / 0.35);
+      m.position.set(c.x - 2.2 + u.dz + 0.25 * Math.sin(seg * 0.5 + u.f), -0.04 * ramonea, c.z + u.dx);
+      m.rotation.set(0.25 * ramonea, c.rumbo + 0.3 * Math.sin(seg * 0.3 + u.f), 0.025 * Math.sin(seg * 3.5 + u.f) * (1 - ramonea));
     }
   }
 }
@@ -366,17 +424,6 @@ function enCamino(c: [number, number][], d: number) {
   }
   return { x: c[0][0], z: c[0][1], dx: 1, dz: 0 };
 }
-// una mula de carga, mirando a +z: 2 m de largo y 1,4 a la cruz, con la albarda y los serones de esparto
-const MULA = (pelo: number) => cached('mula-' + pelo, (b) => {
-  for (const [x, z] of [[-0.17, 0.48], [0.17, 0.48], [-0.17, -0.48], [0.17, -0.48]]) b.add(BOXN, Mx(x, 0.4, z, 0.13, 0.8, 0.13), { color: pelo });
-  b.add(BOXN, Mx(0, 1.05, 0, 0.5, 0.55, 1.25), { color: pelo, jitter: 0.03 });
-  b.add(BOXN, MxE(0, 1.38, 0.72, -0.65, 0, 0, 0.24, 0.6, 0.3), { color: pelo });
-  b.add(BOXN, MxE(0, 1.55, 1.02, 0.55, 0, 0, 0.21, 0.24, 0.52), { color: pelo });
-  for (const x of [-0.07, 0.07]) b.add(BOXN, MxE(x, 1.82, 0.86, -0.25, 0, x * 3, 0.05, 0.28, 0.07), { color: pelo });
-  b.add(BOXN, MxE(0, 0.9, -0.68, 0.25, 0, 0, 0.07, 0.55, 0.07), { color: 0x3a2e26 });
-  b.add(BOXN, Mx(0, 1.4, 0, 0.62, 0.17, 0.82), { color: 0x5a4632 });                       // la albarda
-  for (const x of [-0.42, 0.42]) b.add(BOXN, Mx(x, 1.08, 0, 0.26, 0.48, 0.62), { color: 0xc8a96a, jitter: 0.04 });   // los serones
-});
 function recua(camino: [number, number][], vel: number, d0: number, quien: Aspecto, siguen: Seguidor[], pausa = 3) {
   const largo0 = largo(camino), dur = largo0 / vel + pausa, desfase = d0 / vel;
   andante(quien, [{ anda: camino, vel }, { espera: pausa }], { desfase, desde: 1300 });
@@ -389,9 +436,9 @@ function arrear(seg: number, año: number) {
     for (const s of R.siguen) {
       s.m.visible = año >= 1300;
       const q = enCamino(R.camino, Math.max(0, d - s.atras)), nx = -q.dz, nz = q.dx, paso = anda ? seg * (s.oveja ? 7 : 5) + s.f : 0;
-      const ramonea = s.oveja && Math.sin(seg * 0.8 + s.f) > 0.75;
-      s.m.position.set(q.x + nx * s.lado + (s.oveja ? 0.2 * Math.sin(seg * 0.5 + s.f) : 0), ramonea ? -0.04 : 0.025 * Math.abs(Math.sin(paso)), q.z + nz * s.lado);
-      s.m.rotation.set(ramonea ? 0.25 : 0, Math.atan2(q.dx, q.dz) + (s.oveja ? 0.25 * Math.sin(seg * 0.3 + s.f) : 0), 0.03 * Math.sin(paso));
+      const ramonea = s.oveja ? suaveV((Math.sin(seg * 0.8 + s.f) - 0.6) / 0.3) : 0;
+      s.m.position.set(q.x + nx * s.lado + (s.oveja ? 0.2 * Math.sin(seg * 0.5 + s.f) : 0), s.oveja ? -0.04 * ramonea : 0.025 * Math.abs(Math.sin(paso)), q.z + nz * s.lado);
+      s.m.rotation.set(0.25 * ramonea, Math.atan2(q.dx, q.dz) + (s.oveja ? 0.25 * Math.sin(seg * 0.3 + s.f) : 0), (s.oveja ? 0.02 : 0.03) * Math.sin(paso) * (1 - ramonea));
     }
   }
 }

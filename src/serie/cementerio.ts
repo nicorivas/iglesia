@@ -77,8 +77,12 @@ export function fosa(x: number, z: number, ang: number, desde: number, hasta = 1
 const CANTO = new THREE.DodecahedronGeometry(1, 0);
 export const RECINTO = { x0: -16, x1: 11.5, z0: -7, z1: 14.5 };
 export interface Tumba { x: number; z: number; ang: number; t: number; cerco: boolean; semilla: number; forma?: { tipo: number; viejo: boolean } }
-// la de 1437: la fosa abierta en el verano, y la sepultura desde que se entierra
-export const FOSA_1437 = { x: -5.78, z: 3.92, abre: 1437.45, entierra: 1437.6 };
+// la de 1437: la fosa abierta en el verano, y la sepultura desde que se entierra. Pegada al zócalo, bajo el tramo que
+// después se asienta, y a un metro de la jamba de la puerta (Nico, 4-dic: pegada a la puerta «no tiene ningún sentido»;
+// antes estaba en x = -5,78, casi en la jamba)
+export const FOSA_1437 = { x: -6.9, z: 3.92, abre: 1437.45, entierra: 1437.6 };
+// la de 1432, delante del tramo que se raja: la del padre de Pero (la biblia; vida.ts pone ahí a su viuda y a su hijo)
+export const TUMBA_1432 = { x: -7.4, z: 4.95 };
 // el puntal que se pone después de que el maestro la ve (iglesia.ts): su pie, para no enterrar ahí
 const PIE_PUNTAL = [-9.6, 7.6] as const;
 let LISTA: Tumba[] | null = null;
@@ -110,7 +114,7 @@ export function tumbasViejas(): Tumba[] {
   // las de los años 1420 y 1430, cada vez más cerca del muro, junto a la puerta; la de 1432, delante del tramo que se
   // raja (es la «más vieja» del corte, objetos/asiento.ts: montículo con hierba y cruz de palo)
   pon(-11.6, 7.2, 1418.5, false); pon(-8.0, 7.15, 1422.3, true);
-  pon(-11.6, 5.1, 1426.2, false); pon(-9.6, 5.0, 1429.4, true); pon(-7.4, 4.95, 1432.1, false, { tipo: 0.4, viejo: true });
+  pon(-11.6, 5.1, 1426.2, false); pon(-9.6, 5.0, 1429.4, true); pon(TUMBA_1432.x, TUMBA_1432.z, 1432.1, false, { tipo: 0.4, viejo: true });
   // y la de 1437, fresca, con su cruz de palo (antes, la fosa abierta: iglesia.ts)
   out.push({ x: FOSA_1437.x, z: FOSA_1437.z, ang: 0, t: FOSA_1437.entierra, cerco: false, semilla: 1437, forma: { tipo: 0.4, viejo: false } });
   return (LISTA = out);

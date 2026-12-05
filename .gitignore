@@ -4,3 +4,5 @@ dist-serie/
 serie/salida/
 dist-visor/
 .venv/
+# los videos de las revisiones: pesan; se publican en el Artifact (visor-web.mjs) y se rehacen desde serie/salida
+serie/revisiones/**/*.mp4
